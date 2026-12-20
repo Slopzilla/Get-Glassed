@@ -519,6 +519,21 @@ body.dsh-gg-active .__GG_HOST_shell_centercol__ {
   background: transparent !important;
   border-left: 0 !important;
   border-radius: 0 !important;
+  transition: none !important;
+}
+
+/* v2.2.5 — when the right workbench panel is genuinely maximized (fullscreen
+   and open), its host overlay covers the central column. Keep that column
+   laid out but non-painted and non-interactive so wallpaper glass on the
+   panel shows cleanly with zero chat underneath. Only the center column is
+   hidden; native left sidebar and right panel remain untouched. Removing the
+   root attr restores the foreground immediately (no display change/layout
+   reflow, no transition). */
+html[data-gg-workbench-maximized="true"] body.dsh-gg-active .__GG_HOST_shell_centercol__ {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: none !important;
 }
 
 body.dsh-gg-active .__GG_HOST_shell_mainpanel__,
@@ -2576,14 +2591,6 @@ body.dsh-gg-active .timeline-markdown td:last-child {
     0 0 8px -2px var(--dsh-gg-swatch-2, #38BDF8);
 }
 
-.dsh-gg-accent-option-note {
-  flex: none;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.015em;
-}
-
 /* Appearance actions and cue test button. */
 .dsh-gg-appearance-actions {
   display: flex;
@@ -3636,8 +3643,6 @@ body[data-ds-dark-theme]:has(style[data-get-glass-active]) {
   --gg-diff-del-bg: rgba(203, 55, 82, 0.24);
   --gg-diff-del-gutter: rgba(203, 55, 82, 0.32);
   --gg-diff-del-marker: #fda4af;
-  --gg-telemetry-bg: rgba(12, 18, 27, 0.72);
-  --gg-telemetry-border: rgba(226, 238, 250, calc(var(--gg-rim) * 0.18));
   --gg-tool-rail: rgba(var(--gg-a-rgb), 0.72);
   --gg-tool-chip-bg: rgba(var(--gg-a-rgb), 0.12);
   --gg-tool-chip-border: rgba(var(--gg-a-rgb), 0.30);
@@ -3668,8 +3673,6 @@ body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) {
   --gg-diff-del-gutter: rgba(190, 18, 60, 0.16);
   --gg-diff-del-marker: #be123c;
   --gg-diff-del-ink: #340814;
-  --gg-telemetry-bg: rgba(220, 228, 238, 0.72);
-  --gg-telemetry-border: rgba(51, 65, 85, 0.18);
   --gg-tool-rail: rgba(var(--gg-a-rgb), 0.76);
   --gg-tool-chip-bg: rgba(var(--gg-a-rgb), 0.12);
   --gg-tool-chip-border: rgba(var(--gg-a-rgb), 0.28);
@@ -3677,7 +3680,6 @@ body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) {
 
 html[data-gg-tint="neutral"] body[data-ds-dark-theme]:has(style[data-get-glass-active]) {
   --gg-code-header-solid: #303136;
-  --gg-telemetry-bg: rgba(20, 21, 24, 0.74);
 }
 
 /* Tier 1 wells: slim fields and selectors read recessed with a bottom lip. */
@@ -3882,8 +3884,10 @@ html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_primary__:a
   transform: translateY(1px) scale(0.94);
 }
 
-/* Telemetry micro-pill below the island: tiny raised glass capsule carrying
-   token / cache / context readings without competing with the composer. */
+/* Telemetry strip below the island: borderless floating token / cache /
+   context readings directly over wallpaper glass. Keep the compact centred
+   box metrics (min-height 22 / horizontal breathing room) so dock clearance
+   and placement do not move; only the obsolete capsule paint is removed. */
 html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_root__ > .__GG_HOST_chat_dock__:not(:empty) {
   align-self: center;
   box-sizing: border-box;
@@ -3893,14 +3897,19 @@ html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_root__ > ._
   margin-top: 6px;
   padding: 1px 8px;
   gap: 2px;
-  border: 1px solid var(--gg-telemetry-border, var(--gg-glass-row));
-  border-radius: 999px;
-  background: var(--gg-telemetry-bg, var(--gg-chip-bg));
-  box-shadow:
-    inset 0 1px 0 var(--gg-depth-well-lip, rgba(255, 255, 255, 0.10)),
-    0 6px 14px -12px rgba(0, 0, 0, 0.56);
-  color: var(--dsw-alias-label-secondary);
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--dsw-alias-label-primary);
   line-height: 18px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.72);
+}
+html[data-gg-command-island="on"] body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_chat_root__ > .__GG_HOST_chat_dock__:not(:empty) {
+  color: var(--dsw-alias-label-primary);
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.94), 0 0 7px rgba(255, 255, 255, 0.78);
 }
 
 html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_root__ > .__GG_HOST_chat_dock__:not(:empty) :is(.__GG_HOST_timeline_tools_pill__, .__GG_HOST_chrome_and_cards_trigger_2__, .__GG_HOST_chrome_and_cards_trigger__) {
@@ -4466,8 +4475,6 @@ html[data-gg-bar-style]:root body.dsh-gg-active {
   --gg-accent-menu-bg: rgb(var(--gg-neu-hi)) !important;
   --gg-accent-menu-border: var(--gg-s3-border) !important;
   --gg-accent-menu-shadow: var(--gg-s3-shadow) !important;
-  --gg-telemetry-bg: rgba(var(--gg-neu-lo), 0.72);
-  --gg-telemetry-border: var(--gg-s2-border);
   /* Reduced-transparency solids use the same Cool/Neutral RGB ramp. */
   --gg-sidebar-solid: rgb(var(--gg-neu-lo));
   --gg-composer-solid: var(--gg-neu-solid);
@@ -4548,6 +4555,21 @@ html[data-gg-bar-style]:root body.dsh-gg-active :is(.__GG_HOST_start_guide_more_
 html[data-gg-bar-style]:root body.dsh-gg-active .__GG_HOST_start_guide_entry_icon__ {
   color: var(--dsw-alias-label-primary) !important;
   opacity: 1 !important;
+}
+
+/* The Start tab already carries a crisp compass in its pill. The large,
+   muted decorative hero compass above the cards is redundant and washes out
+   in both palettes, so hide that one span in CSS without touching React DOM.
+   The five cards then center cleanly as a group in docked and maximized views. */
+body.dsh-gg-active .__GG_HOST_start_guide_hero__ {
+  display: none !important;
+}
+
+/* More tools ships a hard-coded pale slate SVG stroke (#A6B2C7) that ignores
+   the themed icon ink and disappears on Light brushed silver. Inherit the
+   same primary-ink currentColor stroke as the Timeline icon in every tint. */
+html[data-gg-bar-style]:root body.dsh-gg-active .__GG_HOST_start_guide_more_anchor__ .__GG_HOST_start_guide_entry_icon__ svg {
+  stroke: currentColor !important;
 }
 
 /* Outer Settings modal and its inner Get Glassed! card are S2 objects. */
@@ -6733,8 +6755,20 @@ html[data-gg-bar-style]:root body.dsh-gg-active:not([data-ds-dark-theme]) {
     background: var(--gg-assistant-solid) !important;
   }
 
-  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_timeline_tools_panel__ {
+  /* v2.2.5 — the right workbench panel (including its maximized overlay),
+     tab hosts and raised cards become opaque under OS reduced transparency.
+     Normal rendering keeps the tint-aware translucent pane glass. */
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_timeline_tools_panel__,
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_timeline_tools_panel_2__ {
     background: var(--gg-panel-solid) !important;
+  }
+
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_timeline_tools_panel_2__ :is(.__GG_HOST_chrome_and_cards_tabhost__, .__GG_HOST_chrome_and_cards_emptytabhost__, .__GG_HOST_chrome_and_cards_float__) {
+    background: var(--gg-panel-solid) !important;
+  }
+
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_timeline_tools_panel_2__ :is(.__GG_HOST_chrome_and_cards_card__, .__GG_HOST_chrome_and_cards_filecard__, .__GG_HOST_timeline_tools_card__, .__GG_HOST_timeline_tools_card_2__, .__GG_HOST_timeline_tools_card_3__, .__GG_HOST_timeline_tools_block_5__) {
+    background: var(--gg-dialog-solid) !important;
   }
 
   html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_timeline_tools_dialog__ {
@@ -6774,4 +6808,55 @@ html[data-gg-bar-style]:root body.dsh-gg-active:not([data-ds-dark-theme]) {
     --dsw-alias-card-fill: rgb(var(--gg-neu-hi)) !important;
     --dsw-alias-card-fill-hover: color-mix(in srgb, rgb(var(--gg-neu-hi)) 85%, #ffffff) !important;
   }
+}
+
+/* Borderless island telemetry labels use primary ink rather than the quieter
+   secondary token; existing SVG accent/semantic glyph colors stay untouched. */
+html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_root__ > .__GG_HOST_chat_dock__:not(:empty) :is(.__GG_HOST_timeline_tools_pill__, .__GG_HOST_chrome_and_cards_trigger_2__, .__GG_HOST_chrome_and_cards_trigger__) {
+  color: var(--dsw-alias-label-primary);
+}
+
+/* v2.2.5 polish — Accent rows are swatch + gemstone + trailing check only.
+   Reserve the check column for every accent option so the label starts at the
+   same x and truncates at the same width whether selected or not. The shared
+   GlassSelect menu/option recipes are untouched; this modifier only changes
+   the inner grid of Accent rows. Transitional hue-note nodes stay invisible. */
+.dsh-gg-select-option--accent {
+  display: grid !important;
+  grid-template-columns: 13px minmax(0, 1fr) 16px;
+  align-items: center;
+  column-gap: 10px;
+}
+.dsh-gg-select-option--accent > .dsh-gg-accent-swatch {
+  grid-column: 1;
+  justify-self: center;
+}
+.dsh-gg-select-option--accent > .dsh-gg-select-option-name {
+  grid-column: 2;
+  min-width: 0;
+  width: 100%;
+}
+.dsh-gg-select-option--accent > .dsh-gg-select-check {
+  grid-column: 3;
+  justify-self: end;
+  margin-left: 0;
+}
+.dsh-gg-select-option--accent > .dsh-gg-accent-option-note,
+.dsh-gg-select-option--accent > .dsh-gg-select-option-note {
+  display: none !important;
+}
+
+/* v2.2.5 polish — wallpaper drag-over affordance on the existing banner.
+   One-pixel accent rim + faint static inset tint only; no outer bloom, size
+   or layout change. Accent tokens track the selected gemstone in both modes. */
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-banner[data-gg-drop-active="true"] {
+  border-color: var(--gg-accent-focus, var(--gg-accent-mid)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(var(--gg-a-rgb), 0.22),
+    inset 0 0 18px rgba(var(--gg-a-rgb), 0.10) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-banner:focus-visible {
+  outline: 2px solid var(--gg-accent-focus, var(--gg-accent-mid)) !important;
+  outline-offset: 2px !important;
 }

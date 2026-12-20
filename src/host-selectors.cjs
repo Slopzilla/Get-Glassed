@@ -151,6 +151,7 @@ const HOST_SELECTORS = {
   },
   "start_guide": {
     "entry": "p2k40q_entry",
+    "hero": "p2k40q_hero",
     "terminal_entry": "\\-4GESq_entry",
     "terminal_description": "\\-4GESq_description",
     "terminal_icon": "\\-4GESq_icon",

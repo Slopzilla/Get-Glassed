@@ -4,7 +4,7 @@
 
 Get Glassed! adds glass surfaces, accent colors, optional wallpaper, progress-bar effects and completion sounds to DeepSeek Harness. It runs as a local plugin and never edits the harness itself.
 
-**Version 2.2.4** · **MIT License** · Built for DeepSeek Harness Desktop `0.3.0-rc.4`
+**Version 2.2.5** · **MIT License** · Built for DeepSeek Harness Desktop `0.3.0-rc.4`
 
 [Live Demo](https://slopzilla.github.io/Get-Glassed/) · [Gallery](#gallery) · [Features](#features) · [Install](#install) · [Developers](#developers)
 
@@ -28,8 +28,8 @@ Get Glassed! adds glass surfaces, accent colors, optional wallpaper, progress-ba
 </table>
 
 <p>
-<img src="docs/screenshots/v2/unified-message-block.webp" alt="Get Glassed! Light mode unified message block showing the Workspace setup task, a completed Ruby progress bar, and the message composer">
-<br><sub><b>Unified message block</b> &middot; Workspace setup with the Ruby progress bar.</sub>
+<img src="docs/screenshots/v2/unified-message-block.webp" alt="Get Glassed! Dark mode unified message block showing the Workspace review task, a completed Ruby progress bar, the message composer with a generic model scope, and generic usage labels">
+<br><sub><b>Unified message block</b> &middot; Dark mode Workspace review with the Ruby progress bar and generic scope and usage labels.</sub>
 </p>
 
 ## Features
@@ -50,7 +50,7 @@ Everything lives in one **Get Glassed!** card under **Settings → General**. In
 
 ### Background
 
-- **Choose or link an image** — pick a local PNG, JPEG or WebP image up to 12 MB (the chooser hint reads **PNG, JPEG, WebP · max 12 MB**), or type an HTTPS image URL into the **Paste image URL...** field and press **Apply**. Local images stay on your device.
+- **Choose or link an image** — pick a local PNG, JPEG or WebP image up to 12 MB (the chooser hint reads **PNG, JPEG, WebP · max 12 MB**), or type an HTTPS image URL into the **Paste image URL...** field and press **Apply**. You can also drop a local PNG, JPEG or WebP onto the Background editor, or paste an image or HTTPS image link while you're in it; the same checks and on-device storage apply. Local images stay on your device.
 - **Blur and Dim** — keep the wallpaper readable behind the glass while leaving the theme's own surfaces and text comfortable to read.
 
 ### Glass & Surface
@@ -95,6 +95,7 @@ Facet stays live while a bar is actually progressing from 1% to 99%. At 100% it 
 - **Lightweight Facet motion** — Facet's sweep animates only `transform` and `opacity`. At 100% it settles to a crisp static finish; Off shows a clean static gemstone fill.
 - **Smart motion pausing** — Facet's sweep pauses when hidden, offscreen or when reduced motion is requested. Paused, blocked and error states stay still, and Off never animates.
 - **Accessibility fixes** — reduced transparency is honored unconditionally with fully opaque fallbacks, and the orbital session indicator respects reduced motion instead of keeping its rotation.
+- **Fullscreen workbench fix** — when the right workbench fills a maximized or fullscreen window, the covered chat pane is hidden so its header, transcript, dock and composer cannot bleed behind Start, Timeline or other workbench views. Your scroll position comes back when you leave, and the left navigation and right workbench keep their own glass.
 - **100% local** — settings, local wallpapers and custom sounds stay on your computer. No accounts, telemetry or cloud storage.
 - **Non-destructive** — disable **Get Glassed!** at any time to return to the stock look.
 ## Install

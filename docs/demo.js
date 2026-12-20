@@ -1,4 +1,4 @@
-/* Get Glassed! Progress Lab v2.2.4 — drives the single Facet / Off showcase.
+/* Get Glassed! Progress Lab v2.2.5 — drives the single Facet / Off showcase.
    Fill width is exact: 0% -> 99% over the active ramp, then a held 100%.
    Facet optical motion exists only between 1% and 99%; at 100% and in Off
    the gemstone fill is completely static. */

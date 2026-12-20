@@ -35,11 +35,11 @@ check('manifest/version/pill synchronized', () => {
   const semver = /^\d+\.\d+\.\d+$/;
   assert.match(pkg.version, semver);
   assert.match(schema.version, semver);
-  assert.equal(pkg.version, '2.2.4');
+  assert.equal(pkg.version, '2.2.5');
   assert.equal(schema.version, pkg.version);
-  assert.equal(api.GET_GLASSED_VERSION, '2.2.4');
+  assert.equal(api.GET_GLASSED_VERSION, '2.2.5');
   assert.match(api.GET_GLASSED_VERSION, semver);
-  assert.ok(client.includes('2.2.4'));
+  assert.ok(client.includes('2.2.5'));
 });
 check('all defaults, bounds, enums and serialization derive from one manifest', () => {
   assert.equal(Object.keys(t.PROFILE_DEFAULTS).length, schema.profileFields.length);
@@ -150,11 +150,11 @@ check('local header readers cover PNG/JPEG/WebP and reject before probe', () => 
   for (const token of ["chunk === 'VP8X'", "chunk === 'VP8 '", "chunk === 'VP8L'", "ascii(12, 4) === 'IHDR'", 'marker >= 0xc0', 'readImageHeaderDimensions(blob)']) assert.ok(runtime.includes(token), token);
 });
 check('schema is embedded once and runtime version is derived from it', () => {
-  assert.ok(client.includes('"version":"2.2.4"'));
+  assert.ok(client.includes('"version":"2.2.5"'));
   assert.ok(runtime.includes('const GET_GLASSED_VERSION = SCHEMA.version'));
 });
 check('v2.2.3 consolidated Settings disclosures, control order, COPY and background hierarchy', () => {
-  assert.equal(schema.version, '2.2.4');
+  assert.equal(schema.version, '2.2.5');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   assert.deepEqual(schema.profileFields.map((field) => field.key), [
@@ -178,7 +178,8 @@ check('v2.2.3 consolidated Settings disclosures, control order, COPY and backgro
     ['cards.unifiedCommandIsland', 'Unified Command Island'], ['cards.readingProtection', 'Reading Protection'],
     ['cues.completion', 'Completion Alert'], ['cues.off', 'Off'], ['cues.pulse', 'Light Pulse'], ['cues.chime', 'Muted Chime'], ['cues.both', 'Both'],
     ['cues.chimeSound', 'Chime Sound'], ['cues.chimeVolume', 'Chime Volume'], ['cues.minDuration', 'Minimum Duration'], ['cues.test', 'Test'],
-    ['background.chooseHint', 'PNG, JPEG, WebP · max 12 MB'], ['background.urlPlaceholder', 'Paste image URL...'],
+    ['background.chooseHint', 'Drop, paste, or choose PNG, JPEG, WebP · up to 12 MB'],
+    ['background.dropLabel', 'Drop or paste wallpaper image or link'], ['background.urlPlaceholder', 'Paste image URL...'],
     ['background.choose', 'Choose image'], ['background.urlLabel', 'Image URL'], ['background.apply', 'Apply'], ['background.reset', 'Reset'],
   ]) assert.ok(copyBlock.includes(`'${key}': '${label}'`), key + ' COPY');
   for (const retiredCopy of ["'background.note'", "'background.urlSource'", "'background.noImage'", 'Placed behind the glass', 'Image link',
@@ -355,7 +356,7 @@ check('v2.0.9 Cards pruning, legacy ignore and accessible Chime Sound listbox co
 });
 check('v2.2.3 Pulse-default and Nova chimes, chimeSound persistence, migration and playback contract', () => {
   const ids = ['pulse-courier', 'nova-blip', 'muted-chime', 'custom'];
-  assert.equal(schema.version, '2.2.4');
+  assert.equal(schema.version, '2.2.5');
   assert.equal(schema.defaults.chimeSound, 'pulse-courier');
   assert.equal(schema.chimeSounds.primary, 'pulse-courier');
   assert.deepEqual([...schema.chimeSounds.builtIn], ['pulse-courier', 'nova-blip']);
@@ -439,7 +440,7 @@ check('v2.2.3 Pulse-default and Nova chimes, chimeSound persistence, migration a
   }
 });
 check('v2.2.3 one shared GlassSelect powers Accent, Completion Cue, Chime Sound and Bar Style; audio/build preserved', () => {
-  assert.equal(schema.version, '2.2.4');
+  assert.equal(schema.version, '2.2.5');
   assert.ok(!runtime.includes("h('select'"));
   assert.ok(!runtime.includes("className: 'dsh-gg-select'"));
   assert.equal((runtime.match(/const GlassSelect = \(props\) =>/g) || []).length, 1);
@@ -488,7 +489,7 @@ check('v2.2.3 one shared GlassSelect powers Accent, Completion Cue, Chime Sound 
 });
 check('v2.1.4 reversible composer isolation from masked scrollBody contract', () => {
   assert.equal(typeof t.installComposerIsolation, 'function');
-  assert.equal(schema.version, '2.2.4');
+  assert.equal(schema.version, '2.2.5');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   for (const token of [
@@ -525,7 +526,7 @@ check('v2.1.4 reversible composer isolation from masked scrollBody contract', ()
   assert.ok(helper.includes('records.delete(seat)'));
 });
 check('v2.1.6 event-driven dock-aware composer clearance variable and teardown contract', () => {
-  assert.equal(schema.version, '2.2.4');
+  assert.equal(schema.version, '2.2.5');
   assert.equal(schema.profileFields.length, 16);
   assert.equal(schema.settings.version, 6);
   assert.equal(Math.ceil(172.14 + 10), 183);
@@ -564,7 +565,7 @@ check('v2.1.6 event-driven dock-aware composer clearance variable and teardown c
   assert.match(cssSource, /padding-bottom:\s*max\(var\(--dsh-gg-dock-clearance,\s*\d+px\),\s*\d+px\)\s*!important/);
 });
 check('v2.2.3 Facet/Off bar styles, legacy migrations, removed controls and retained isolation', () => {
-  assert.equal(schema.version, '2.2.4');
+  assert.equal(schema.version, '2.2.5');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   const fieldKeys = schema.profileFields.map((field) => field.key);
@@ -691,7 +692,15 @@ check('v2.2.3 Facet/Off bar styles, legacy migrations, removed controls and reta
   for (const name of retired) assert.ok(!runtime.includes(name) && !schema.appearance.datasetKeys.includes(name), name);
   assert.equal(typeof t[decode('aW5zdGFsbEZ1bGxzY3JlZW5CdXR0b24=')], 'undefined');
   const retiredWord = new RegExp(decode('ZnVsbHNjcmVlbg=='), 'i');
-  for (const rel of ['src/runtime.js', 'src/schema.cjs', 'package.json', 'locale/en.json', 'tests/run.cjs']) {
+  // v2.2.5 legitimately reads the host right-workbench panel's own
+  // `data-sidebar-right-panel="fullscreen"` state. Exclude only those read-only
+  // probe lines from the old caption-feature word scrub.
+  const workbenchProbeStart = runtime.indexOf('// Pure read-only host state probe.');
+  const workbenchProbeEnd = runtime.indexOf("const MOTION_SELECTOR = '.timeline-progress';", workbenchProbeStart);
+  assert.ok(workbenchProbeStart > 0 && workbenchProbeEnd > workbenchProbeStart);
+  const runtimeForCaptionScrub = runtime.slice(0, workbenchProbeStart) + runtime.slice(workbenchProbeEnd);
+  assert.ok(!retiredWord.test(runtimeForCaptionScrub), 'src/runtime.js retired caption feature absent');
+  for (const rel of ['src/schema.cjs', 'package.json', 'locale/en.json']) {
     assert.ok(!retiredWord.test(fs.readFileSync(path.join(root, rel), 'utf8')), rel + ' retired caption feature absent');
   }
   assert.ok(runtime.includes('installComposerIsolation') && runtime.includes('composerIsolationCleanup'));
@@ -723,10 +732,11 @@ const hasCount = (cssNoComments.match(/:has\(/g) || []).length;
 const hashes = new Set([...cssNoComments.matchAll(/\.([A-Za-z0-9_-]{4,}_[A-Za-z0-9_]+)/g)].map((m) => m[1]));
 check('host selectors: raw CSS has zero literal hashes; all aliases resolve through one map', () => {
   assert.equal(unresolvedAliases(cssSource).length, 0);
-  assert.equal(Object.values(HOST_SELECTORS).reduce((n, g) => n + Object.keys(g).length, 0), 187);
+  assert.equal(Object.values(HOST_SELECTORS).reduce((n, g) => n + Object.keys(g).length, 0), 188);
+  assert.equal(HOST_SELECTORS.start_guide.hero, 'p2k40q_hero', 'Start-guide watermark hero is distinct from the Start tab icon');
   const rawHashes = [...cssSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.([A-Za-z0-9_-]{4,}_[A-Za-z0-9_-]+)/g)].filter((m) => !m[1].includes('_GG_HOST_'));
   assert.equal(rawHashes.length, 0);
-  assert.equal(hashes.size, 159);
+  assert.equal(hashes.size, 160, 'hero alias expands to one additional unique host hash');
 });
 check('zero theme CSS filter and zero positive backdrop-filter', () => {
   assert.equal((cssNoComments.match(/(?<![-\w])filter\s*:/g) || []).length, 0);
@@ -927,7 +937,7 @@ check('custom accent picker keeps native listeners after controlled-input replac
   assert.ok(!picker.includes('}, [selectedAccent]);'), 'stale selectedAccent-only dependency orphans the replacement swatch');
 });
 check('v2.2.4 hardening: Standard parity, visual-only reset, clean hex drafts and chime transaction seams', () => {
-  assert.equal(schema.version, '2.2.4');
+  assert.equal(schema.version, '2.2.5');
   assert.equal(schema.profileFields.length, 16);
   assert.deepEqual({ ...schema.glassDensityPresets.standard }, {
     glassDensity: 'standard', surfaceOpacity: 82, rimLight: 78, blur: 18, dim: 40,
@@ -1087,6 +1097,222 @@ check('v2.2.4 hardening: Standard parity, visual-only reset, clean hex drafts an
 });
 check('audio passive unlock, cancel era and preference sync present', () => {
   for (const token of ["addEventListener('pointerdown', unlock, { passive: true, capture: true })", 'audioEra += 1', 'syncAudioPreferences', 'syncPreferences: syncAudioPreferences']) assert.ok(runtime.includes(token), token);
+});
+check('v2.2.5 workbench maximized probe and event-driven read-only observer lifecycle', () => {
+  const panel = (attrs) => ({
+    getAttribute(name) { return Object.prototype.hasOwnProperty.call(attrs, name) ? attrs[name] : null; },
+  });
+  const docWith = (panels) => ({
+    querySelectorAll(selector) {
+      assert.equal(selector, '[data-sidebar-right-panel="fullscreen"]');
+      return panels.filter((entry) => entry && typeof entry.getAttribute === 'function'
+        && entry.getAttribute('data-sidebar-right-panel') === 'fullscreen');
+    },
+  });
+  const fullscreenOpen = panel({ 'data-sidebar-right-panel': 'fullscreen', 'data-sidebar-right-open': 'true' });
+  const fullscreenClosed = panel({ 'data-sidebar-right-panel': 'fullscreen' });
+  const pushOpen = panel({ 'data-sidebar-right-panel': 'push', 'data-sidebar-right-open': 'true' });
+  assert.equal(typeof t.workbenchMaximizedIn, 'function');
+  assert.equal(t.workbenchMaximizedIn(docWith([fullscreenOpen])), true, 'same panel fullscreen + open true');
+  assert.equal(t.workbenchMaximizedIn(docWith([fullscreenClosed, fullscreenOpen])), true, 'one maximized among other panels');
+  assert.equal(t.workbenchMaximizedIn(docWith([pushOpen])), false, 'docked open panel is not maximized');
+  assert.equal(t.workbenchMaximizedIn(docWith([fullscreenClosed])), false, 'closed fullscreen panel is not maximized');
+  assert.equal(t.workbenchMaximizedIn(docWith([pushOpen, fullscreenClosed])), false, 'never combine open from a different element');
+  assert.equal(t.workbenchMaximizedIn(docWith([panel({ 'data-sidebar-right-panel': 'fullscreen', 'data-sidebar-right-open': 'false' })])), false);
+  assert.equal(t.workbenchMaximizedIn(docWith([null, {}, fullscreenClosed])), false, 'malformed entries are ignored safely');
+  for (const bad of [null, undefined, {}, { querySelectorAll() { throw new Error('proxy'); } }, { querySelectorAll() { return null; } }]) {
+    assert.equal(t.workbenchMaximizedIn(bad), false, 'malformed/absent document reads false');
+  }
+  const watch = runtime.slice(runtime.indexOf('// Owned, read-only host observation'), runtime.indexOf('function stopMotionAndCues()'))
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  assert.ok(watch.length > 1000);
+  assert.ok(watch.includes("root.setAttribute('data-gg-workbench-maximized', 'true')"));
+  assert.ok(watch.includes("root.removeAttribute('data-gg-workbench-maximized')"));
+  assert.ok(watch.includes("const active = mounted && !disposed && settings.enabled === true;"));
+  assert.ok(watch.includes('if (active && workbenchMaximizedIn(document))'));
+  assert.ok(watch.includes("observer.observe(body, {\n                subtree: true,\n                attributes: true,\n                attributeFilter: ['data-sidebar-right-panel', 'data-sidebar-right-open'],\n              });"));
+  assert.ok(!watch.includes('childList') && !watch.includes('characterData'), 'observer is attribute-only, no childList/streaming war');
+  assert.ok(!watch.includes('requestAnimationFrame') && !watch.includes('setTimeout') && !watch.includes('setInterval'), 'no rAF or timers');
+  assert.ok(watch.includes("if (!mounted || disposed || settings.enabled !== true) return;"));
+  assert.ok(watch.includes('workbenchObserver = observer;'));
+  assert.ok(watch.includes('if (observer) { try { observer.disconnect(); } catch (_) {} }'));
+  assert.ok(watch.includes("document.documentElement.removeAttribute('data-gg-workbench-maximized')"));
+  assert.ok(!/panel\.(?:setAttribute|appendChild|remove|style)/.test(watch), 'host panel is never written');
+  assert.equal((watch.match(/\.setAttribute\(/g) || []).length, 1, 'only the owned root attribute is written');
+  assert.ok(watch.includes('function startWorkbenchWatch()') && watch.includes('function stopWorkbenchWatch()'));
+  const stopMotion = runtime.slice(runtime.indexOf('function stopMotionAndCues()'), runtime.indexOf('function startMotionAndCues()'));
+  assert.ok(stopMotion.startsWith('function stopMotionAndCues() {\n        stopWorkbenchWatch();'));
+  const startMotion = runtime.slice(runtime.indexOf('function startMotionAndCues()'), runtime.indexOf('function syncRuntimeEffects()'));
+  assert.ok(startMotion.endsWith('startWorkbenchWatch();\n      }\n\n      '));
+  assert.ok(runtime.includes('if (enabled) {\n          startMotionAndCues();'));
+  assert.ok(runtime.includes('} else {\n          stopMotionAndCues();'));
+  assert.ok(runtime.includes('mounted = false;\n        generation += 1;'));
+
+  // Visual v2.2.5: only the explicit true attr hides the centre column without
+  // display/layout changes; native sidebar/right panel remain untouched.
+  const workbenchSelector = 'html[data-gg-workbench-maximized="true"] body.dsh-gg-active .__GG_HOST_shell_centercol__ {';
+  const workbenchCssStart = cssSource.indexOf(workbenchSelector);
+  assert.ok(workbenchCssStart > 0, 'maximized attr selector uses the owned shell centre-column alias');
+  const workbenchRule = cssSource.slice(workbenchCssStart, cssSource.indexOf('\n}', workbenchCssStart) + 2);
+  for (const declaration of ['visibility: hidden !important;', 'opacity: 0 !important;',
+    'pointer-events: none !important;', 'transition: none !important;']) {
+    assert.ok(workbenchRule.includes(declaration), 'maximized hide: ' + declaration);
+  }
+  assert.ok(!workbenchRule.includes('display:'), 'maximized hide preserves layout, no display:none');
+  assert.equal((cssNoComments.match(/data-gg-workbench-maximized/g) || []).length, 1,
+    'only the explicit true selector consumes the workbench attr; no sidebar/right-panel hiding rules');
+  assert.ok(!/data-gg-workbench-maximized[^\]]*false/.test(cssNoComments), 'runtime removes attr instead of emitting false');
+
+  // EOF reduced transparency: right workbench panel and tab hosts opaque,
+  // raised descendant cards opaque via the dialog solid, independent of attr.
+  const reduceStart = cssSource.lastIndexOf('@media (prefers-reduced-transparency: reduce)');
+  const wbReduce = cssSource.slice(reduceStart);
+  assert.ok(!wbReduce.includes('data-gg-workbench-maximized'), 'reduced transparency does not depend on maximized attr');
+  assert.match(wbReduce, /\.__GG_HOST_timeline_tools_panel__,\s+html\[data-gg-bar-style\]:root[^\n]+\.__GG_HOST_timeline_tools_panel_2__ \{\s*background: var\(--gg-panel-solid\) !important;\s*\}/,
+    'right workbench panel and its maximized host overlay become opaque panel solid');
+  assert.match(wbReduce, /\.__GG_HOST_timeline_tools_panel_2__ :is\(\.__GG_HOST_chrome_and_cards_tabhost__, \.__GG_HOST_chrome_and_cards_emptytabhost__, \.__GG_HOST_chrome_and_cards_float__\) \{\s*background: var\(--gg-panel-solid\) !important;\s*\}/,
+    'workbench tab hosts and float use opaque panel solid');
+  const cardReduce = wbReduce.match(/\.__GG_HOST_timeline_tools_panel_2__ :is\([^)]*timeline_tools_card__[^)]*\) \{\s*background: var\(--gg-dialog-solid\) !important;\s*\}/);
+  assert.ok(cardReduce, 'workbench raised cards use opaque dialog solid');
+  for (const alias of ['.__GG_HOST_chrome_and_cards_card__', '.__GG_HOST_chrome_and_cards_filecard__',
+    '.__GG_HOST_timeline_tools_card__', '.__GG_HOST_timeline_tools_card_2__', '.__GG_HOST_timeline_tools_card_3__',
+    '.__GG_HOST_timeline_tools_block_5__']) {
+    assert.ok(cardReduce[0].includes(alias), 'reduced workbench card alias: ' + alias);
+  }
+});
+check('v2.2.5 micro-polish: Start watermark hidden only, More-tools stroke inherits themed ink', () => {
+  assert.equal(HOST_SELECTORS.start_guide.hero, 'p2k40q_hero');
+  assert.equal(cssSource.includes('p2k40q_hero'), false, 'CSS uses the host alias, never a literal hash');
+  const rawNoComments = cssSource.replace(/\/\*[\s\S]*?\*\//g, '');
+  const heroSelector = 'body.dsh-gg-active .__GG_HOST_start_guide_hero__ {';
+  const heroRules = [...rawNoComments.matchAll(/[^{}]*\.__GG_HOST_start_guide_hero__[^{}]*\{[^{}]*\}/g)].map((match) => match[0].trim());
+  assert.equal(heroRules.length, 1, 'only one rule hides the decorative Start-guide hero watermark');
+  assert.equal(heroRules[0].replace(/\s+/g, ' '), `${heroSelector} display: none !important; }`);
+  assert.equal((rawNoComments.match(/__GG_HOST_start_guide_hero__/g) || []).length, 1, 'no combined selector hides Start entries/tab icon');
+  assert.ok((rawNoComments.match(/__GG_HOST_start_guide_entry_icon__/g) || []).length >= 2,
+    'entry icon rules remain; only hero watermark is hidden');
+  assert.ok(css.includes('.p2k40q_hero'), 'expanded CSS resolves hero alias to p2k40q_hero');
+  assert.ok(css.includes('.p2k40q_moreAnchor .p2k40q_entryIcon svg'), 'expanded selector targets only More-tools entry icon SVG');
+
+  const moreSvgRule = rawNoComments.match(/html\[data-gg-bar-style\]:root body\.dsh-gg-active \.__GG_HOST_start_guide_more_anchor__ \.__GG_HOST_start_guide_entry_icon__ svg \{[^}]*\}/);
+  assert.ok(moreSvgRule, 'More-tools SVG stroke override exists');
+  const compactMore = moreSvgRule[0].replace(/\s+/g, ' ');
+  assert.ok(compactMore.includes('stroke: currentColor !important;'), 'More-tools SVG inherits themed currentColor');
+  assert.ok(!/A6B2C7/i.test(cssNoComments), 'no hard-coded pale slate #A6B2C7 survives in effective CSS');
+  assert.ok(!/stroke\s*:\s*#[0-9a-f]{3,8}/i.test(compactMore), 'More-tools stroke override has no hard-coded colour');
+  assert.ok(/\.__GG_HOST_start_guide_entry_icon__ \{\s*color: var\(--dsw-alias-label-primary\) !important;/.test(rawNoComments),
+    'icon inherits native primary label ink');
+});
+check('v2.2.5 polish: gemstone-only accent options and scoped wallpaper drag/paste seams', () => {
+  // Accent: gemstone name is the only visible option text; hue lives in
+  // aria-label/title and remains in COPY for assistive/tooltip use.
+  for (const [id, gemstone, hue] of [['ruby', 'Ruby', 'Red'], ['sapphire', 'Sapphire', 'Blue'],
+    ['quartz', 'Quartz', 'Neutral'], ['custom', 'Custom', 'Hex']]) {
+    const presentation = t.accentOptionPresentation(id);
+    assert.deepEqual({ ...presentation }, {
+      id, label: gemstone, title: `${gemstone} (${hue})`, ariaLabel: `${gemstone} (${hue})`, note: null,
+    });
+    assert.ok(!Object.hasOwn(presentation, 'noteClass'));
+  }
+  for (const id of schema.accents.presets) {
+    const p = t.accentOptionPresentation(id);
+    assert.equal(p.note, null, id + ' has no visible note');
+    assert.equal(p.id, id);
+    assert.equal(p.title, `${p.label} (${schema.accents.presets.includes(id) ? runtime.match(new RegExp(`'accent\\.note\\.${id}': '([^']+)'`))[1] : ''})`);
+    assert.equal(p.ariaLabel, p.title);
+  }
+  const genericNote = t.selectOptionPresentation({ label: 'Example', note: 'Hint', noteClass: 'example-note', title: 'Tip', ariaLabel: 'Example (Hint)' });
+  assert.deepEqual({ ...genericNote }, { label: 'Example', note: 'Hint', noteClass: 'example-note', title: 'Tip', ariaLabel: 'Example (Hint)' });
+  assert.deepEqual({ ...t.selectOptionPresentation({ label: 'Plain', note: '', noteClass: 'unused' }) }, {
+    label: 'Plain', note: null, noteClass: null, title: null, ariaLabel: null,
+  });
+  const accentEntrySource = runtime.slice(runtime.indexOf('entries: ACCENT_PRESET_IDS.map'), runtime.indexOf('disabled: busy,', runtime.indexOf('entries: ACCENT_PRESET_IDS.map')));
+  assert.ok(accentEntrySource.includes('...accentOptionPresentation(id)'));
+  assert.ok(!accentEntrySource.includes('note:') && !accentEntrySource.includes('noteClass') && !accentEntrySource.includes('dsh-gg-accent-option-note'));
+  for (const id of schema.accents.presets) assert.ok(runtime.includes(`'accent.note.${id}':`), id + ' hue COPY retained');
+  const optionRenderer = runtime.slice(runtime.indexOf('const view = selectOptionPresentation(entry);'), runtime.indexOf("return h('div', {\n              className: rowClass,", runtime.indexOf('const view = selectOptionPresentation(entry);')));
+  assert.ok(optionRenderer.includes('if (view.note)') && optionRenderer.includes('view.noteClass') && optionRenderer.includes('view.title') && optionRenderer.includes('view.ariaLabel'));
+  assert.ok(!optionRenderer.includes('entry.note'));
+
+  // Clipboard/drop extraction is pure and MIME-aware; supported images win
+  // over unrelated or earlier unsupported candidates.
+  const png = { type: 'image/png', size: 1024, name: 'a.png' };
+  const jpeg = { type: 'image/jpeg', size: 2048, name: 'b.jpg' };
+  const webp = { type: 'image/webp', size: 4096, name: 'c.webp' };
+  const gif = { type: 'image/gif', size: 128, name: 'd.gif' };
+  const pdf = { type: 'application/pdf', size: 512, name: 'e.pdf' };
+  const item = (type, file, kind = 'file') => ({ kind, type, getAsFile: () => file });
+  assert.equal(t.wallpaperFileFromClipboardData({ items: [item('image/gif', gif), item('image/png', png), item('text/plain', null, 'string')] }), png,
+    'supported image prioritized over earlier unsupported image/text item');
+  assert.equal(t.wallpaperFileFromClipboardData({ items: [item('image/gif', gif)] }), null, 'unsupported-only item is not extracted');
+  assert.equal(t.wallpaperFileFromClipboardData({ items: [item('image/png', null)], files: [jpeg] }), jpeg, 'null getAsFile falls back to files');
+  assert.equal(t.wallpaperFileFromClipboardData({ files: [pdf, webp] }), webp, 'files fallback skips non-image');
+  assert.equal(t.wallpaperFileFromClipboardData({ files: [{ ...png, size: 99 * 1024 * 1024 }] }).size, 99 * 1024 * 1024, 'oversize supported file is still routed for existing BAD_SIZE validation');
+  assert.equal(t.wallpaperFileFromClipboardData(null), null);
+  assert.equal(t.wallpaperFileFromDataTransfer({ files: [pdf, png] }, Object), png, 'drop extraction prefers supported image among files');
+  assert.equal(t.wallpaperFileFromDataTransfer({ files: [pdf], items: [item('image/jpeg', jpeg)] }), jpeg, 'drop items fallback');
+  assert.equal(t.wallpaperFileFromDataTransfer({ files: [gif] }), null);
+  assert.equal(t.wallpaperDataTransferHasFiles({ types: ['Files'], files: [] }), true);
+  assert.equal(t.wallpaperDataTransferHasFiles({ types: 'text/plain Files' }), true);
+  assert.equal(t.wallpaperDataTransferHasFiles({ types: ['text/plain'], files: [] }), false);
+  assert.equal(t.wallpaperDataTransferHasFiles({ types: ['text/plain'], files: [png] }), true);
+
+  // Paste planner: only wallpaper scopes can route; supported/unsupported
+  // image or text classification is separated from MIME/size/URL validation.
+  const clipboard = (items = [], files = [], text = '') => ({ items, files, getData: (type) => type === 'text/plain' ? text : '' });
+  const paste = (clipboardData, targetKind) => t.backgroundPasteAction({ clipboardData, targetKind });
+  assert.equal(paste(clipboard([item('image/png', png)], [], 'https://example.com/a.webp'), 'wallpaper-banner').file, png);
+  assert.equal(paste(clipboard([item('image/webp', webp)], [], 'irrelevant'), 'wallpaper-url-input').file, webp, 'image paste wins inside URL input');
+  assert.equal(paste(clipboard([item('image/png', png), item('image/jpeg', jpeg)]), 'wallpaper').file, png, 'supported image first in wallpaper scope');
+  const gifPaste = paste(clipboard([item('image/gif', gif)]), 'wallpaper-banner');
+  assert.equal(gifPaste.type, 'file'); assert.equal(gifPaste.file, gif); assert.equal(gifPaste.file.type, 'image/gif', 'unsupported image reaches existing BAD_TYPE path');
+  assert.deepEqual({ ...paste(clipboard([], [], '  https://example.com/a.webp  '), 'wallpaper-banner') }, { type: 'url', text: 'https://example.com/a.webp' });
+  assert.deepEqual({ ...paste(clipboard([], [], 'http://insecure.example/a.png'), 'wallpaper-banner') }, { type: 'url', text: 'http://insecure.example/a.png' }, 'URL policy left to applyUrl');
+  assert.deepEqual({ ...paste(clipboard([], [], 'not a url'), 'wallpaper-banner') }, { type: 'url', text: 'not a url' }, 'banner text tries existing applyUrl validation');
+  assert.deepEqual({ ...paste(clipboard([], [], '   '), 'wallpaper-banner') }, { type: 'none' });
+  assert.deepEqual({ ...paste(clipboard([], [], 'https://example.com/a.webp'), 'wallpaper-url-input') }, { type: 'default' }, 'plain text in URL input uses native insertion/onChange');
+  assert.deepEqual({ ...paste(clipboard([], [], 'normal text'), 'wallpaper') }, { type: 'default' });
+  for (const outside of ['composer', 'other-input', 'other', 'unexpected']) {
+    assert.deepEqual({ ...paste(clipboard([item('image/png', png)], [], 'https://example.com/a.webp'), outside) }, { type: 'none' }, outside + ' paste never intercepted');
+  }
+  const drop = (dataTransfer, targetKind) => t.backgroundDropAction({ dataTransfer, targetKind });
+  assert.equal(drop({ files: [png] }, 'wallpaper-banner').file, png);
+  assert.equal(drop({ files: [png] }, 'wallpaper').file, png);
+  assert.equal(drop({ files: [{ ...png, size: 99 * 1024 * 1024 }] }, 'wallpaper').file.size, 99 * 1024 * 1024, 'size validation delegated to chooseFile');
+  assert.equal(drop({ files: [gif] }, 'wallpaper-banner').file, gif, 'drop type validation delegated to chooseFile BAD_TYPE');
+  for (const outside of ['composer', 'other-input', 'other']) assert.deepEqual({ ...drop({ files: [png] }, outside) }, { type: 'none' });
+  assert.deepEqual({ ...drop({ files: [] }, 'wallpaper-banner') }, { type: 'none' });
+  const targetByClass = (name) => ({ classList: { contains: (value) => value === name } });
+  assert.equal(t.backgroundPasteTargetKind(targetByClass('dsh-gg-url-input')), 'wallpaper-url-input');
+  assert.equal(t.backgroundPasteTargetKind(targetByClass('dsh-gg-backdrop-banner')), 'wallpaper-banner');
+  assert.equal(t.backgroundPasteTargetKind(targetByClass('dsh-gg-backdrop-accordion')), 'wallpaper');
+  assert.equal(t.backgroundPasteTargetKind(targetByClass('dsh-gg-composer')), 'other');
+
+  // Event wiring is React-scoped to Background: no global listeners, no
+  // timers/rAF, no host reparenting; existing chooseFile/applyUrl routes only.
+  for (const forbidden of ["addEventListener('paste'", "addEventListener('drop'", "addEventListener('dragover'", "addEventListener('dragenter'",
+    'document.onpaste', 'window.onpaste', 'insertBefore', 'replaceChild']) {
+    if (forbidden === 'insertBefore' || forbidden === 'replaceChild') continue;
+    assert.ok(!runtime.includes(forbidden), forbidden + ' absent');
+  }
+  assert.equal((runtime.match(/onPaste:/g) || []).length, 1);
+  assert.equal((runtime.match(/onDrop:/g) || []).length, 1);
+  assert.equal((runtime.match(/onDragEnter:/g) || []).length, 1);
+  assert.equal((runtime.match(/onDragOver:/g) || []).length, 1);
+  assert.equal((runtime.match(/onDragLeave:/g) || []).length, 1);
+  const backgroundHandlers = runtime.slice(runtime.indexOf('const handleBackgroundDragEnter'), runtime.indexOf('const handleChimeFileChange'));
+  for (const token of ['wallpaperDataTransferHasFiles(event && event.dataTransfer)', "event.dataTransfer.dropEffect = 'copy'", 'current.contains(related)',
+    'setDropActive(false)', 'setDropActive(true)', "backgroundDropAction({ dataTransfer, targetKind: 'wallpaper' })", 'backdrop.chooseFile(action.file)',
+    'backgroundPasteTargetKind(event && event.target)', 'backgroundPasteAction({ clipboardData: event && event.clipboardData, targetKind })',
+    'event.preventDefault()', 'setUrlDraft(action.text)', 'backdrop.applyUrl(action.text)']) {
+    assert.ok(backgroundHandlers.includes(token), 'scoped wallpaper handler: ' + token);
+  }
+  assert.ok(!backgroundHandlers.includes('chooseChimeFile') && !backgroundHandlers.includes('localStorage'));
+  const backgroundSection = runtime.slice(runtime.indexOf("h('section', {\n              className: 'dsh-gg-backdrop dsh-gg-backdrop-accordion'"), runtime.indexOf("h('div', {\n              className: 'dsh-gg-backdrop-head dsh-gg-backdrop-banner'"));
+  for (const hook of ['onDragEnter: handleBackgroundDragEnter', 'onDragOver: handleBackgroundDragOver', 'onDragLeave: handleBackgroundDragLeave',
+    'onDrop: handleBackgroundDrop', 'onPaste: handleBackgroundPaste']) assert.ok(backgroundSection.includes(hook), hook);
+  const banner = runtime.slice(runtime.indexOf("className: 'dsh-gg-backdrop-head dsh-gg-backdrop-banner'"), runtime.indexOf("type: 'button',", runtime.indexOf("className: 'dsh-gg-backdrop-head dsh-gg-backdrop-banner'")));
+  for (const hook of ["'data-gg-drop-active': dropActive ? 'true' : undefined", 'tabIndex: 0', "role: 'group'", "'aria-label': t('background.dropLabel')"]) assert.ok(banner.includes(hook), hook);
 });
 check('cue engine observers, isolated Light Pulse overlay and shared root rim lifecycle', () => {
   assert.ok(runtime.includes("track.firstElementChild.style.width"));

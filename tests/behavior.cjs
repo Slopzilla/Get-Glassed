@@ -1,5 +1,5 @@
 'use strict';
-// Executable behavioral checks for Get Glassed! v2.2.4 hardening.
+// Executable behavioral checks for Get Glassed! v2.2.5 hardening.
 // Dependency-free (Node built-ins only). Complements tests/run.cjs:
 //   * production CSS is parsed and cascaded against simulated DOM / OS media,
 //   * runtime code is captured from the built client and executed with fake
@@ -354,19 +354,17 @@ function matchAttr(token, element) {
   const actual = attrString(element, token.name);
   if (actual === null) return false;
   if (!token.operator) return true;
-  let expected = token.value == null ? '' : String(token.value);
-  let value = actual;
-  if (token.operator.endsWith('=') && token.operator !== '*=' && token.name !== 'class') {
-    // HTML enumerated attributes are case-insensitive; class stays exact.
-    value = value.toLowerCase(); expected = expected.toLowerCase();
-  }
+  // Plugin selectors target data-* / ARIA / class values, which are matched
+  // case-sensitively (e.g. data-gg-workbench-maximized="true" must not match
+  // "TRUE"). Attribute names themselves are already lowercase.
+  const expected = token.value == null ? '' : String(token.value);
   switch (token.operator) {
-    case '=': return actual === token.value || value === expected;
-    case '~=': return actual.split(/\s+/).includes(token.value);
-    case '|=': return actual === token.value || actual.startsWith(`${token.value}-`);
-    case '^=': return actual.startsWith(token.value);
-    case '$=': return actual.endsWith(token.value);
-    case '*=': return actual.includes(token.value);
+    case '=': return actual === expected;
+    case '~=': return actual.split(/\s+/).includes(expected);
+    case '|=': return actual === expected || actual.startsWith(`${expected}-`);
+    case '^=': return actual.startsWith(expected);
+    case '$=': return actual.endsWith(expected);
+    case '*=': return actual.includes(expected);
     default: return false;
   }
 }
@@ -556,6 +554,24 @@ function makeEvaluator(model) {
         return tokens.find((token) => token === 'running' || token === 'paused') || 'running';
       }
     }
+    if (shorthand === 'border' && ['border-width', 'border-style', 'border-color'].includes(longhand)) {
+      const tokens = splitValueTokens(raw);
+      if (!tokens.length) return null;
+      const styles = new Set(['none', 'hidden', 'dotted', 'dashed', 'solid', 'double', 'groove', 'ridge', 'inset', 'outset']);
+      let width = null; let style = null; let color = null;
+      const colorTokens = [];
+      for (const token of tokens) {
+        const lower = token.toLowerCase();
+        if (width === null && (/^(?:thin|medium|thick)$/.test(lower) || /^(?:0|[\d.]+(?:px|em|rem|ex|ch|vw|vh|vmin|vmax|cm|mm|in|pt|pc|q))$/i.test(token))) { width = token; continue; }
+        if (style === null && styles.has(lower)) { style = lower; continue; }
+        colorTokens.push(token);
+      }
+      if (color === null && colorTokens.length) color = colorTokens.join(' ');
+      // `border: 0` omits style (initial none) and colour (currentColor).
+      if (longhand === 'border-width') return width;
+      if (longhand === 'border-style') return style || (width === '0' ? 'none' : null);
+      if (longhand === 'border-color') return color;
+    }
     return null;
   }
   const LONGHAND_SOURCES = {
@@ -564,6 +580,9 @@ function makeEvaluator(model) {
     'animation-name': ['animation-name', 'animation'],
     'animation-duration': ['animation-duration', 'animation'],
     'animation-play-state': ['animation-play-state', 'animation'],
+    'border-width': ['border-width', 'border'],
+    'border-style': ['border-style', 'border'],
+    'border-color': ['border-color', 'border'],
   };
 
   function longhand(element, property, env, pseudo = null) {
@@ -928,11 +947,18 @@ function makeFakeClassList() {
     contains(name) { return set.has(name); },
   };
 }
-function makeControllerHarness({ saved, chimeStore = null, colorScheme = 'dark', sharedLog = null, chimeStoreAccess = 'plain' } = {}) {
+function makeControllerHarness({ saved, chimeStore = null, colorScheme = 'dark', sharedLog = null, chimeStoreAccess = 'plain', withMutationObserver = true, workbenchPanels = [] } = {}) {
   const log = sharedLog || [];
   const initialSettings = saved || t.makeDefaultBackdropSettings();
   const storage = makeFakeStorage(new Map([[schema.settings.key, JSON.stringify(initialSettings)]]), log);
   sandbox.window.localStorage = storage;
+  const observerState = { instances: [], observeCalls: [], rafCalls: 0, hostDomWrites: [] };
+  class FakeMutationObserver {
+    constructor(callback) { this.callback = callback; this.connected = false; this.observeCalls = []; this.disconnectCalls = 0; observerState.instances.push(this); }
+    observe(target, options) { this.connected = true; this.observeCalls.push({ target, options }); observerState.observeCalls.push({ observer: this, target, options }); }
+    disconnect() { this.connected = false; this.disconnectCalls += 1; }
+    takeRecords() { return []; }
+  }
   const rootAttrs = new Map();
   const root = {
     tagName: 'HTML', style: makeFakeStyle(), dataset: {}, attrs: rootAttrs, clientWidth: 1280, clientHeight: 800,
@@ -943,8 +969,11 @@ function makeControllerHarness({ saved, chimeStore = null, colorScheme = 'dark',
   const body = {
     tagName: 'BODY', style: makeFakeStyle(), classList: makeFakeClassList(), attrs: new Map(), children: [],
     setAttribute(k, v) { this.attrs.set(k, String(v)); }, getAttribute(k) { return this.attrs.has(k) ? this.attrs.get(k) : null; },
-    removeAttribute(k) { this.attrs.delete(k); }, appendChild(child) { this.children.push(child); child.parentNode = this; return child; },
-    removeChild(child) { const i = this.children.indexOf(child); if (i >= 0) this.children.splice(i, 1); child.parentNode = null; return child; },
+    removeAttribute(k) { this.attrs.delete(k); },
+    appendChild(child) { observerState.hostDomWrites.push('body.appendChild'); this.children.push(child); child.parentNode = this; return child; },
+    removeChild(child) { observerState.hostDomWrites.push('body.removeChild'); const i = this.children.indexOf(child); if (i >= 0) this.children.splice(i, 1); child.parentNode = null; return child; },
+    prepend(child) { observerState.hostDomWrites.push('body.prepend'); this.children.unshift(child); child.parentNode = this; return child; },
+    insertBefore(child, reference) { observerState.hostDomWrites.push('body.insertBefore'); const i = this.children.indexOf(reference); if (i >= 0) this.children.splice(i, 0, child); else this.children.push(child); child.parentNode = this; return child; },
     addEventListener() {}, removeEventListener() {},
   };
   const fakeDocument = {
@@ -958,10 +987,20 @@ function makeControllerHarness({ saved, chimeStore = null, colorScheme = 'dark',
         getContext() { return null; },
       };
     },
-    getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return []; },
+    getElementById() { return null; }, querySelector() { return null; },
+    querySelectorAll(selector) {
+      if (selector === '[data-sidebar-right-panel="fullscreen"]') {
+        return workbenchPanels.filter((panel) => panel && typeof panel.getAttribute === 'function' && panel.getAttribute('data-sidebar-right-panel') === 'fullscreen');
+      }
+      return [];
+    },
     addEventListener() {}, removeEventListener() {},
   };
   sandbox.document = fakeDocument;
+  if (withMutationObserver) sandbox.window.MutationObserver = FakeMutationObserver;
+  else delete sandbox.window.MutationObserver;
+  sandbox.window.requestAnimationFrame = () => { observerState.rafCalls += 1; return observerState.rafCalls; };
+  sandbox.window.cancelAnimationFrame = () => {};
   const overrideLog = [];
   const overrideEvents = [];
   let overrideSequence = 0;
@@ -1003,7 +1042,7 @@ function makeControllerHarness({ saved, chimeStore = null, colorScheme = 'dark',
   const controller = t.createBackdropController(ctx);
   controller.start();
   return {
-    controller, storage, root, body, fakeDocument, chimeStore, ctx, log, overrideLog, overrideEvents,
+    controller, storage, root, body, fakeDocument, chimeStore, ctx, log, overrideLog, overrideEvents, observerState, workbenchPanels,
     persisted() { return JSON.parse(storage.map.get(schema.settings.key)); },
     snapshot() { return controller.getSnapshot(); },
   };
@@ -1401,12 +1440,12 @@ test('Custom chime transactions', 'Cordis-style ctx.chimeStore reads that throw 
 // ===========================================================================
 // 6. Schema, presets, reset scope and legacy migration
 // ===========================================================================
-test('Schema, presets & reset', 'v2.2.4 manifest agrees everywhere and the Standard density preset (dim 40) equals a fresh default profile', async () => {
-  assert.equal(pkg.version, '2.2.4');
+test('Schema, presets & reset', 'v2.2.5 manifest agrees everywhere and the Standard density preset (dim 40) equals a fresh default profile', async () => {
+  assert.equal(pkg.version, '2.2.5');
   assert.equal(schema.version, pkg.version);
   assert.equal(t.SCHEMA.version, pkg.version);
   assert.equal(api.GET_GLASSED_VERSION, pkg.version);
-  assert.ok(clientSource.includes('"version":"2.2.4"'));
+  assert.ok(clientSource.includes('"version":"2.2.5"'));
   const preset = schema.glassDensityPresets.standard;
   const runtimePreset = t.GLASS_DENSITY_PRESETS.standard;
   assert.deepEqual({ ...preset }, { glassDensity: 'standard', surfaceOpacity: 82, rimLight: 78, blur: 18, dim: 40 });
@@ -2311,6 +2350,1064 @@ test('Runtime token bridge', 'native shared-surface CSS bridge resolves neutral 
       assert.ok(!/\brgba\(|transparent/i.test(reduced.resolved), `${scheme}/${token}: OS reduce bridge must not use alpha/transparent colors (${reduced.resolved})`);
     }
   }
+});
+
+// ===========================================================================
+// 9. v2.2.5 maximized/fullscreen workbench state
+// ===========================================================================
+function makeFakeWorkbenchPanel(initialAttrs = {}) {
+  const attrs = new Map(Object.entries(initialAttrs).map(([name, value]) => [name, String(value)]));
+  return {
+    tagName: 'DIV', className: 'acoR2W_panel', attrs, writes: [],
+    getAttribute(name) { return attrs.has(name) ? attrs.get(name) : null; },
+    hasAttribute(name) { return attrs.has(name); },
+    setAttribute(name, value) { attrs.set(name, String(value)); this.writes.push({ op: 'set', name, value: String(value) }); },
+    removeAttribute(name) { attrs.delete(name); this.writes.push({ op: 'remove', name }); },
+  };
+}
+
+function isWorkbenchObserver(observer, expectedBody) {
+  return observer.observeCalls.some(({ target, options }) => target === expectedBody && options
+    && options.subtree === true && options.attributes === true
+    && !('childList' in options) && !('characterData' in options)
+    && Array.isArray(options.attributeFilter) && options.attributeFilter.length === 2
+    && options.attributeFilter[0] === 'data-sidebar-right-panel'
+    && options.attributeFilter[1] === 'data-sidebar-right-open');
+}
+
+test('Workbench maximized layout', 'workbenchMaximizedIn is true only when the same host panel is fullscreen and open, and safely false for every other shape', () => {
+  assert.equal(typeof t.workbenchMaximizedIn, 'function');
+  const fullOpen = makeFakeWorkbenchPanel({ 'data-sidebar-right-panel': 'fullscreen', 'data-sidebar-right-open': 'true' });
+  const fullClosedFalse = makeFakeWorkbenchPanel({ 'data-sidebar-right-panel': 'fullscreen', 'data-sidebar-right-open': 'false' });
+  const fullClosedMissing = makeFakeWorkbenchPanel({ 'data-sidebar-right-panel': 'fullscreen' });
+  const pushOpen = makeFakeWorkbenchPanel({ 'data-sidebar-right-panel': 'push', 'data-sidebar-right-open': 'true' });
+  const openOnly = makeFakeWorkbenchPanel({ 'data-sidebar-right-open': 'true' });
+  const selector = '[data-sidebar-right-panel="fullscreen"]';
+  // Mirrors a real DOM query: only elements whose own panel attr is fullscreen
+  // are returned, and only their own open attr is inspected by the helper.
+  function docWith(panels) {
+    return {
+      queries: [],
+      querySelectorAll(requested) {
+        this.queries.push(requested);
+        return panels.filter((panel) => panel && typeof panel.getAttribute === 'function' && panel.getAttribute('data-sidebar-right-panel') === 'fullscreen');
+      },
+    };
+  }
+  for (const [label, panels] of [
+    ['fullscreen + open=true on same panel', [fullOpen]],
+    ['closed fullscreen panel plus a later open fullscreen panel', [fullClosedFalse, fullOpen]],
+    ['open push panel before a fullscreen open panel', [pushOpen, fullOpen]],
+  ]) {
+    const doc = docWith(panels);
+    assert.equal(t.workbenchMaximizedIn(doc), true, label);
+    assert.deepEqual(doc.queries, [selector], label + ': only the fullscreen selector is queried');
+  }
+  for (const [label, panels] of [
+    ['no panels', []],
+    ['dock push while open', [pushOpen]],
+    ['fullscreen but open=false', [fullClosedFalse]],
+    ['fullscreen but open attr absent', [fullClosedMissing]],
+    ['open attr but no fullscreen panel', [openOnly]],
+    ['fullscreen closed plus a different push/open panel (never combine attrs across elements)', [fullClosedFalse, pushOpen]],
+    ['missing fullscreen plus different push/open panel', [fullClosedMissing, pushOpen]],
+  ]) {
+    assert.equal(t.workbenchMaximizedIn(docWith(panels)), false, label);
+  }
+  // Exact string semantics: only lowercase "true" on the same element counts.
+  for (const open of ['TRUE', 'True', '1', 'yes', 'on', 'true ', ' true', '', 'undefined']) {
+    const panel = makeFakeWorkbenchPanel({ 'data-sidebar-right-panel': 'fullscreen', 'data-sidebar-right-open': open });
+    assert.equal(t.workbenchMaximizedIn(docWith([panel])), false, `open=${JSON.stringify(open)} is not open=true`);
+  }
+  for (const panelValue of ['push', 'FULLSCREEN', 'fullscreen ', '', 'maximized']) {
+    const panel = makeFakeWorkbenchPanel({ 'data-sidebar-right-panel': panelValue, 'data-sidebar-right-open': 'true' });
+    assert.equal(t.workbenchMaximizedIn(docWith([panel])), false, `panel=${JSON.stringify(panelValue)} is not fullscreen`);
+  }
+  // Array-like NodeList works; malformed/missing/throwing DOM reads return false.
+  assert.equal(t.workbenchMaximizedIn({ querySelectorAll: () => ({ length: 1, 0: fullOpen }) }), true, 'array-like NodeList');
+  assert.equal(t.workbenchMaximizedIn({ querySelectorAll: () => ({ length: 3, 0: null, 1: {}, 2: fullOpen }) }), true, 'skips malformed entries before a valid panel');
+  // Defensive same-panel recheck: even if a query result is stale or a test
+  // double returns a non-fullscreen element, open=true alone cannot pass.
+  const rogueOpenOnly = makeFakeWorkbenchPanel({ 'data-sidebar-right-panel': 'push', 'data-sidebar-right-open': 'true' });
+  const rogueMissingPanel = makeFakeWorkbenchPanel({ 'data-sidebar-right-open': 'true' });
+  assert.equal(t.workbenchMaximizedIn({ querySelectorAll: () => [rogueOpenOnly] }), false, 'returned push/open element is rechecked and rejected');
+  assert.equal(t.workbenchMaximizedIn({ querySelectorAll: () => [rogueMissingPanel] }), false, 'returned element missing panel attr is rejected');
+  assert.equal(t.workbenchMaximizedIn({ querySelectorAll: () => [rogueOpenOnly, fullOpen] }), true, 'a later genuinely fullscreen+open element still counts');
+  assert.equal(rogueOpenOnly.writes.length + rogueMissingPanel.writes.length, 0);
+  for (const malformedDoc of [
+    undefined, null, {}, { querySelectorAll: null }, { querySelectorAll: 42 },
+    { querySelectorAll: () => { throw new Error('query failed'); } },
+    { querySelectorAll: () => null }, { querySelectorAll: () => undefined },
+    { querySelectorAll: () => ({}) }, { querySelectorAll: () => ({ length: '1', 0: fullOpen }) },
+    { querySelectorAll: () => [] }, { querySelectorAll: () => [null, {}, { getAttribute: null }] },
+    { querySelectorAll: () => [{ getAttribute() { throw new Error('attribute read failed'); } }] },
+  ]) {
+    let result;
+    assert.doesNotThrow(() => { result = t.workbenchMaximizedIn(malformedDoc); });
+    assert.equal(result, false);
+  }
+  // Pure read-only probe: no host attribute writes, even on the successful path.
+  assert.equal(fullOpen.writes.length, 0);
+  assert.equal(fullClosedFalse.writes.length, 0);
+  assert.equal(pushOpen.writes.length, 0);
+  assert.equal(fullOpen.getAttribute('data-sidebar-right-panel'), 'fullscreen');
+  assert.equal(fullOpen.getAttribute('data-sidebar-right-open'), 'true');
+});
+
+test('Workbench maximized layout', 'real controller toggles root data-gg-workbench-maximized on observer maximize/exit/close with synchronous read-only sync and no rAF or host writes', () => {
+  const panel = makeFakeWorkbenchPanel({ 'data-sidebar-right-panel': 'push', 'data-sidebar-right-open': 'true' });
+  const saved = { ...t.makeDefaultBackdropSettings(), enabled: true, kind: 'none' };
+  const h = makeControllerHarness({ saved, workbenchPanels: [panel] });
+  try {
+    const { controller, root, observerState } = h;
+    const attr = () => root.getAttribute('data-gg-workbench-maximized');
+    assert.equal(h.snapshot().enabled, true);
+    assert.equal(attr(), null, 'normal docked push panel is not marked');
+    const workbenchObservers = () => observerState.instances.filter((instance) => isWorkbenchObserver(instance, h.fakeDocument.body));
+    assert.equal(workbenchObservers().length, 1, 'enabled controller constructs one owned workbench observer');
+    const observer = workbenchObservers()[0];
+    assert.equal(observer.connected, true);
+    assert.equal(observer.observeCalls.length, 1);
+    const observation = observer.observeCalls[0];
+    assert.strictEqual(observation.target, h.fakeDocument.body, 'observes document.body');
+    assert.deepEqual({ ...observation.options, attributeFilter: [...observation.options.attributeFilter] }, {
+      subtree: true, attributes: true, attributeFilter: ['data-sidebar-right-panel', 'data-sidebar-right-open'],
+    }, 'attributes-only subtree observation on exactly the two host attributes');
+    assert.ok(!('childList' in observation.options) && !('characterData' in observation.options), 'never observes childList/characterData');
+    assert.equal(root.getAttribute('data-gg-workbench-maximized'), null);
+    // Reset instrumentation after initial startup.
+    panel.writes.length = 0; observerState.hostDomWrites.length = 0; observerState.rafCalls = 0;
+    const otherRootAttrs = JSON.stringify([...root.attrs].filter(([name]) => name !== 'data-gg-workbench-maximized'));
+    const fire = () => observer.callback([{ type: 'attributes', attributeName: 'data-sidebar-right-panel', target: panel }]);
+    // Host maximizes: fullscreen while still open=true. The callback alone syncs.
+    panel.setAttribute('data-sidebar-right-panel', 'fullscreen'); panel.writes.length = 0;
+    assert.equal(attr(), null, 'no polling: root attr changes only when observer callback runs');
+    fire();
+    assert.equal(attr(), 'true', 'maximize callback marks root');
+    assert.equal(observerState.rafCalls, 0, 'sync uses no requestAnimationFrame');
+    assert.equal(workbenchObservers().length, 1, 'callback reuses owned observer');
+    assert.equal(JSON.stringify([...root.attrs].filter(([name]) => name !== 'data-gg-workbench-maximized')), otherRootAttrs, 'only the owned workbench marker changes on root');
+    // Exit fullscreen back to push while open stays true.
+    panel.setAttribute('data-sidebar-right-panel', 'push'); panel.writes.length = 0;
+    fire();
+    assert.equal(attr(), null, 'exit-fullscreen callback removes root marker');
+    // Still fullscreen but the panel closes (open false) => no maximized state.
+    panel.setAttribute('data-sidebar-right-panel', 'fullscreen');
+    panel.setAttribute('data-sidebar-right-open', 'false'); panel.writes.length = 0;
+    fire();
+    assert.equal(attr(), null, 'closed fullscreen panel is not marked');
+    // Reopen while fullscreen => marked again.
+    panel.setAttribute('data-sidebar-right-open', 'true'); panel.writes.length = 0;
+    fire();
+    assert.equal(attr(), 'true');
+    // Host removes open attr entirely on collapse => marker removed.
+    panel.removeAttribute('data-sidebar-right-open'); panel.writes.length = 0;
+    fire();
+    assert.equal(attr(), null, 'missing open attr removes marker');
+    // Reopen once more so final state is marked, then check the whole callback
+    // sequence made zero host-node writes/reparenting and zero rAF calls.
+    panel.setAttribute('data-sidebar-right-open', 'true'); panel.writes.length = 0;
+    fire();
+    assert.equal(attr(), 'true');
+    assert.equal(panel.writes.length, 0, 'runtime never writes the observed host panel');
+    assert.equal(observerState.hostDomWrites.length, 0, 'runtime never adds/removes/reparents host body children');
+    assert.equal(observerState.rafCalls, 0, 'no animation frames scheduled by workbench tracking');
+    assert.deepEqual(panel.attrs.get('data-sidebar-right-panel'), 'fullscreen');
+    assert.equal(panel.getAttribute('data-sidebar-right-open'), 'true');
+    assert.equal(h.root.style.getPropertyValue('--gg-workbench-maximized'), '');
+  } finally { h.controller.dispose(); }
+});
+
+test('Workbench maximized layout', 'controller never combines attrs across panels, syncs on enabled publishes, and works gracefully without MutationObserver', async () => {
+  // Two panels: the fullscreen one is closed; a different docked panel is open.
+  const closedFull = makeFakeWorkbenchPanel({ 'data-sidebar-right-panel': 'fullscreen', 'data-sidebar-right-open': 'false' });
+  const openPush = makeFakeWorkbenchPanel({ 'data-sidebar-right-panel': 'push', 'data-sidebar-right-open': 'true' });
+  const saved = { ...t.makeDefaultBackdropSettings(), enabled: true, kind: 'none' };
+  {
+    const h = makeControllerHarness({ saved, workbenchPanels: [closedFull, openPush] });
+    try {
+      const { controller, root, observerState } = h;
+      const attr = () => root.getAttribute('data-gg-workbench-maximized');
+      assert.equal(attr(), null, 'attrs on two different panels must not be combined');
+      const workbenchObservers = () => observerState.instances.filter((instance) => isWorkbenchObserver(instance, h.fakeDocument.body));
+      assert.equal(workbenchObservers().length, 1);
+      const observer = workbenchObservers()[0];
+      observer.callback([]);
+      assert.equal(attr(), null, 'observer callback still refuses cross-panel combination');
+      // Host changes state without the callback firing: the next enabled
+      // publish must still resync synchronously through startWorkbenchWatch.
+      closedFull.setAttribute('data-sidebar-right-open', 'true'); closedFull.writes.length = 0; openPush.writes.length = 0;
+      assert.equal(attr(), null, 'not observed until callback or publish');
+      assert.equal(controller.setProfileSetting('flowSpeed', 63), true);
+      await microtasks();
+      assert.equal(attr(), 'true', 'enabled publish resyncs maximized state even without callback');
+      assert.equal(workbenchObservers().length, 1, 'publish reuses existing observer');
+      assert.equal(observer.observeCalls.length, 1, 'existing workbench observer is not re-observed on publish');
+      // Host docks closedFull again; publish removes the marker without callback.
+      closedFull.setAttribute('data-sidebar-right-panel', 'push'); closedFull.writes.length = 0;
+      assert.equal(controller.setAccentPreset('emerald'), true);
+      await microtasks();
+      assert.equal(attr(), null, 'enabled publish resyncs exit even without callback');
+      // Now openPush itself becomes fullscreen while open => that same panel has both.
+      openPush.setAttribute('data-sidebar-right-panel', 'fullscreen'); openPush.writes.length = 0;
+      observer.callback([]);
+      assert.equal(attr(), 'true', 'same open panel becoming fullscreen is marked');
+      assert.equal(closedFull.writes.length + openPush.writes.length, 0, 'runtime wrote neither host panel');
+      assert.equal(observerState.hostDomWrites.length, 0);
+    } finally { h.controller.dispose(); }
+  }
+  // No MutationObserver available: initial sync and publish-driven resync still work.
+  const panel = makeFakeWorkbenchPanel({ 'data-sidebar-right-panel': 'fullscreen', 'data-sidebar-right-open': 'true' });
+  {
+    const h = makeControllerHarness({ saved: { ...saved }, workbenchPanels: [panel], withMutationObserver: false });
+    try {
+      const { controller, root, observerState } = h;
+      const attr = () => root.getAttribute('data-gg-workbench-maximized');
+      assert.equal(observerState.instances.length, 0, 'no observer constructed when MutationObserver unavailable');
+      assert.equal(attr(), 'true', 'initial synchronous sync still marks already-maximized panel');
+      panel.setAttribute('data-sidebar-right-panel', 'push'); panel.writes.length = 0;
+      assert.equal(controller.setAccentPreset('ruby'), true);
+      await microtasks();
+      assert.equal(attr(), null, 'publish sync removes marker without observer support');
+      panel.setAttribute('data-sidebar-right-panel', 'fullscreen'); panel.writes.length = 0;
+      assert.equal(controller.setAccentPreset('amethyst'), true);
+      await microtasks();
+      assert.equal(attr(), 'true', 'publish sync restores marker without observer support');
+      assert.equal(panel.writes.length, 0);
+    } finally { h.controller.dispose(); }
+  }
+});
+
+test('Workbench maximized layout', 'disable removes marker and disconnects observer; stale callbacks are ignored; re-enable and dispose tear down owned observation cleanly', () => {
+  const panel = makeFakeWorkbenchPanel({ 'data-sidebar-right-panel': 'fullscreen', 'data-sidebar-right-open': 'true' });
+  const saved = { ...t.makeDefaultBackdropSettings(), enabled: true, kind: 'none' };
+  const h = makeControllerHarness({ saved, workbenchPanels: [panel] });
+  try {
+    const { controller, root, observerState } = h;
+    const attr = () => root.getAttribute('data-gg-workbench-maximized');
+    assert.equal(attr(), 'true', 'starts marked for fullscreen open panel');
+    const workbenchObservers = () => observerState.instances.filter((instance) => isWorkbenchObserver(instance, h.fakeDocument.body));
+    assert.equal(workbenchObservers().length, 1);
+    const first = workbenchObservers()[0];
+    assert.equal(first.connected, true);
+    panel.writes.length = 0; observerState.hostDomWrites.length = 0;
+    // Disable theme: stopWorkbenchWatch disconnects and removes root attr.
+    assert.equal(controller.setEnabled(false), true);
+    assert.equal(h.snapshot().enabled, false);
+    assert.equal(attr(), null, 'disable removes root marker even though host remains maximized');
+    assert.equal(first.connected, false, 'disable disconnects observer');
+    assert.equal(first.disconnectCalls, 1);
+    assert.equal(workbenchObservers().length, 1, 'disable does not construct another observer');
+    // A late callback delivered after disconnect is ignored while disabled.
+    observerState.rafCalls = 0;
+    first.callback([]);
+    assert.equal(attr(), null, 'stale callback cannot re-mark disabled theme');
+    assert.equal(observerState.rafCalls, 0);
+    // Re-enable while host is still maximized: new owned observer + immediate sync.
+    assert.equal(controller.setEnabled(true), true);
+    assert.equal(h.snapshot().enabled, true);
+    assert.equal(workbenchObservers().length, 2, 're-enable creates a fresh observer after teardown');
+    const second = workbenchObservers()[1];
+    assert.notStrictEqual(second, first);
+    assert.equal(second.connected, true);
+    assert.equal(second.disconnectCalls, 0);
+    assert.equal(attr(), 'true', 're-enable immediately resyncs maximized state');
+    // Old callback remains harmless; new one controls the attr.
+    first.callback([]);
+    assert.equal(attr(), 'true');
+    panel.setAttribute('data-sidebar-right-panel', 'push'); panel.writes.length = 0;
+    second.callback([]);
+    assert.equal(attr(), null, 'new observer callback removes marker on dock');
+    panel.setAttribute('data-sidebar-right-panel', 'fullscreen'); panel.writes.length = 0;
+    second.callback([]);
+    assert.equal(attr(), 'true');
+    // Dispose while active/maximized: disconnect, clear attr, stale callback inert.
+    controller.dispose();
+    assert.equal(attr(), null, 'dispose removes root marker');
+    assert.equal(second.connected, false, 'dispose disconnects active observer');
+    assert.equal(second.disconnectCalls, 1);
+    assert.equal(workbenchObservers().length, 2, 'dispose does not create observers');
+    observerState.rafCalls = 0;
+    second.callback([]);
+    assert.equal(attr(), null, 'callback after dispose cannot re-mark root');
+    assert.equal(observerState.rafCalls, 0, 'no rAF from stale callback');
+    assert.equal(panel.writes.length, 0, 'runtime wrote no host panel attrs');
+    assert.equal(observerState.hostDomWrites.length, 0, 'no host childList/reparenting writes');
+  } finally { try { h.controller.dispose(); } catch (_) {} }
+});
+
+test('Workbench maximized layout', 'CSS hides only the covered center column, with visibility hidden/opacity 0/pointer-events none, only for active theme + exact root marker', () => {
+  const centerClass = hostClass('shell', 'centercol');
+  const sidebarClass = hostClass('shell', 'sidebarcol');
+  const rightPanelClass = hostClass('timeline_tools', 'panel_2');
+  const readColumn = (el, env) => ({
+    visibility: css.longhand(el, 'visibility', env),
+    opacity: css.longhand(el, 'opacity', env),
+    pointerEvents: css.longhand(el, 'pointer-events', env),
+    display: css.longhand(el, 'display', env),
+    transition: css.longhand(el, 'transition', env),
+  });
+  const assertShown = (state, label) => {
+    assert.notEqual(state.visibility.raw, 'hidden', `${label}: visibility must not be hidden`);
+    assert.notEqual(state.opacity.raw, '0', `${label}: opacity must not be 0`);
+    assert.notEqual(state.pointerEvents.raw, 'none', `${label}: pointer-events must not be none`);
+    assert.notEqual(state.display.raw, 'none', `${label}: never display:none`);
+  };
+  for (const scheme of ['dark', 'light']) {
+    // Maximized marker + active theme body => covered center column is hidden.
+    {
+      const doc = makeDocument({ scheme, readingProtection: 'off', surfaceOpacity: '0.70' });
+      doc.html.attrs['data-gg-workbench-maximized'] = 'true';
+      const center = addSurface(doc, centerClass);
+      const state = readColumn(center, { media: MEDIA_NORMAL });
+      assert.equal(state.visibility.raw, 'hidden', `${scheme}: center visibility hidden`);
+      assert.equal(state.visibility.important, true);
+      assert.equal(state.opacity.raw, '0', `${scheme}: center opacity 0`);
+      assert.equal(state.opacity.important, true);
+      assert.equal(state.pointerEvents.raw, 'none', `${scheme}: center pointer-events none`);
+      assert.equal(state.pointerEvents.important, true);
+      assert.notEqual(state.display.raw, 'none', `${scheme}: center stays laid out, never display:none`);
+      assert.equal(state.transition.raw, 'none', `${scheme}: no transition on hide`);
+      assert.equal(state.transition.important, true);
+      // Same marker under reduced transparency/motion computes the same hide.
+      const reducedDoc = makeDocument({ scheme, readingProtection: 'off', surfaceOpacity: '0.70' });
+      reducedDoc.html.attrs['data-gg-workbench-maximized'] = 'true';
+      const reducedCenter = addSurface(reducedDoc, centerClass);
+      const reducedState = readColumn(reducedCenter, { media: MEDIA_REDUCE });
+      assert.equal(reducedState.visibility.raw, 'hidden');
+      assert.equal(reducedState.opacity.raw, '0');
+      assert.equal(reducedState.pointerEvents.raw, 'none');
+      assert.notEqual(reducedState.display.raw, 'none');
+      // Left navigation column and right workbench panel keep their own visibility.
+      const sidebar = addSurface(doc, sidebarClass);
+      const rightPanel = addSurface(doc, rightPanelClass);
+      assertShown(readColumn(sidebar, { media: MEDIA_NORMAL }), `${scheme}: left sidebar column`);
+      assertShown(readColumn(rightPanel, { media: MEDIA_NORMAL }), `${scheme}: right workbench panel`);
+      // Only the center column gets the hide declarations; siblings keep their own state.
+      assert.notStrictEqual(sidebar, center);
+      assert.notStrictEqual(rightPanel, center);
+    }
+    // Normal docked layout, explicit false, non-exact value, or inactive theme
+    // body: the conditional hide rule must not win.
+    for (const variant of ['absent', 'false', 'TRUE', 'inactive-body']) {
+      const doc = makeDocument({ scheme, readingProtection: 'off', surfaceOpacity: '0.70' });
+      if (variant === 'false') doc.html.attrs['data-gg-workbench-maximized'] = 'false';
+      if (variant === 'TRUE') doc.html.attrs['data-gg-workbench-maximized'] = 'TRUE';
+      if (variant === 'inactive-body') {
+        doc.html.attrs['data-gg-workbench-maximized'] = 'true';
+        doc.body.classes = doc.body.classes.filter((name) => name !== 'dsh-gg-active');
+      }
+      const center = addSurface(doc, centerClass);
+      const state = readColumn(center, { media: MEDIA_NORMAL });
+      assertShown(state, `${scheme}/${variant}: center column remains visible`);
+      assert.notEqual(state.visibility.selector, 'html[data-gg-workbench-maximized="true"] body.dsh-gg-active .mP3x-q_centerCol', `${labelFor(scheme, variant)} should not match conditional hide`);
+    }
+  }
+  function labelFor(scheme, variant) { return `${scheme}/${variant}`; }
+});
+
+test('Workbench maximized layout', 'normal right dock stays translucent tint-aware glass; OS reduced transparency makes right panel, tab hosts and raised workbench cards opaque', () => {
+  const panelClass = hostClass('timeline_tools', 'panel_2');
+  const tabHosts = ['tabhost', 'emptytabhost'].map((key) => hostClass('chrome_and_cards', key));
+  const floats = [hostClass('chrome_and_cards', 'float')];
+  const cards = [
+    hostClass('chrome_and_cards', 'card'), hostClass('chrome_and_cards', 'filecard'),
+    hostClass('timeline_tools', 'card'), hostClass('timeline_tools', 'card_2'),
+    hostClass('timeline_tools', 'card_3'), hostClass('timeline_tools', 'block_5'),
+  ];
+  // Normal transparency: existing tint-aware translucent pane recipes remain.
+  for (const scheme of ['dark', 'light']) {
+    const doc = makeDocument({ scheme, readingProtection: 'off', surfaceOpacity: '0.70' });
+    const env = { media: MEDIA_NORMAL };
+    const panel = addSurface(doc, panelClass);
+    for (const cls of tabHosts) {
+      const tabHost = append(panel, h('div', { classes: [cls] }));
+      const bg = css.longhand(tabHost, 'background-color', env);
+      assert.equal(bg.raw, 'var(--gg-pane-bg)', `${scheme}/${cls}: normal right dock keeps tint-aware pane glass`);
+      assert.equal(bg.important, true);
+      assert.ok(!OPAQUE_LITERAL.test(bg.resolved), `${scheme}/${cls}: normal pane glass must not be pinned opaque (${bg.resolved})`);
+      assert.ok(!/^var\(--gg-panel-solid\)$/.test(bg.raw));
+    }
+    for (const cls of floats) {
+      const float = append(panel, h('div', { classes: [cls] }));
+      const bg = css.longhand(float, 'background-color', env);
+      assert.equal(bg.raw, 'var(--gg-panel-bg)', `${scheme}/${cls}: floating workbench keeps tint-aware raised glass`);
+      assert.equal(bg.important, true);
+      assert.ok(!OPAQUE_LITERAL.test(bg.resolved), `${scheme}/${cls}: floating normal glass not dense fallback (${bg.resolved})`);
+    }
+    const panelBg = css.longhand(panel, 'background-color', env);
+    assert.notEqual(panelBg.raw, 'var(--gg-panel-solid)', `${scheme}: normal right panel itself is not forced to panel-solid`);
+  }
+  // OS reduced transparency: regardless of maximized marker or Reading
+  // Protection, panel + every tab host/float + raised cards are opaque.
+  for (const scheme of ['dark', 'light']) {
+    for (const readingProtection of ['off', 'on']) {
+      for (const marker of [undefined, 'false', 'true']) {
+        const doc = makeDocument({ scheme, readingProtection, surfaceOpacity: '0.10' });
+        if (marker !== undefined) doc.html.attrs['data-gg-workbench-maximized'] = marker;
+        const env = { media: MEDIA_REDUCE };
+        const label = `${scheme}/rp=${readingProtection}/maximized=${String(marker)}`;
+        const panel = addSurface(doc, panelClass);
+        const panelBg = css.longhand(panel, 'background-color', env);
+        assert.equal(panelBg.raw, 'var(--gg-panel-solid)', `${label}: right workbench panel opaque fallback`);
+        assert.equal(panelBg.important, true);
+        assert.match(panelBg.resolved, OPAQUE_LITERAL, `${label}: panel solid opaque (${panelBg.resolved})`);
+        for (const cls of [...tabHosts, ...floats]) {
+          const child = append(panel, h('div', { classes: [cls] }));
+          const bg = css.longhand(child, 'background-color', env);
+          assert.equal(bg.raw, 'var(--gg-panel-solid)', `${label}/${cls}: tab host opaque fallback`);
+          assert.equal(bg.important, true);
+          assert.match(bg.resolved, OPAQUE_LITERAL, `${label}/${cls}: tab host resolves opaque (${bg.resolved})`);
+          assert.ok(!/rgba\(|transparent|--gg-pane-bg|--gg-panel-bg/.test(bg.resolved), `${label}/${cls}: no translucent alpha recipe under OS reduce`);
+        }
+        for (const cls of cards) {
+          const child = append(panel, h('div', { classes: [cls] }));
+          const bg = css.longhand(child, 'background-color', env);
+          assert.equal(bg.raw, 'var(--gg-dialog-solid)', `${label}/${cls}: raised workbench card opaque fallback`);
+          assert.equal(bg.important, true);
+          assert.match(bg.resolved, OPAQUE_LITERAL, `${label}/${cls}: card resolves opaque (${bg.resolved})`);
+          assert.ok(!/rgba\(|transparent|--gg-pane-bg|--gg-panel-bg/.test(bg.resolved), `${label}/${cls}: no translucent recipe under OS reduce`);
+        }
+      }
+    }
+  }
+});
+
+test('Workbench maximized layout', 'v2.2.5 stylesheet metrics: still 80 :has(), zero CSS filters, seven keyframes, all host aliases resolved', () => {
+  const code = stripCssComments(expandedCss);
+  assert.equal((code.match(/:has\(/g) || []).length, 80, ':has() count unchanged');
+  assert.equal((code.match(/(?<![-\w])filter\s*:/g) || []).length, 0, 'zero theme CSS filter properties');
+  const frames = [...code.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)].map((match) => match[1]);
+  assert.deepEqual(frames, ['dsh-gg-facet-start', 'dsh-gg-facet-beam', 'dsh-gg-facet-glint', 'dsh-gg-light-pulse', 'dsh-gg-cue-rim', 'dsh-gg-light-pulse-fade', 'gg-orbital-spin']);
+  assert.equal((code.match(/!important/g) || []).length, 1454, 'final v2.2.5 importance count (includes hero hide + More tools currentColor micro-polish)');
+  assert.equal((code.match(/__GG_HOST_/g) || []).length, 0, 'every host alias in production CSS expanded');
+});
+
+// ===========================================================================
+// 10. v2.2.5 polish: accent presentation, wallpaper drop/paste, CSS refinement
+// ===========================================================================
+test('Polish accent options', 'production accent presentations show only gemstone labels while title/aria-label retain each hue; generic dropdown notes remain untouched', () => {
+  assert.equal(typeof t.accentOptionPresentation, 'function');
+  assert.equal(typeof t.selectOptionPresentation, 'function');
+  const expected = {
+    ruby: ['Ruby', 'Red'], carnelian: ['Carnelian', 'Orange'], amber: ['Amber', 'Gold'],
+    citrine: ['Citrine', 'Yellow'], peridot: ['Peridot', 'Lime'], emerald: ['Emerald', 'Green'],
+    turquoise: ['Turquoise', 'Teal'], aquamarine: ['Aquamarine', 'Sky'], sapphire: ['Sapphire', 'Blue'],
+    tanzanite: ['Tanzanite', 'Indigo'], amethyst: ['Amethyst', 'Purple'], tourmaline: ['Tourmaline', 'Pink'],
+    quartz: ['Quartz', 'Neutral'], custom: ['Custom', 'Hex'],
+  };
+  assert.deepEqual([...t.SCHEMA.accents.presets], Object.keys(expected), 'all accent presets covered');
+  for (const [id, [gemstone, hue]] of Object.entries(expected)) {
+    const presentation = t.accentOptionPresentation(id);
+    assert.deepEqual({ ...presentation }, { id, label: gemstone, title: `${gemstone} (${hue})`, ariaLabel: `${gemstone} (${hue})`, note: null }, id);
+    assert.equal(presentation.ariaLabel, presentation.title);
+    assert.equal(presentation.note, null, `${id}: no visible note payload`);
+    assert.ok(!Object.hasOwn(presentation, 'noteClass'), `${id}: no accent note class emitted`);
+    // This is exactly how the production entries are created in PaletteCard.
+    const entry = Object.freeze({ kind: 'option', key: id, value: id, ...presentation, selected: id === 'sapphire' });
+    const view = t.selectOptionPresentation(entry);
+    assert.deepEqual({ ...view }, { label: gemstone, note: null, noteClass: null, title: `${gemstone} (${hue})`, ariaLabel: `${gemstone} (${hue})` }, `${id}: GlassSelect view hides note, keeps tooltip + accessible name`);
+    assert.equal(view.note, null, `${id}: renderer would not emit a visible note span`);
+  }
+  // Generic/shared GlassSelect option views still expose notes and their
+  // modifier classes for non-accent dropdowns (the note renderer is untouched).
+  const cueNote = Object.freeze({ label: 'Light Pulse', note: 'Visual only', noteClass: 'dsh-gg-cue-option-note' });
+  assert.deepEqual({ ...t.selectOptionPresentation(cueNote) }, {
+    label: 'Light Pulse', note: 'Visual only', noteClass: 'dsh-gg-cue-option-note', title: null, ariaLabel: null,
+  });
+  assert.deepEqual({ ...t.selectOptionPresentation({ label: 'Muted Chime', note: 'Legacy', noteClass: '' }) }, {
+    label: 'Muted Chime', note: 'Legacy', noteClass: null, title: null, ariaLabel: null,
+  });
+  assert.deepEqual({ ...t.selectOptionPresentation({ label: 'Bar', note: '   ', title: 'Tip', ariaLabel: 'Name' }) }, {
+    label: 'Bar', note: '   ', noteClass: null, title: 'Tip', ariaLabel: 'Name',
+  });
+  for (const entry of [{ label: 'No note' }, { label: 'Empty', note: '' }, { label: 'Non-string', note: 42 }, { label: 'Null', note: null }]) {
+    const view = t.selectOptionPresentation(entry);
+    assert.equal(view.note, null, `${entry.label}: note must be non-empty string`);
+    assert.equal(view.noteClass, null, `${entry.label}: noteClass only with visible note`);
+    assert.equal(view.label, entry.label);
+  }
+  assert.deepEqual({ ...t.selectOptionPresentation(null) }, { label: undefined, note: null, noteClass: null, title: null, ariaLabel: null });
+  // Supplemental wiring evidence: built component spreads the pure accent model
+  // and routes every option through the shared presentation view.
+  for (const token of ['...accentOptionPresentation(id)', 'const view = selectOptionPresentation(entry);', 'if (view.note)', 'title: view.title || undefined', "'aria-label': view.ariaLabel || undefined"]) {
+    assert.ok(clientSource.includes(token), `polish renderer wiring: ${token}`);
+  }
+  assert.ok(!clientSource.includes('note: t(`accent.note.${id}`)'), 'accent entries no longer assign visible hue notes');
+});
+
+test('Polish wallpaper input', 'clipboard and data-transfer extractors select real supported PNG/JPEG/WebP files, tolerate malformed transfers, and report file-drag hints', () => {
+  const file = (name, type, size = 2048) => ({ name, type, size });
+  const png = file('wall.png', 'image/png'); const jpeg = file('photo.jpg', 'image/jpeg', 4096); const webp = file('scene.webp', 'image/webp', 8192);
+  const gif = file('anim.gif', 'image/gif'); const svg = file('vector.svg', 'image/svg+xml'); const txt = file('note.txt', 'text/plain');
+  const item = (f, type = f && f.type) => ({ kind: 'file', type, getAsFile: () => f });
+  const clip = (items = [], files = [], text = '') => ({ items, files, getData: (kind) => (kind === 'text/plain' ? text : '') });
+  const transfer = (files = [], items = [], types = []) => ({ files, items, types });
+  assert.equal(typeof t.wallpaperFileFromClipboardData, 'function');
+  assert.equal(typeof t.wallpaperFileFromDataTransfer, 'function');
+  assert.equal(typeof t.wallpaperDataTransferHasFiles, 'function');
+  // Clipboard items: first supported image wins over earlier unsupported ones.
+  for (const supported of [png, jpeg, webp]) {
+    assert.strictEqual(t.wallpaperFileFromClipboardData(clip([item(supported)])), supported, `${supported.type} item`);
+  }
+  assert.strictEqual(t.wallpaperFileFromClipboardData(clip([item(gif), item(png), item(jpeg)])), png, 'supported PNG after unsupported GIF');
+  assert.strictEqual(t.wallpaperFileFromClipboardData(clip([{ kind: 'string', type: 'text/plain', getAsFile: () => txt }, item(jpeg)])), jpeg, 'string item ignored');
+  assert.strictEqual(t.wallpaperFileFromClipboardData(clip([{ kind: 'file', type: 'image/png', getAsFile: () => null }, { kind: 'file', type: 'image/png', getAsFile: () => { throw new Error('clipboard item failed'); } }, item(webp)])), webp, 'null/throwing getAsFile tolerated');
+  assert.strictEqual(t.wallpaperFileFromClipboardData(clip([item(null, 'image/png'), item(png)])), png, 'null file skipped');
+  const declaredOnly = { name: 'pasted.png', type: '', size: 123 };
+  assert.strictEqual(t.wallpaperFileFromClipboardData(clip([item(declaredOnly, 'image/png')])), declaredOnly, 'item declared MIME supplies missing file type');
+  const upper = file('UPPER.PNG', 'IMAGE/PNG');
+  assert.strictEqual(t.wallpaperFileFromClipboardData(clip([item(upper)])), upper, 'MIME matching is case-insensitive');
+  assert.strictEqual(t.wallpaperFileFromClipboardData(clip([item(gif), item(svg)])), null, 'unsupported images only => null extraction');
+  assert.strictEqual(t.wallpaperFileFromClipboardData(clip([], [txt, webp, png])), webp, 'files fallback skips non-image and prefers first supported');
+  assert.strictEqual(t.wallpaperFileFromClipboardData(clip([item(gif)], [png])), png, 'supported files fallback beats unsupported image item');
+  for (const bad of [null, undefined, {}, clip(), clip([], []), { get items() { throw new Error('items'); }, get files() { throw new Error('files'); } }]) {
+    let result;
+    assert.doesNotThrow(() => { result = t.wallpaperFileFromClipboardData(bad); });
+    assert.equal(result, null);
+  }
+  // Drag/drop dataTransfer: supported files first, then file-kind items.
+  for (const supported of [png, jpeg, webp]) {
+    assert.strictEqual(t.wallpaperFileFromDataTransfer(transfer([supported])), supported, `${supported.type} dropped file`);
+  }
+  assert.strictEqual(t.wallpaperFileFromDataTransfer(transfer([gif, jpeg, png])), jpeg, 'first supported dropped file wins');
+  assert.strictEqual(t.wallpaperFileFromDataTransfer(transfer([txt], [item(webp)])), webp, 'items fallback when files unsupported');
+  assert.strictEqual(t.wallpaperFileFromDataTransfer(transfer([], [item(gif), { kind: 'file', type: 'image/png', getAsFile: () => null }, item(png)])), png, 'drop item null tolerated');
+  assert.strictEqual(t.wallpaperFileFromDataTransfer(transfer([gif, txt])), null, 'unsupported dropped files only => null');
+  assert.equal(t.wallpaperFileFromDataTransfer(null), null);
+  assert.equal(t.wallpaperFileFromDataTransfer({ get files() { throw new Error('files'); }, get items() { throw new Error('items'); } }), null, 'throwing transfer getters tolerated');
+  assert.strictEqual(t.wallpaperFileFromDataTransfer({ get files() { throw new Error('files'); }, items: [item(jpeg)] }), jpeg, 'items still considered when files getter throws');
+  // Drag hint classifier used by dragenter/dragover/drop.
+  for (const [label, dt, expected] of [
+    ['files present', transfer([gif]), true], ['empty files', transfer([], [], []), false],
+    ['types string includes Files', { types: 'text/plain Files' }, true], ['types string no Files', { types: 'text/plain' }, false],
+    ['types array includes Files', { files: [], types: ['text/plain', 'Files'] }, true], ['types array no Files', { files: [], types: ['text/plain'] }, false],
+    ['types empty', { types: [] }, false], ['null', null, false], ['empty object', {}, false],
+  ]) {
+    assert.equal(t.wallpaperDataTransferHasFiles(dt), expected, label);
+  }
+  assert.equal(t.wallpaperDataTransferHasFiles({ get files() { throw new Error('files'); }, types: ['Files'] }), true, 'types fallback when files getter throws');
+});
+
+test('Polish wallpaper input', 'paste/drop planners route supported files and banner URL text only inside wallpaper scope; composer and unrelated inputs are never intercepted', () => {
+  const file = (name, type, size = 2048) => ({ name, type, size });
+  const png = file('drop.png', 'image/png'); const jpeg = file('paste.jpg', 'image/jpeg'); const webp = file('wall.webp', 'image/webp');
+  const gif = file('anim.gif', 'image/gif'); const oversize = file('huge.png', 'image/png', 12 * 1024 * 1024 + 1); const zero = file('empty.webp', 'image/webp', 0);
+  const item = (f, type = f && f.type) => ({ kind: 'file', type, getAsFile: () => f });
+  const clip = (items = [], files = [], text = '') => ({ items, files, getData: (kind) => (kind === 'text/plain' ? text : '') });
+  const wallpaperKinds = ['wallpaper-banner', 'wallpaper-url-input', 'wallpaper'];
+  for (const targetKind of wallpaperKinds) {
+    for (const supported of [png, jpeg, webp]) {
+      const pasted = t.backgroundPasteAction({ clipboardData: clip([item(supported)]), targetKind });
+      assert.equal(pasted.type, 'file', `${targetKind}/${supported.type}: paste routes to existing chooseFile`);
+      assert.strictEqual(pasted.file, supported, 'exact File handed to chooseFile');
+      assert.deepEqual(Object.keys(pasted).sort(), ['file', 'type']);
+      const dropped = t.backgroundDropAction({ dataTransfer: { files: [supported] }, targetKind });
+      assert.equal(dropped.type, 'file', `${targetKind}/${supported.type}: drop routes to existing chooseFile`);
+      assert.strictEqual(dropped.file, supported);
+      assert.deepEqual(Object.keys(dropped).sort(), ['file', 'type']);
+    }
+    // The planners are MIME/size-agnostic: unsupported and oversize files are
+    // still handed to chooseFile, which owns BAD_TYPE / BAD_SIZE validation.
+    for (const invalid of [gif, oversize, zero]) {
+      const pasted = t.backgroundPasteAction({ clipboardData: clip([item(invalid)]), targetKind });
+      assert.equal(pasted.type, 'file'); assert.strictEqual(pasted.file, invalid);
+      const dropped = t.backgroundDropAction({ dataTransfer: { files: [invalid] }, targetKind });
+      assert.equal(dropped.type, 'file'); assert.strictEqual(dropped.file, invalid);
+    }
+    const firstOnly = t.backgroundDropAction({ dataTransfer: { files: [gif, png] }, targetKind });
+    assert.strictEqual(firstOnly.file, gif, 'drop planner passes first files[0] untouched for chooseFile to judge');
+  }
+  // Scoped paste: only banner plain text plans an automatic URL apply.
+  const textClip = (text) => clip([], [], text);
+  for (const text of ['https://example.com/photo.webp', 'http://insecure.example/x.png', 'not a url', 'https://user:pw@example.com/a.png']) {
+    const action = t.backgroundPasteAction({ clipboardData: textClip(`  \n${text}\t `), targetKind: 'wallpaper-banner' });
+    assert.deepEqual({ ...action }, { type: 'url', text }, 'banner trims text and leaves URL validation to applyUrl');
+  }
+  for (const targetKind of ['wallpaper-url-input', 'wallpaper']) {
+    assert.deepEqual({ ...t.backgroundPasteAction({ clipboardData: textClip('https://example.com/photo.webp'), targetKind }) }, { type: 'default' }, `${targetKind}: plain text stays native insertion`);
+  }
+  for (const text of ['', '   ', '\n\t']) assert.deepEqual({ ...t.backgroundPasteAction({ clipboardData: textClip(text), targetKind: 'wallpaper-banner' }) }, { type: 'none' }, 'empty text ignored');
+  assert.deepEqual({ ...t.backgroundPasteAction({ clipboardData: { getData() { throw new Error('denied'); } }, targetKind: 'wallpaper-banner' }) }, { type: 'none' }, 'throwing clipboard read ignored');
+  // An actual image wins over plain text in the clipboard; unsupported images
+  // are still routed as files so chooseFile produces the existing BAD_TYPE.
+  assert.strictEqual(t.backgroundPasteAction({ clipboardData: clip([item(jpeg)], [], 'https://example.com/x.png'), targetKind: 'wallpaper-banner' }).file, jpeg);
+  assert.strictEqual(t.backgroundPasteAction({ clipboardData: clip([item(gif)], [], 'https://example.com/x.png'), targetKind: 'wallpaper-banner' }).file, gif);
+  assert.equal(t.backgroundPasteAction({ clipboardData: clip([item(gif)], [], 'https://example.com/x.png'), targetKind: 'wallpaper-banner' }).type, 'file');
+  // Drop uses only files[0]; items-only drags do not reach chooseFile.
+  assert.deepEqual({ ...t.backgroundDropAction({ dataTransfer: { files: [], items: [item(png)] }, targetKind: 'wallpaper' }) }, { type: 'none' });
+  assert.deepEqual({ ...t.backgroundDropAction({ dataTransfer: null, targetKind: 'wallpaper' }) }, { type: 'none' });
+  // Outside wallpaper scope every target is untouched, even for valid images/URLs.
+  for (const targetKind of ['composer', 'other-input', 'other', 'settings', '', undefined, null]) {
+    for (const clipboardData of [clip([item(png)]), clip([item(gif)]), textClip('https://example.com/photo.webp')]) {
+      assert.deepEqual({ ...t.backgroundPasteAction({ clipboardData, targetKind }) }, { type: 'none' }, `paste outside scope ${String(targetKind)}`);
+    }
+    assert.deepEqual({ ...t.backgroundDropAction({ dataTransfer: { files: [png] }, targetKind }) }, { type: 'none' }, `drop outside scope ${String(targetKind)}`);
+  }
+  assert.deepEqual({ ...t.backgroundPasteAction(null) }, { type: 'none' });
+  assert.deepEqual({ ...t.backgroundDropAction(undefined) }, { type: 'none' });
+  // DOM target classifier that the React paste handler uses.
+  assert.equal(typeof t.backgroundPasteTargetKind, 'function');
+  const target = (classes, parent = null) => ({ classes, parent, classList: { contains: (name) => classes.includes(name) }, closest(selector) { const wanted = selector.slice(1); let node = this; while (node) { if (node.classes.includes(wanted)) return node; node = node.parent; } return null; } });
+  const accordion = target(['dsh-gg-backdrop', 'dsh-gg-backdrop-accordion']);
+  const banner = target(['dsh-gg-backdrop-banner'], accordion);
+  const urlInput = target(['dsh-gg-url-input'], banner);
+  const label = target(['dsh-gg-control-label'], banner);
+  const plainChild = target(['dsh-gg-disclosure-body'], accordion);
+  const composer = target(['an3WzG_composerStack', 'dsh-gg-composer']);
+  assert.equal(t.backgroundPasteTargetKind(urlInput), 'wallpaper-url-input');
+  assert.equal(t.backgroundPasteTargetKind(banner), 'wallpaper-banner');
+  assert.equal(t.backgroundPasteTargetKind(label), 'wallpaper-banner', 'child inside banner resolves to banner');
+  assert.equal(t.backgroundPasteTargetKind(plainChild), 'wallpaper', 'other content inside Background accordion');
+  assert.equal(t.backgroundPasteTargetKind(composer), 'other');
+  assert.equal(t.backgroundPasteTargetKind(null), 'other');
+  assert.equal(t.backgroundPasteTargetKind({ classList: { contains: (name) => name === 'dsh-gg-url-input' } }), 'wallpaper-url-input', 'classList fallback without closest');
+  assert.equal(t.backgroundPasteTargetKind({ closest() { throw new Error('detached'); }, classList: { contains: () => true } }), 'other', 'throwing closest degrades safely to other');
+  // End-to-end planner target derived from DOM-like targets.
+  assert.equal(t.backgroundPasteAction({ clipboardData: clip([item(png)]), targetKind: t.backgroundPasteTargetKind(composer) }).type, 'none');
+  assert.equal(t.backgroundPasteAction({ clipboardData: clip([item(png)]), targetKind: t.backgroundPasteTargetKind(label) }).type, 'file');
+  assert.equal(t.backgroundPasteAction({ clipboardData: textClip('https://example.com/a.webp'), targetKind: t.backgroundPasteTargetKind(urlInput) }).type, 'default');
+  assert.equal(t.backgroundPasteAction({ clipboardData: textClip('https://example.com/a.webp'), targetKind: t.backgroundPasteTargetKind(label) }).type, 'url');
+  // Supplemental built wiring: drop/paste handlers live only on the Background
+  // section and delegate to the existing chooseFile/applyUrl controller methods.
+  for (const token of ['const handleBackgroundDrop = (event) =>', 'const handleBackgroundPaste = (event) =>', 'void backdrop.chooseFile(action.file)', 'void backdrop.applyUrl(action.text)', 'onDrop: handleBackgroundDrop', 'onPaste: handleBackgroundPaste', 'onDragEnter: handleBackgroundDragEnter', 'data-gg-drop-active']) {
+    assert.ok(clientSource.includes(token), `polish wallpaper wiring: ${token}`);
+  }
+});
+
+test('Polish wallpaper input', 'real controller rejects oversize/invalid dropped or pasted files with existing errors and leaves the saved wallpaper and active layer unchanged', async () => {
+  const realImage = sandbox.Image;
+  class FakeWallpaperImage {
+    constructor() { this.naturalWidth = 1024; this.naturalHeight = 768; this._src = ''; this.onload = null; this.onerror = null; }
+    set src(value) { this._src = String(value); if (typeof this.onload === 'function') this.onload(); }
+    get src() { return this._src; }
+    setAttribute() {} removeAttribute() {} addEventListener() {} removeEventListener() {}
+  }
+  sandbox.Image = FakeWallpaperImage;
+  const existingUrl = 'https://example.com/existing-wallpaper.webp';
+  const saved = { ...t.makeDefaultBackdropSettings(), enabled: false, kind: 'url', url: existingUrl };
+  const harness = makeControllerHarness({ saved });
+  try {
+    await microtasks();
+    const { controller } = harness;
+    const persistedBefore = harness.storage.map.get(schema.settings.key);
+    const initial = harness.snapshot();
+    assert.equal(initial.active, true, 'existing wallpaper active before attempts');
+    assert.equal(initial.kind, 'url');
+    assert.equal(initial.displayUrl, existingUrl);
+    assert.equal(initial.error, null);
+    assert.equal(initial.busy, null);
+    const file = (name, type, size = 2048) => ({ name, type, size });
+    const invalid = [
+      ['oversized PNG', file('huge.png', 'image/png', 12 * 1024 * 1024 + 1), 'background.badSize'],
+      ['zero-byte WebP', file('empty.webp', 'image/webp', 0), 'background.badSize'],
+      ['unsupported GIF image', file('anim.gif', 'image/gif'), 'background.badType'],
+      ['SVG image', file('vector.svg', 'image/svg+xml'), 'background.badType'],
+      ['plain text file', file('note.txt', 'text/plain'), 'background.badType'],
+    ];
+    const assertUnchanged = (label, expectedError) => {
+      const snap = harness.snapshot();
+      assert.equal(snap.error, expectedError, `${label}: existing error token`);
+      assert.equal(snap.active, true, `${label}: active layer retained`);
+      assert.equal(snap.kind, 'url');
+      assert.equal(snap.displayUrl, existingUrl, `${label}: previous wallpaper still displayed`);
+      assert.equal(snap.busy, null, `${label}: not stuck busy`);
+      assert.equal(harness.storage.map.get(schema.settings.key), persistedBefore, `${label}: saved settings untouched`);
+      assert.equal(harness.storage.log.filter((entry) => entry === 'settings.write').length, 0, `${label}: no settings write attempted`);
+    };
+    for (const [label, badFile, expectedError] of invalid) {
+      // Drag/drop: planner routes first file untouched, controller rejects it.
+      const dropAction = t.backgroundDropAction({ dataTransfer: { files: [badFile] }, targetKind: 'wallpaper' });
+      assert.equal(dropAction.type, 'file'); assert.strictEqual(dropAction.file, badFile);
+      const dropped = await controller.chooseFile(dropAction.file);
+      assert.equal(dropped, false, `${label}: dropped file rejected`);
+      assertUnchanged(`drop ${label}`, expectedError);
+    }
+    // Pasted image candidates (unsupported image MIME, zero-byte, oversize) are
+    // planned as files and rejected by the same existing chooseFile validation.
+    for (const [label, badFile, expectedError] of invalid.filter(([name]) => name !== 'plain text file')) {
+      const item = { kind: 'file', type: badFile.type, getAsFile: () => badFile };
+      const pasteAction = t.backgroundPasteAction({ clipboardData: { items: [item], files: [], getData: () => '' }, targetKind: 'wallpaper-banner' });
+      assert.equal(pasteAction.type, 'file'); assert.strictEqual(pasteAction.file, badFile);
+      const pasted = await controller.chooseFile(pasteAction.file);
+      assert.equal(pasted, false, `${label}: pasted file rejected`);
+      assertUnchanged(`paste ${label}`, expectedError);
+    }
+    const finalSnap = harness.snapshot();
+    assert.equal(finalSnap.hasCustom, false, 'unrelated settings untouched');
+    assert.equal(harness.persisted().profiles.dark.blur, saved.profiles.dark.blur);
+  } finally {
+    try { harness.controller.dispose(); } catch (_) {}
+    if (realImage === undefined) delete sandbox.Image; else sandbox.Image = realImage;
+  }
+});
+
+test('Polish wallpaper input', 'pasted banner text drives real applyUrl: valid HTTPS wallpaper activates and persists; insecure/invalid links keep existing state and return the existing error', async () => {
+  const realImage = sandbox.Image;
+  class FakeWallpaperImage {
+    constructor() { this.naturalWidth = 1280; this.naturalHeight = 720; this._src = ''; this.onload = null; this.onerror = null; }
+    set src(value) { this._src = String(value); if (typeof this.onload === 'function') this.onload(); }
+    get src() { return this._src; }
+    setAttribute() {} removeAttribute() {} addEventListener() {} removeEventListener() {}
+  }
+  sandbox.Image = FakeWallpaperImage;
+  const existingUrl = 'https://example.com/existing-wallpaper.webp';
+  const saved = { ...t.makeDefaultBackdropSettings(), enabled: false, kind: 'url', url: existingUrl };
+  const harness = makeControllerHarness({ saved });
+  try {
+    await microtasks();
+    const { controller } = harness;
+    assert.equal(harness.snapshot().active, true);
+    assert.equal(harness.snapshot().displayUrl, existingUrl);
+    const clipboard = (text) => ({ items: [], files: [], getData: (type) => (type === 'text/plain' ? text : '') });
+    // A DOM-like banner target selects the automatic URL route.
+    const bannerTarget = { closest: (selector) => (selector === '.dsh-gg-backdrop-banner' ? bannerTarget : null), classList: { contains: (name) => name === 'dsh-gg-backdrop-banner' } };
+    const validUrl = 'https://cdn.example.com/new%20wallpaper.webp?size=large';
+    const validAction = t.backgroundPasteAction({ clipboardData: clipboard(`  \n${validUrl}\t`), targetKind: t.backgroundPasteTargetKind(bannerTarget) });
+    assert.deepEqual({ ...validAction }, { type: 'url', text: validUrl });
+    assert.equal(await controller.applyUrl(validAction.text), true, 'valid pasted HTTPS URL passes existing applyUrl');
+    let snap = harness.snapshot();
+    assert.equal(snap.active, true);
+    assert.equal(snap.kind, 'url');
+    assert.equal(snap.displayUrl, validUrl);
+    assert.equal(snap.error, null);
+    assert.equal(snap.busy, null);
+    assert.equal(harness.persisted().kind, 'url');
+    assert.equal(harness.persisted().url, validUrl);
+    const persistedAfterValid = harness.storage.map.get(schema.settings.key);
+    const writesAfterValid = harness.storage.log.filter((entry) => entry === 'settings.write').length;
+    // HTTP and malformed credential-free/URL text: planner defers validation to
+    // applyUrl, which reports the existing badUrl error and never commits.
+    for (const raw of ['http://insecure.example.com/wall.png', 'not a url', 'javascript:alert(1)', 'ftp://example.com/wall.webp', 'https://user:password@example.com/private.png', 'https://', 'https://:443/wall.png']) {
+      const action = t.backgroundPasteAction({ clipboardData: clipboard(raw), targetKind: 'wallpaper-banner' });
+      assert.equal(action.type, 'url', `${raw}: banner text still reaches validation`);
+      assert.equal(action.text, raw.trim());
+      assert.equal(await controller.applyUrl(action.text), false, `${raw}: rejected`);
+      snap = harness.snapshot();
+      assert.equal(snap.error, 'background.badUrl', `${raw}: existing error token`);
+      assert.equal(snap.active, true, `${raw}: previous active wallpaper remains`);
+      assert.equal(snap.kind, 'url');
+      assert.equal(snap.displayUrl, validUrl, `${raw}: displayed wallpaper unchanged`);
+      assert.equal(snap.busy, null);
+      assert.equal(harness.storage.map.get(schema.settings.key), persistedAfterValid, `${raw}: saved settings untouched`);
+      assert.equal(harness.storage.log.filter((entry) => entry === 'settings.write').length, writesAfterValid, `${raw}: no settings write attempted`);
+    }
+    // Non-banner wallpaper text stays native input insertion and never calls applyUrl.
+    for (const targetKind of ['wallpaper-url-input', 'wallpaper']) {
+      const action = t.backgroundPasteAction({ clipboardData: clipboard(validUrl), targetKind });
+      assert.equal(action.type, 'default');
+      assert.ok(!Object.hasOwn(action, 'text'));
+    }
+  } finally {
+    try { harness.controller.dispose(); } catch (_) {}
+    if (realImage === undefined) delete sandbox.Image; else sandbox.Image = realImage;
+  }
+});
+
+test('Polish CSS', 'Accent option rows use the swatch/name/check grid and hide transitional notes only for the accent modifier; shared dropdown notes keep their style', () => {
+  const doc = makeDocument({ scheme: 'dark' });
+  const env = { media: MEDIA_NORMAL };
+  const option = append(doc.body, h('div', { classes: ['dsh-gg-select-option', 'dsh-gg-select-option--accent'] }));
+  const swatch = append(option, h('span', { classes: ['dsh-gg-accent-swatch'] }));
+  const name = append(option, h('span', { classes: ['dsh-gg-select-option-name'] }));
+  const check = append(option, h('span', { classes: ['dsh-gg-select-check'] }));
+  const legacyAccentNote = append(option, h('span', { classes: ['dsh-gg-accent-option-note'] }));
+  const genericNoteInAccent = append(option, h('span', { classes: ['dsh-gg-select-option-note'] }));
+  const read = (el, property) => css.longhand(el, property, env);
+  assert.equal(read(option, 'display').raw, 'grid');
+  assert.equal(read(option, 'display').important, true);
+  assert.equal(read(option, 'grid-template-columns').raw.replace(/\s+/g, ' '), '13px minmax(0, 1fr) 16px');
+  assert.equal(read(option, 'column-gap').raw, '10px');
+  assert.equal(read(option, 'align-items').raw, 'center');
+  assert.equal(read(swatch, 'grid-column').raw, '1');
+  assert.equal(read(swatch, 'justify-self').raw, 'center');
+  assert.equal(read(name, 'grid-column').raw, '2');
+  assert.equal(read(name, 'width').raw, '100%');
+  assert.equal(read(name, 'min-width').raw, '0');
+  assert.equal(read(check, 'grid-column').raw, '3');
+  assert.equal(read(check, 'justify-self').raw, 'end');
+  assert.equal(read(check, 'margin-left').raw, '0');
+  for (const note of [legacyAccentNote, genericNoteInAccent]) {
+    const display = read(note, 'display');
+    assert.equal(display.raw, 'none', 'accent rows never paint a note node, even transitional markup');
+    assert.equal(display.important, true);
+  }
+  // Shared non-accent option notes are untouched.
+  const otherOption = append(doc.body, h('div', { classes: ['dsh-gg-select-option', 'dsh-gg-select-option--completion-cue'] }));
+  const otherNote = append(otherOption, h('span', { classes: ['dsh-gg-select-option-note', 'dsh-gg-other-option-note'] }));
+  assert.notEqual(read(otherNote, 'display').raw, 'none', 'non-accent dropdown notes remain visible');
+  assert.equal(read(otherNote, 'color').raw, 'var(--dsw-alias-label-secondary)');
+  assert.equal(read(otherNote, 'font-size').raw, '10.5px');
+  assert.equal(read(otherNote, 'flex').raw, 'none');
+  assert.equal(read(otherNote, 'margin-left').raw, 'auto');
+  const otherName = append(otherOption, h('span', { classes: ['dsh-gg-select-option-name'] }));
+  assert.equal(read(otherName, 'flex').raw, '1 1 auto', 'shared option name row untouched outside accent modifier');
+});
+
+test('Polish CSS', 'Command Island telemetry strip is borderless/transparent under normal and reduced motion, with primary-ink labels and mode-appropriate crisp text halos', () => {
+  const chatRootClass = hostClass('chat', 'root');
+  const chatDockClass = hostClass('chat', 'dock');
+  const innerClasses = [hostClass('timeline_tools', 'pill'), hostClass('chrome_and_cards', 'trigger_2'), hostClass('chrome_and_cards', 'trigger')];
+  for (const scheme of ['dark', 'light']) {
+    const doc = makeDocument({ scheme, readingProtection: 'off', surfaceOpacity: '0.70' });
+    const crisp = scheme === 'dark' ? '#e6e9ef' : '#172033';
+    doc.inline['--dsw-alias-label-primary'] = crisp;
+    const env = { media: MEDIA_NORMAL };
+    const root = addSurface(doc, chatRootClass);
+    const dock = append(root, h('div', { classes: [chatDockClass] }, [h('span', { classes: ['dsh-gg-telemetry-reading'] })]));
+    const read = (property) => css.longhand(dock, property, env);
+    assert.equal(read('background-color').raw, 'transparent', `${scheme}: no capsule fill`);
+    assert.equal(read('background-color').important, true);
+    assert.equal(read('background-image').raw, 'none', `${scheme}: no gradient/capsule texture`);
+    assert.equal(read('background-image').important, true);
+    assert.equal(read('border').raw, '0', `${scheme}: no border`);
+    assert.equal(read('border').important, true);
+    assert.equal(read('border-radius').raw, '0', `${scheme}: no capsule radius`);
+    assert.equal(read('border-radius').important, true);
+    assert.equal(read('box-shadow').raw, 'none', `${scheme}: no shadow/capsule glow`);
+    assert.equal(read('box-shadow').important, true);
+    // Compact metrics retained (no geometry regression).
+    assert.equal(read('min-height').raw, '22px');
+    assert.equal(read('padding').raw, '1px 8px');
+    assert.equal(read('line-height').raw, '18px');
+    assert.equal(read('color').raw, 'var(--dsw-alias-label-primary)', `${scheme}: primary ink token`);
+    assert.equal(read('color').resolved, crisp, `${scheme}: resolves to crisp primary ink`);
+    assert.equal(read('color').important, false);
+    const shadow = read('text-shadow');
+    if (scheme === 'dark') {
+      assert.match(shadow.raw, /rgba\(0, 0, 0, 0\.95\)/, 'dark keeps dark halo');
+      assert.ok(!shadow.raw.includes('rgba(255, 255, 255'), 'dark does not get light halo');
+    } else {
+      assert.match(shadow.raw, /rgba\(255, 255, 255, 0\.94\)/, 'light gets white halo');
+      assert.ok(!shadow.raw.includes('rgba(0, 0, 0'), 'light does not get dark halo');
+    }
+    for (const cls of innerClasses) {
+      const inner = append(dock, h('span', { classes: [cls] }));
+      const color = css.longhand(inner, 'color', env);
+      assert.equal(color.raw, 'var(--dsw-alias-label-primary)', `${scheme}/${cls}: explicit inner primary ink beats old secondary`);
+      assert.equal(color.resolved, crisp);
+      assert.equal(color.important, false);
+    }
+  }
+});
+
+test('Polish CSS', 'wallpaper banner drop highlight paints a 1px accent rim + static inset tint only for data-gg-drop-active="true"; inactive banners keep neutral border/shadow and keyboard focus keeps accent outline', () => {
+  const bannerClass = 'dsh-gg-backdrop-banner';
+  const normalize = (value) => String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+  const readBanner = (doc, banner, env) => ({
+    border: css.longhand(banner, 'border', env),
+    width: css.longhand(banner, 'border-width', env),
+    style: css.longhand(banner, 'border-style', env),
+    color: css.longhand(banner, 'border-color', env),
+    radius: css.longhand(banner, 'border-radius', env),
+    shadow: css.longhand(banner, 'box-shadow', env),
+    background: css.longhand(banner, 'background-color', env),
+    image: css.longhand(banner, 'background-image', env),
+    outline: css.longhand(banner, 'outline', env),
+    outlineOffset: css.longhand(banner, 'outline-offset', env),
+  });
+  for (const scheme of ['dark', 'light']) {
+    // Active drag-over.
+    const activeDoc = makeDocument({ scheme, readingProtection: 'off', surfaceOpacity: '0.70' });
+    activeDoc.inline['--gg-accent-focus'] = '#12AB34';
+    const active = readBanner(activeDoc, addSurface(activeDoc, bannerClass, { attrs: { 'data-gg-drop-active': 'true' } }), { media: MEDIA_NORMAL });
+    assert.equal(active.width.raw, '1px', `${scheme}: highlight keeps the existing 1px rim width`);
+    assert.equal(active.style.raw, 'solid');
+    assert.equal(active.color.raw, 'var(--gg-accent-focus, var(--gg-accent-mid))', `${scheme}: active rim uses accent token`);
+    assert.equal(active.color.important, true);
+    assert.equal(active.color.resolved, '#12AB34', `${scheme}: rim tracks selected accent`);
+    assert.ok(active.color.selector.includes('data-gg-drop-active="true"'), 'winning border-color comes from drop-active rule');
+    assert.equal(active.radius.raw, '14px', 'radius unchanged');
+    assert.equal(normalize(active.shadow.raw), 'inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(var(--gg-a-rgb), 0.22), inset 0 0 18px rgba(var(--gg-a-rgb), 0.10)', `${scheme}: static inset accent tint only`);
+    assert.equal(active.shadow.important, true);
+    assert.ok(active.shadow.selector.includes('data-gg-drop-active="true"'));
+    assert.ok(!/drop-shadow|0 0 \d+px rgba\(var\(--gg-a-rgb\)/.test(active.shadow.raw) || active.shadow.raw.trim().startsWith('inset'), 'no outer bloom; all shadow layers inset');
+    assert.equal(active.background.raw, 'rgba(var(--gg-neu-lo),.28)', 'banner fill not switched to a pill');
+    assert.equal(active.image.raw, 'var(--gg-s2-fill)', 'banner existing material image retained');
+    // Inactive variants: absent, false and non-exact case never highlight.
+    for (const variant of ['absent', 'false', 'TRUE']) {
+      const doc = makeDocument({ scheme, readingProtection: 'off', surfaceOpacity: '0.70' });
+      doc.inline['--gg-accent-focus'] = '#12AB34';
+      const attrs = variant === 'absent' ? {} : { 'data-gg-drop-active': variant };
+      const banner = addSurface(doc, bannerClass, { attrs });
+      const off = readBanner(doc, banner, { media: MEDIA_NORMAL });
+      assert.equal(off.color.raw, 'rgba(var(--gg-neu-hi),.24)', `${scheme}/${variant}: neutral border colour, no accent highlight`);
+      assert.ok(!off.color.raw.includes('--gg-accent'), `${scheme}/${variant}: accent token not applied`);
+      assert.equal(off.shadow.raw, 'inset 0 1px 0 rgba(var(--gg-neu-hi),.14)', `${scheme}/${variant}: neutral resting shadow only`);
+      assert.ok(!off.shadow.raw.includes('--gg-a-rgb'), `${scheme}/${variant}: no accent inset tint`);
+      assert.equal(off.width.raw, '1px');
+      assert.equal(off.radius.raw, '14px', `${scheme}/${variant}: layout/radius unchanged`);
+      assert.equal(off.background.raw, 'rgba(var(--gg-neu-lo),.28)');
+      assert.equal(off.image.raw, 'var(--gg-s2-fill)');
+      assert.equal(off.outline.raw, null, `${scheme}/${variant}: no focus outline while unfocused`);
+    }
+    // Keyboard focus affordance on the banner (focus-visible simulated state).
+    const focusDoc = makeDocument({ scheme, readingProtection: 'off', surfaceOpacity: '0.70' });
+    focusDoc.inline['--gg-accent-focus'] = '#12AB34';
+    const focusBanner = addSurface(focusDoc, bannerClass);
+    const focused = readBanner(focusDoc, focusBanner, { media: MEDIA_NORMAL, states: new Set(['focus-visible']) });
+    assert.equal(focused.outline.raw, '2px solid var(--gg-accent-focus, var(--gg-accent-mid))');
+    assert.equal(focused.outline.important, true);
+    assert.equal(focused.outlineOffset.raw, '2px');
+    assert.equal(focused.outlineOffset.important, true);
+    assert.equal(focused.color.raw, 'rgba(var(--gg-neu-hi),.24)', 'focus ring does not fake a drop highlight');
+  }
+});
+
+test('Polish Start guide', 'active-theme hero watermark is display:none in Dark/Light x Neutral/Cool while the top Start compass title icon is never matched or hidden', () => {
+  const { ALIASES, unresolvedAliases } = require('../src/host-selectors.cjs');
+  const heroClass = hostClass('start_guide', 'hero');
+  assert.equal(heroClass, 'p2k40q_hero', 'Start guide hero host alias added');
+  assert.equal(ALIASES.start_guide_hero, 'p2k40q_hero');
+  assert.equal(Object.keys(ALIASES).length, 188, 'alias map grew from 187 to 188 for the hero');
+  assert.deepEqual(unresolvedAliases(rawCss), [], 'all production aliases resolve');
+  const heroRule = sheet.rules.find((rule) => rule.selector === 'body.dsh-gg-active .p2k40q_hero');
+  assert.ok(heroRule, 'production active-theme hero rule exists');
+  assert.equal((expandedCss.match(/\.p2k40q_hero\b/g) || []).length, 1, 'exactly one production CSS selector targets the hero watermark');
+  let hiddenCombinations = 0;
+  for (const scheme of ['dark', 'light']) {
+    for (const tint of ['neutral', 'cool']) {
+      const doc = makeDocument({ scheme, readingProtection: 'off', surfaceOpacity: '0.70' });
+      doc.html.attrs['data-gg-tint'] = tint;
+      if (tint === 'cool') {
+        // Runtime Cool ramp on :root; hero hiding must hold for both tints.
+        const ramp = scheme === 'dark' ? ['40, 48, 60', '25, 33, 45', '15, 21, 31'] : ['186, 196, 206', '162, 173, 186', '146, 158, 172'];
+        doc.inline['--gg-neu-hi'] = ramp[0]; doc.inline['--gg-neu-mid'] = ramp[1]; doc.inline['--gg-neu-lo'] = ramp[2];
+      }
+      // Real shipped-guide shape: guide > span.hero[aria-hidden] > CompassGlyph svg.
+      const guide = append(doc.body, h('div', { classes: ['p2k40q_guide'], attrs: { 'data-sidebar-right-guide': 'true' } }));
+      const hero = append(guide, h('span', { classes: [heroClass], attrs: { 'aria-hidden': 'true' } }));
+      const watermark = append(hero, h('svg', { attrs: { width: '56', height: '56', viewBox: '0 0 16 16', fill: 'none' } }));
+      const env = { media: MEDIA_NORMAL };
+      const display = css.longhand(hero, 'display', env);
+      assert.equal(display.raw, 'none', `${scheme}/${tint}: decorative hero span hidden`);
+      assert.equal(display.important, true);
+      assert.equal(display.selector, 'body.dsh-gg-active .p2k40q_hero');
+      // The hide selector targets the span only: neither the watermark SVG nor
+      // any generic svg/span is matched by that rule.
+      assert.equal(matchComplex(heroRule.ast, watermark, { media: MEDIA_NORMAL }), false, `${scheme}/${tint}: hero rule does not target the svg directly`);
+      // Top Start tab/title compass (host GuideTitle: svg.p2k40q_titleIcon).
+      const tab = append(doc.body, h('button', { classes: [hostClass('chrome_and_cards', 'tab'), hostClass('chrome_and_cards', 'tabactive')], attrs: { type: 'button', role: 'tab', 'aria-selected': 'true' } }));
+      const titleIcon = append(tab, h('svg', { classes: ['p2k40q_titleIcon'], attrs: { width: '16', height: '16', viewBox: '0 0 16 16', fill: 'none' } }));
+      assert.equal(matchComplex(heroRule.ast, titleIcon, { media: MEDIA_NORMAL }), false, `${scheme}/${tint}: hero selector does not match top Start compass`);
+      assert.equal(matchComplex(heroRule.ast, tab, { media: MEDIA_NORMAL }), false, 'hero selector does not match the tab button');
+      const titleDisplay = css.longhand(titleIcon, 'display', env);
+      assert.notEqual(titleDisplay.raw, 'none', `${scheme}/${tint}: top Start/title compass stays rendered with its pill`);
+      const titleWinners = css.winnersFor(titleIcon, null, env);
+      if (titleWinners.has('display')) {
+        assert.notEqual(titleWinners.get('display').value, 'none');
+        assert.notEqual(titleWinners.get('display').selector, 'body.dsh-gg-active .p2k40q_hero');
+      }
+      // Sanity: the same CompassGlyph markup inside the hero is hidden by its
+      // parent span; the title instance outside the hero is not.
+      assert.notStrictEqual(titleIcon, watermark);
+      hiddenCombinations += 1;
+    }
+    // Rule is active-theme scoped: without body.dsh-gg-active the hero is not hidden by it.
+    const inactiveDoc = makeDocument({ scheme, readingProtection: 'off', surfaceOpacity: '0.70' });
+    inactiveDoc.body.classes = inactiveDoc.body.classes.filter((name) => name !== 'dsh-gg-active');
+    const inactiveGuide = append(inactiveDoc.body, h('div', { classes: ['p2k40q_guide'] }));
+    const inactiveHero = append(inactiveGuide, h('span', { classes: [heroClass], attrs: { 'aria-hidden': 'true' } }));
+    const inactiveDisplay = css.longhand(inactiveHero, 'display', { media: MEDIA_NORMAL });
+    assert.notEqual(inactiveDisplay.raw, 'none', `${scheme}: hero rule requires active theme body`);
+    assert.equal(matchComplex(heroRule.ast, inactiveHero, { media: MEDIA_NORMAL }), false);
+  }
+  assert.equal(hiddenCombinations, 4, 'Dark/Light x Neutral/Cool all hide the redundant hero');
+});
+
+test('Polish Start guide', 'More tools SVG stroke is currentColor matching Timeline, and all five guide icons inherit crisp primary ink with opacity 1 in Dark/Light Neutral/Cool', () => {
+  const { DARK_TOKENS, LIGHT_TOKENS } = require('../src/palettes.cjs');
+  const primary = {
+    dark: { hex: DARK_TOKENS['--dsw-alias-label-primary'], rgb: 'rgb(247, 248, 250)' },
+    light: { hex: LIGHT_TOKENS['--dsw-alias-label-primary'], rgb: 'rgb(11, 17, 26)' },
+  };
+  assert.equal(primary.dark.hex, '#f7f8fa');
+  assert.equal(primary.light.hex, '#0b111a');
+  const hexToRgb = (hex) => {
+    const value = hex.replace('#', '');
+    return `rgb(${parseInt(value.slice(0, 2), 16)}, ${parseInt(value.slice(2, 4), 16)}, ${parseInt(value.slice(4, 6), 16)})`;
+  };
+  assert.equal(hexToRgb(primary.dark.hex), primary.dark.rgb, 'native Dark label-primary is rgb(247, 248, 250)');
+  assert.equal(hexToRgb(primary.light.hex), primary.light.rgb, 'native Light label-primary is deep dark rgb(11, 17, 26)');
+  const entryClass = hostClass('start_guide', 'entry');
+  const iconClass = hostClass('start_guide', 'entry_icon');
+  const moreClass = hostClass('start_guide', 'more_anchor');
+  let checked = 0;
+  for (const scheme of ['dark', 'light']) {
+    for (const tint of ['neutral', 'cool']) {
+      const doc = makeDocument({ scheme, readingProtection: 'off', surfaceOpacity: '0.70' });
+      doc.html.attrs['data-gg-tint'] = tint;
+      // Host theme tokens resolved on the root, as in the live app.
+      doc.inline['--dsw-alias-label-primary'] = primary[scheme].hex;
+      if (tint === 'cool') {
+        const ramp = scheme === 'dark' ? ['40, 48, 60', '25, 33, 45', '15, 21, 31'] : ['186, 196, 206', '162, 173, 186', '146, 158, 172'];
+        doc.inline['--gg-neu-hi'] = ramp[0]; doc.inline['--gg-neu-mid'] = ramp[1]; doc.inline['--gg-neu-lo'] = ramp[2];
+      }
+      const env = { media: MEDIA_NORMAL };
+      const guide = append(doc.body, h('div', { classes: ['p2k40q_guide'], attrs: { 'data-sidebar-right-guide': 'true' } }));
+      // Four ordinary shipped guide cards, each button.entry > span.entryIcon > svg.
+      const iconParents = [];
+      const ordinarySvgs = [];
+      for (let index = 0; index < 4; index += 1) {
+        const entry = append(guide, h('button', { classes: [entryClass], attrs: { type: 'button' } }));
+        const icon = append(entry, h('span', { classes: [iconClass] }));
+        const svg = append(icon, h('svg', { attrs: { width: '22', height: '22', viewBox: '0 0 22 22', fill: 'none' } }));
+        // Host-built glyphs such as CompassGlyph/Timeline author stroke:currentColor.
+        if (index === 0) svg.inline = { stroke: 'currentColor' };
+        iconParents.push(icon);
+        ordinarySvgs.push(svg);
+      }
+      // Fifth card: More tools Menu anchor > button.entry > span.entryIcon > svg
+      // (GuideMoreIcon hard-codes presentation stroke #A6B2C7 in its markup).
+      const moreAnchor = append(guide, h('div', { classes: [moreClass] }));
+      const moreEntry = append(moreAnchor, h('button', { classes: [entryClass], attrs: { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false' } }));
+      const moreIcon = append(moreEntry, h('span', { classes: [iconClass] }));
+      const moreSvg = append(moreIcon, h('svg', { attrs: { width: '22', height: '22', viewBox: '0 0 22 22', fill: 'none', stroke: '#A6B2C7', strokeWidth: '1.38181' } }));
+      iconParents.push(moreIcon);
+      assert.equal(iconParents.length, 5, 'all five Start guide cards represented');
+      // Every one of the five icon wrappers computes primary ink at full opacity.
+      for (let index = 0; index < iconParents.length; index += 1) {
+        const icon = iconParents[index];
+        const color = css.longhand(icon, 'color', env);
+        assert.equal(color.raw, 'var(--dsw-alias-label-primary)', `${scheme}/${tint} icon ${index + 1}: parent ink token`);
+        assert.equal(color.important, true);
+        assert.equal(color.resolved, primary[scheme].hex, `${scheme}/${tint} icon ${index + 1}: resolves native primary`);
+        const opacity = css.longhand(icon, 'opacity', env);
+        assert.equal(opacity.raw, '1', `${scheme}/${tint} icon ${index + 1}: full opacity override`);
+        assert.equal(opacity.important, true);
+      }
+      // More tools CSS rule overrides the hard-coded pale slate with currentColor.
+      const moreStroke = css.longhand(moreSvg, 'stroke', env);
+      assert.equal(moreStroke.raw, 'currentColor', `${scheme}/${tint}: More tools uses currentColor`);
+      assert.equal(moreStroke.important, true);
+      assert.ok(moreStroke.selector.includes('.p2k40q_moreAnchor .p2k40q_entryIcon svg'), `winning rule is the More tools anchor rule: ${moreStroke.selector}`);
+      assert.ok(!moreStroke.selector.includes('stroke: #A6B2C7') && moreStroke.raw !== '#A6B2C7');
+      // Timeline glyph (ordinary entry #1) is authored stroke:currentColor and
+      // resolves through the same parent primary ink as More tools.
+      const timelineSvg = ordinarySvgs[0];
+      const timelineStroke = css.longhand(timelineSvg, 'stroke', env);
+      assert.equal(timelineStroke.raw, 'currentColor', 'Timeline svg uses currentColor too');
+      assert.equal(timelineStroke.raw, moreStroke.raw);
+      const moreOwnColor = css.longhand(moreSvg, 'color', env);
+      const timelineOwnColor = css.longhand(timelineSvg, 'color', env);
+      assert.equal(moreOwnColor.raw, null, 'More tools SVG does not override its inherited color');
+      assert.equal(timelineOwnColor.raw, null, 'Timeline SVG does not override its inherited color');
+      const effectiveMoreStroke = css.longhand(iconParents[4], 'color', env).resolved;
+      const effectiveTimelineStroke = css.longhand(iconParents[0], 'color', env).resolved;
+      assert.equal(effectiveMoreStroke, effectiveTimelineStroke, `${scheme}/${tint}: both currentColor strokes resolve to the same parent ink`);
+      assert.equal(effectiveMoreStroke, primary[scheme].hex);
+      assert.equal(hexToRgb(effectiveMoreStroke), primary[scheme].rgb);
+      // The More tools selector is scoped to its anchor: ordinary guide SVGs
+      // do not pick up that rule (their authored currentColor is unchanged).
+      for (const svg of ordinarySvgs) {
+        const winner = css.longhand(svg, 'stroke', env);
+        assert.ok(!String(winner.selector).includes('.p2k40q_moreAnchor'), 'ordinary guide glyph is not targeted by More tools rule');
+        if (winner.raw !== null) assert.equal(winner.raw, 'currentColor');
+      }
+      checked += 1;
+    }
+  }
+  assert.equal(checked, 4, 'Dark/Light x Neutral/Cool all checked');
 });
 
 // ===========================================================================

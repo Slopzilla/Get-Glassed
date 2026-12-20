@@ -478,6 +478,181 @@ window.__ModuleLoader__.load({
           : modes,
       ])));
     }
+    // Pure read-only host state probe. The right workbench is maximized only
+    // while the same host panel reports fullscreen and open; attributes from
+    // different elements are never combined. Absent/malformed DOM reads false.
+    function workbenchMaximizedIn(doc) {
+      try {
+        if (!doc || typeof doc.querySelectorAll !== 'function') return false;
+        const panels = doc.querySelectorAll('[data-sidebar-right-panel="fullscreen"]');
+        if (!panels || typeof panels.length !== 'number') return false;
+        for (let index = 0; index < panels.length; index += 1) {
+          const panel = panels[index];
+          if (!panel || typeof panel.getAttribute !== 'function') continue;
+          if (panel.getAttribute('data-sidebar-right-panel') !== 'fullscreen') continue;
+          if (panel.getAttribute('data-sidebar-right-open') === 'true') return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+    const ACCENT_LABEL_COPY_KEYS = Object.freeze({
+      ruby: 'accent.ruby', carnelian: 'accent.carnelian', amber: 'accent.amber', citrine: 'accent.citrine',
+      peridot: 'accent.peridot', emerald: 'accent.emerald', turquoise: 'accent.turquoise',
+      aquamarine: 'accent.aquamarine', sapphire: 'accent.sapphire', tanzanite: 'accent.tanzanite',
+      amethyst: 'accent.amethyst', tourmaline: 'accent.tourmaline', quartz: 'accent.quartz', custom: 'accent.custom',
+    });
+    // Accent options keep the gemstone name as their only visible option text.
+    // Hue stays in COPY for accessibility and tooltip metadata only.
+    function accentOptionPresentation(id) {
+      const labelKey = ACCENT_LABEL_COPY_KEYS[id];
+      const gemstone = labelKey && Object.prototype.hasOwnProperty.call(COPY.en, labelKey) ? COPY.en[labelKey] : String(id);
+      const hueKey = `accent.note.${id}`;
+      const hue = Object.prototype.hasOwnProperty.call(COPY.en, hueKey) ? COPY.en[hueKey] : '';
+      const title = hue ? `${gemstone} (${hue})` : gemstone;
+      return { id, label: gemstone, title, ariaLabel: title, note: null };
+    }
+    function selectOptionPresentation(entry) {
+      const source = entry && typeof entry === 'object' ? entry : {};
+      const note = typeof source.note === 'string' && source.note.length > 0 ? source.note : null;
+      return {
+        label: source.label,
+        note,
+        noteClass: note ? (source.noteClass || null) : null,
+        title: typeof source.title === 'string' && source.title ? source.title : null,
+        ariaLabel: typeof source.ariaLabel === 'string' && source.ariaLabel ? source.ariaLabel : null,
+      };
+    }
+    function isSupportedWallpaperType(type) {
+      return typeof type === 'string' && BACKDROP_MIME_TYPES.includes(type.toLowerCase());
+    }
+    function clipboardImageCandidates(clipboardData) {
+      const candidates = [];
+      if (!clipboardData) return candidates;
+      const consider = (file, declaredType) => {
+        if (!file || typeof file !== 'object') return;
+        const ownType = typeof file.type === 'string' ? file.type : '';
+        const type = (ownType || (typeof declaredType === 'string' ? declaredType : '')).toLowerCase();
+        if (!type.startsWith('image/')) return;
+        candidates.push({ file, supported: isSupportedWallpaperType(type) });
+      };
+      try {
+        const items = clipboardData.items;
+        if (items && typeof items.length === 'number') {
+          for (let index = 0; index < items.length; index += 1) {
+            const item = items[index];
+            if (!item || item.kind !== 'file' || typeof item.getAsFile !== 'function') continue;
+            let file = null;
+            try { file = item.getAsFile(); } catch (_) { file = null; }
+            consider(file, item.type);
+          }
+        }
+      } catch (_) {}
+      try {
+        const files = clipboardData.files;
+        if (files && typeof files.length === 'number') {
+          for (let index = 0; index < files.length; index += 1) consider(files[index], '');
+        }
+      } catch (_) {}
+      return candidates;
+    }
+    function wallpaperFileFromClipboardData(clipboardData, FileCtor) {
+      // FileCtor is an optional test convenience; accepted candidates come
+      // from the transfer itself. Supported MIME always wins over unsupported.
+      const candidates = clipboardImageCandidates(clipboardData);
+      const supported = candidates.find((candidate) => candidate.supported);
+      return supported ? supported.file : null;
+    }
+    function wallpaperFileFromDataTransfer(dataTransfer, FileCtor) {
+      if (!dataTransfer) return null;
+      try {
+        const files = dataTransfer.files;
+        if (files && typeof files.length === 'number') {
+          for (let index = 0; index < files.length; index += 1) {
+            const file = files[index];
+            if (file && typeof file === 'object' && isSupportedWallpaperType(file.type)) return file;
+          }
+        }
+      } catch (_) {}
+      try {
+        const items = dataTransfer.items;
+        if (items && typeof items.length === 'number') {
+          for (let index = 0; index < items.length; index += 1) {
+            const item = items[index];
+            if (!item || item.kind !== 'file' || typeof item.getAsFile !== 'function') continue;
+            let file = null;
+            try { file = item.getAsFile(); } catch (_) { file = null; }
+            if (file && typeof file === 'object' && isSupportedWallpaperType(file.type)) return file;
+          }
+        }
+      } catch (_) {}
+      return null;
+    }
+    function wallpaperDataTransferHasFiles(dataTransfer) {
+      if (!dataTransfer) return false;
+      try {
+        const files = dataTransfer.files;
+        if (files && typeof files.length === 'number' && files.length > 0) return true;
+      } catch (_) {}
+      try {
+        const types = dataTransfer.types;
+        if (typeof types === 'string') return types.split(/\s+/).includes('Files');
+        if (types && typeof types.length === 'number') {
+          for (let index = 0; index < types.length; index += 1) if (types[index] === 'Files') return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+    function firstTransferFile(dataTransfer) {
+      if (!dataTransfer) return null;
+      try {
+        const files = dataTransfer.files;
+        if (files && typeof files.length === 'number' && files.length > 0 && files[0]) return files[0];
+      } catch (_) {}
+      return null;
+    }
+    function backgroundPasteTargetKind(target) {
+      try {
+        if (!target) return 'other';
+        const closest = typeof target.closest === 'function' ? target.closest.bind(target) : null;
+        if (closest) {
+          if (closest('.dsh-gg-url-input')) return 'wallpaper-url-input';
+          if (closest('.dsh-gg-backdrop-banner')) return 'wallpaper-banner';
+          if (closest('.dsh-gg-backdrop-accordion')) return 'wallpaper';
+        }
+        const classes = target.classList;
+        if (classes && typeof classes.contains === 'function') {
+          if (classes.contains('dsh-gg-url-input')) return 'wallpaper-url-input';
+          if (classes.contains('dsh-gg-backdrop-banner')) return 'wallpaper-banner';
+          if (classes.contains('dsh-gg-backdrop-accordion')) return 'wallpaper';
+        }
+      } catch (_) {}
+      return 'other';
+    }
+    // Pure clipboard planning. Only explicit wallpaper target kinds can route
+    // work; composer/other-input/other return {type:'none'} even when the
+    // clipboard holds an image. MIME and size validation stay in chooseFile,
+    // and URL validation stays in applyUrl (the URL planner only trims).
+    function backgroundPasteAction(input) {
+      const spec = input && typeof input === 'object' ? input : {};
+      const targetKind = typeof spec.targetKind === 'string' ? spec.targetKind : 'other';
+      if (!['wallpaper-banner', 'wallpaper-url-input', 'wallpaper'].includes(targetKind)) return { type: 'none' };
+      const clipboardData = spec.clipboardData || null;
+      const candidates = clipboardImageCandidates(clipboardData);
+      const chosen = candidates.find((candidate) => candidate.supported) || candidates[0] || null;
+      if (chosen) return { type: 'file', file: chosen.file };
+      if (targetKind === 'wallpaper-url-input' || targetKind === 'wallpaper') return { type: 'default' };
+      let text = '';
+      try { text = typeof clipboardData.getData === 'function' ? clipboardData.getData('text/plain') : ''; } catch (_) { text = ''; }
+      const trimmed = typeof text === 'string' ? text.trim() : '';
+      return trimmed ? { type: 'url', text: trimmed } : { type: 'none' };
+    }
+    function backgroundDropAction(input) {
+      const spec = input && typeof input === 'object' ? input : {};
+      const targetKind = typeof spec.targetKind === 'string' ? spec.targetKind : 'other';
+      if (!['wallpaper-banner', 'wallpaper-url-input', 'wallpaper'].includes(targetKind)) return { type: 'none' };
+      const file = firstTransferFile(spec.dataTransfer);
+      return file ? { type: 'file', file } : { type: 'none' };
+    }
     const MOTION_SELECTOR = '.timeline-progress';
 
     const COPY = {
@@ -491,7 +666,8 @@ window.__ModuleLoader__.load({
         'background.none': 'None',
         'background.reset': 'Reset',
         'background.choose': 'Choose image',
-        'background.chooseHint': 'PNG, JPEG, WebP · max 12 MB',
+        'background.chooseHint': 'Drop, paste, or choose PNG, JPEG, WebP · up to 12 MB',
+        'background.dropLabel': 'Drop or paste wallpaper image or link',
         'background.urlPlaceholder': 'Paste image URL...',
         'background.urlLabel': 'Image URL',
         'background.apply': 'Apply',
@@ -2543,6 +2719,7 @@ window.__ModuleLoader__.load({
       let glassTokenApplying = false;
       let motionCleanup = null;
       let composerIsolationCleanup = null;
+      let workbenchObserver = null;
       let cueEngine = null;
       let appearanceError = null;
       // Ephemeral picker-drag preview: never stored in settings, never
@@ -2834,7 +3011,67 @@ window.__ModuleLoader__.load({
         }
       }
 
+      // Owned, read-only host observation for the maximized workbench layout:
+      // attributes only on body's subtree, never childList or host DOM writes.
+      function syncWorkbenchMaximizedAttribute() {
+        let root = null;
+        try {
+          root = typeof document !== 'undefined' && document.documentElement ? document.documentElement : null;
+          if (!root) return false;
+          const active = mounted && !disposed && settings.enabled === true;
+          if (active && workbenchMaximizedIn(document)) {
+            root.setAttribute('data-gg-workbench-maximized', 'true');
+            return true;
+          }
+          root.removeAttribute('data-gg-workbench-maximized');
+          return false;
+        } catch (_) {
+          try { if (root) root.removeAttribute('data-gg-workbench-maximized'); } catch (_) {}
+          return false;
+        }
+      }
+
+      function startWorkbenchWatch() {
+        if (!workbenchObserver) {
+          let body = null;
+          let Ctor = null;
+          try {
+            body = typeof document !== 'undefined' && document.body ? document.body : null;
+            if (typeof window !== 'undefined' && typeof window.MutationObserver === 'function') Ctor = window.MutationObserver;
+            else if (typeof MutationObserver === 'function') Ctor = MutationObserver;
+          } catch (_) { body = null; Ctor = null; }
+          if (body && Ctor) {
+            try {
+              const observer = new Ctor(() => {
+                if (!mounted || disposed || settings.enabled !== true) return;
+                syncWorkbenchMaximizedAttribute();
+              });
+              observer.observe(body, {
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['data-sidebar-right-panel', 'data-sidebar-right-open'],
+              });
+              workbenchObserver = observer;
+            } catch (_) { workbenchObserver = null; }
+          }
+        }
+        // Initial value and graceful no-MutationObserver behavior.
+        syncWorkbenchMaximizedAttribute();
+      }
+
+      function stopWorkbenchWatch() {
+        const observer = workbenchObserver;
+        workbenchObserver = null;
+        if (observer) { try { observer.disconnect(); } catch (_) {} }
+        try {
+          if (typeof document !== 'undefined' && document.documentElement) {
+            document.documentElement.removeAttribute('data-gg-workbench-maximized');
+          }
+        } catch (_) {}
+      }
+
       function stopMotionAndCues() {
+        stopWorkbenchWatch();
         if (composerIsolationCleanup) {
           const cleanup = composerIsolationCleanup;
           composerIsolationCleanup = null;
@@ -2884,6 +3121,7 @@ window.__ModuleLoader__.load({
             cueEngine = null;
           }
         }
+        startWorkbenchWatch();
       }
 
       function syncRuntimeEffects() {
@@ -4442,6 +4680,7 @@ window.__ModuleLoader__.load({
           const pickerContextRef = React.useRef({ active, busy, persisted: bg.customAccentHex });
           pickerContextRef.current = { active, busy, persisted: bg.customAccentHex };
           const [urlDraft, setUrlDraft] = React.useState('');
+          const [dropActive, setDropActive] = React.useState(false);
           const [openMenu, setOpenMenu] = React.useState(null);
           const [hexError, setHexError] = React.useState(false);
           const cancelPendingHexCommit = () => {
@@ -4687,6 +4926,62 @@ window.__ModuleLoader__.load({
             event.preventDefault();
             if (busy) return;
             void backdrop.applyUrl(urlDraft);
+          };
+
+          // Wallpaper drag/drop and paste live only on the Background section
+          // below. There are no document/window listeners and no host writes.
+          const handleBackgroundDragEnter = (event) => {
+            if (busy || !wallpaperDataTransferHasFiles(event && event.dataTransfer)) {
+              if (busy) setDropActive(false);
+              return;
+            }
+            event.preventDefault();
+            try { event.dataTransfer.dropEffect = 'copy'; } catch (_) {}
+            setDropActive(true);
+          };
+          const handleBackgroundDragOver = (event) => {
+            if (busy || !wallpaperDataTransferHasFiles(event && event.dataTransfer)) {
+              if (busy) setDropActive(false);
+              return;
+            }
+            event.preventDefault();
+            try { event.dataTransfer.dropEffect = 'copy'; } catch (_) {}
+            setDropActive(true);
+          };
+          const handleBackgroundDragLeave = (event) => {
+            try {
+              const related = event && event.relatedTarget;
+              const current = event && event.currentTarget;
+              if (related && current && typeof current.contains === 'function' && current.contains(related)) return;
+            } catch (_) {}
+            setDropActive(false);
+          };
+          const handleBackgroundDrop = (event) => {
+            const dataTransfer = event && event.dataTransfer;
+            const fileDrag = wallpaperDataTransferHasFiles(dataTransfer);
+            if (fileDrag) {
+              event.preventDefault();
+              try { dataTransfer.dropEffect = 'copy'; } catch (_) {}
+            }
+            setDropActive(false);
+            if (busy || !fileDrag) return;
+            const action = backgroundDropAction({ dataTransfer, targetKind: 'wallpaper' });
+            if (action.type === 'file' && action.file) void backdrop.chooseFile(action.file);
+          };
+          const handleBackgroundPaste = (event) => {
+            const targetKind = backgroundPasteTargetKind(event && event.target);
+            const action = backgroundPasteAction({ clipboardData: event && event.clipboardData, targetKind });
+            if (action.type === 'file') {
+              event.preventDefault();
+              if (!busy && action.file) void backdrop.chooseFile(action.file);
+            } else if (action.type === 'url') {
+              event.preventDefault();
+              if (busy) return;
+              setUrlDraft(action.text);
+              void backdrop.applyUrl(action.text);
+            }
+            // 'default' keeps normal URL-input text insertion/onChange;
+            // 'none' ignores unrelated targets and empty clipboards.
           };
 
           const handleChimeFileChange = (event) => {
@@ -4991,14 +5286,15 @@ window.__ModuleLoader__.load({
                     'data-action': entry.action,
                   }, ...children);
                 }
+                const view = selectOptionPresentation(entry);
                 const children = [];
                 if (entry.prefix) children.push(entry.prefix);
-                children.push(h('span', { key: 'name', className: 'dsh-gg-select-option-name' }, entry.label));
-                if (entry.note) {
+                children.push(h('span', { key: 'name', className: 'dsh-gg-select-option-name' }, view.label));
+                if (view.note) {
                   children.push(h('span', {
                     key: 'note',
-                    className: 'dsh-gg-select-option-note' + (entry.noteClass ? ` ${entry.noteClass}` : ''),
-                  }, entry.note));
+                    className: 'dsh-gg-select-option-note' + (view.noteClass ? ` ${view.noteClass}` : ''),
+                  }, view.note));
                 }
                 if (entry.selected) children.push(h('span', { key: 'check', className: 'dsh-gg-select-check', 'aria-hidden': 'true' }, '✓'));
                 return h('button', {
@@ -5008,6 +5304,8 @@ window.__ModuleLoader__.load({
                   style: entry.style,
                   'data-value': entry.value,
                   'aria-selected': entry.selected ? 'true' : 'false',
+                  title: view.title || undefined,
+                  'aria-label': view.ariaLabel || undefined,
                 }, ...children);
               }))
               : null;
@@ -5146,8 +5444,7 @@ window.__ModuleLoader__.load({
             entries: ACCENT_PRESET_IDS.map((id) => {
               const colors = accentColors(id);
               return {
-                kind: 'option', key: id, value: id, label: t(accentKeys[id]),
-                note: t(`accent.note.${id}`), noteClass: 'dsh-gg-accent-option-note',
+                ...accentOptionPresentation(id),
                 selected: selectedAccent === id, style: swatchStyle(colors),
                 prefix: h('span', { key: 'swatch', className: 'dsh-gg-accent-swatch', 'aria-hidden': 'true' }),
               };
@@ -5456,8 +5753,19 @@ window.__ModuleLoader__.load({
               className: 'dsh-gg-backdrop dsh-gg-backdrop-accordion',
               'aria-label': t('background.title'),
               'aria-busy': busy ? 'true' : 'false',
+              onDragEnter: handleBackgroundDragEnter,
+              onDragOver: handleBackgroundDragOver,
+              onDragLeave: handleBackgroundDragLeave,
+              onDrop: handleBackgroundDrop,
+              onPaste: handleBackgroundPaste,
             },
-            h('div', { className: 'dsh-gg-backdrop-head dsh-gg-backdrop-banner' },
+            h('div', {
+              className: 'dsh-gg-backdrop-head dsh-gg-backdrop-banner',
+              'data-gg-drop-active': dropActive ? 'true' : undefined,
+              tabIndex: 0,
+              role: 'group',
+              'aria-label': t('background.dropLabel'),
+            },
               bg.active && bg.displayUrl
                 ? h('div', { className: 'dsh-gg-backdrop-preview' },
                   h('img', {
@@ -5581,6 +5889,10 @@ window.__ModuleLoader__.load({
       // Internal, non-enumerable-style test hooks (no UI, no host injection).
       __test: {
         SCHEMA, PROFILE_DEFAULTS, NUMERIC_PROFILE_RANGES, GLASS_DENSITY_PRESETS, WALLPAPER_TOKENS, wallpaperTokensForTint,
+        workbenchMaximizedIn,
+        accentOptionPresentation, selectOptionPresentation,
+        wallpaperFileFromClipboardData, wallpaperFileFromDataTransfer, wallpaperDataTransferHasFiles,
+        backgroundPasteTargetKind, backgroundPasteAction, backgroundDropAction,
         makeDefaultBackdropSettings, sanitizeProfile, sanitizeBackdropSettings,
         serializeProfile, readBackdropSettings, writeBackdropSettings, resetAppearanceSettings,
         normalizeHexColor, customHexEditorReset, customHexInputState, validateBackdropUrl, preserveCorruptBackdrop,
