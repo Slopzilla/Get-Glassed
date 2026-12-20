@@ -2,12 +2,17 @@
 
 **A calm, tactile glass theme for DeepSeek Harness.**
 
-It gives the app polished glass surfaces, rich gemstone colors, subtle motion and a few delightful finishing touches — without changing how DeepSeek Harness works.
+Get Glassed! adds glass surfaces, accent colors, optional wallpaper, progress-bar effects and completion sounds to DeepSeek Harness. It runs as a local plugin and never edits the harness itself.
 
 **Version 2.2.2** · **MIT License** · Built for DeepSeek Harness Desktop `0.3.0-rc.4`
 
-**[Try the live Progress Lab →](https://slopzilla.github.io/Get-Glassed/)**  
-An interactive browser demo of all five progress-bar styles. Switch colors, change the speed or pause the motion.
+[Live Demo](https://slopzilla.github.io/Get-Glassed/) · [Gallery](#gallery) · [Features](#features) · [Install](#install) · [Developers](#developers)
+
+> **Progress Lab — try it live**
+>
+> **[Open the interactive demo →](https://slopzilla.github.io/Get-Glassed/)**
+>
+> Watch all five progress-bar styles fill and complete. Switch gemstone accents, change the speed or pause the motion. It runs entirely in your browser.
 
 ## Gallery
 
@@ -23,86 +28,88 @@ An interactive browser demo of all five progress-bar styles. Switch colors, chan
 </table>
 
 <p>
-<img src="docs/screenshots/v2/unified-message-block.webp" alt="Get Glassed! unified message block showing the Workspace setup task, Ruby progress bar at 100 percent and generic Default Model High selector">
+<img src="docs/screenshots/v2/unified-message-block.webp" alt="Get Glassed! Light mode unified message block showing the Workspace setup task, a completed Ruby progress bar, and the message composer">
 <br><sub><b>Unified message block</b> &middot; Workspace setup with the Ruby progress bar.</sub>
 </p>
 
-## Core features
+## Features
 
-### Two looks, one theme
+### Dark, Light, or System
 
 - **Dark mode** — smoked graphite glass with bright metallic edges and rich, low-glare color.
 - **Light mode** — brushed-silver glass over softer grey tones, designed to stay comfortable to read.
-- **System mode** — follows the same Dark or Light choice as DeepSeek Harness.
-- Your appearance settings are shared across both looks, so you only need to set things up once.
+- **System mode** — follows the same light or dark appearance as DeepSeek Harness.
+- One set of appearance controls applies to both looks, so you only need to set things up once.
 
 ### Make it yours
 
-- **14 accent choices** — 13 gemstone colors plus a custom color picker.
-- **Three glass densities** — Clear, Standard and Frosted, with fine controls when you want them.
-- **Two tint styles** — Neutral for pure greys, or Cool for a subtle blue-slate feel.
-- Fine-tune **surface opacity, wallpaper blur and dimming, vignette, rim brightness, reading protection** and the Light-mode silver tone.
-- Every setting lives in one compact **Get Glassed!** card under Settings → General.
+- **Accent** — choose from 13 gemstone colors or pick your own with the custom color picker.
+- **Glass Density** — choose Clear, Standard or Frosted, then fine-tune the result if you want to.
+- **Glass Tint Cast** — use Neutral for pure greys or Cool for a softer blue-slate feel.
+- **Fine-tuning** — adjust Surface Opacity, Edge Vignette and Reading Protection. Light mode also gets a Light Silver Tone control.
+- **Background Image** — use a local PNG, JPEG or WebP image up to 12 MB, or paste an HTTPS image link. Local images stay on your device.
+- **Wallpaper controls** — set Blur and Dim to keep the image readable behind the glass.
 
-### Background images
+Everything lives in one **Get Glassed!** card under **Settings → General**.
 
-- Use a local image or a secure web link.
-- Blur and dim the image so foreground text stays easy to read.
-- Local images are prepared on your device and stored there. Nothing is uploaded.
+### Progress bars
 
-### Progress bars with personality
-
-Choose one of five optical styles:
+Choose one of five styles:
 
 | Style | What it looks like |
 |---|---|
 | **Cut Prism** | Crystal-like light sweeps across the bar, with a quiet glint when finished. |
 | **Optical Scanner** | A bright scanning point leads the bar while a soft pulse travels behind it. |
-| **Edge-Lit** | The top edge glows, breathes gently and carries a warm flare toward the finish. |
+| **Edge-Lit** | A glowing top edge, a gently breathing rim and a soft flare toward the finish. |
 | **Arc Surge** | Jagged electric arcs and tiny sparks crackle across the bar. |
 | **Velocity Stream** | Fast diagonal light streaks race beneath a bright comet-like flare. |
 
-You can also choose **when** bars animate:
+**Bar Animation Mode** controls how much motion you see:
 
-- **All States** — gentle character while running and a calm finish at 100%.
+- **All States (Subtle)** — gentle effects while running and a calm, finished look at 100%.
 - **Active Only** — effects appear only while work is progressing.
-- **Off** — keep the glass fill, with no extra bar effects.
+- **Off** — keep the glass fill without the extra bar effects.
 
-Speed, active-bar glow and the 100% completion sweep can each be adjusted separately.
+**Motion Speed** runs from Slow to Brisk. **Hero Bar Glow** adds a gemstone halo to active hero and dock bars, and **100% Completion Sweep** adds a one-time light sweep when a bar reaches the end. Mini task rows stay still.
 
 ### Finishing cues
 
-- Choose a soft **Light Pulse**, a gentle **Muted Chime**, **Both**, or turn completion cues **Off**.
-- Two built-in sounds: **Pulse** (default) and **Nova**.
-- Upload your own MP3, WAV, OGG or WebM clip up to 2 MB. Custom audio stays on your device.
-- Adjust chime volume and the minimum task length before a cue can play, with a **Test Cue** button to preview it.
+- **Completion Cue** — choose **Off**, **Light Pulse**, **Muted Chime**, or **Both**. Fresh installs use **Both**.
+- **Chime Sound** — the built-in choices are **Pulse** (the default) and **Nova**.
+- **Custom sound** — upload an MP3, WAV, OGG or WebM clip up to 2 MB. It is stored on your device and played through the same chime controls.
+- **Chime Volume** runs from 10% to 100%.
+- **Minimum Run Duration** runs from 0 to 60 seconds. Only tasks that run at least that long trigger a completion cue.
+- **Test Cue** lets you preview the selected cue and sound immediately.
 
-### Designed to stay out of the way
+### Performance & privacy
 
-- Keeps the native layout, controls, text and keyboard behavior you already know.
-- Progress effects use lightweight motion and pause when hidden, disabled, offscreen or when reduced motion is requested.
-- No live blur filters are used for progress effects.
-- No accounts, telemetry or cloud storage. Wallpapers and custom sounds stay on your computer.
-- Does not edit DeepSeek Harness files. Disable the plugin at any time to return to the stock look.
+- **Native behavior intact** — the native layout, controls, text and keyboard behavior stay the same, and no DeepSeek Harness files are edited.
+- **Zero live blur** — glass depth comes from transparency, gradients and shadows. The theme uses no CSS blur filters; wallpaper blur is prepared once rather than recalculated every frame.
+- **Lightweight bar motion** — progress effects animate only `transform` and `opacity`.
+- **Smart motion pausing** — effects pause when hidden, offscreen, turned off or when reduced motion is requested. Completed and paused bars settle down instead of looping.
+- **100% local** — settings, local wallpapers and custom sounds stay on your computer. No accounts, telemetry or cloud storage.
+- **Non-destructive** — disable **Get Glassed!** at any time to return to the stock look.
 
 ## Install
 
-1. In DeepSeek Harness Desktop, install this folder as a local plugin or bundle.
-2. Enable **Get Glassed!**.
-3. Open **Settings → General → Get Glassed!** and make it yours.
+1. **Get the files.** Clone the repository with `git clone https://github.com/Slopzilla/Get-Glassed.git`, or download and extract the repository ZIP or the [latest release](https://github.com/Slopzilla/Get-Glassed/releases/latest).
+2. **Load the plugin.** In DeepSeek Harness Desktop, install the extracted `Get-Glassed` folder as a local plugin or bundle.
+3. **Turn it on.** Enable **Get Glassed!**, then customize it under **Settings → General → Get Glassed!**.
 
-Fresh installs start with a **Sapphire** accent, **Standard** glass, **Neutral** tint and **Cut Prism** progress bars. Completion cues are **Both**, using **Pulse** by default.
+Fresh installs start with the **Sapphire** accent, **Standard** glass, **Neutral** tint and **Cut Prism** bars. Completion cues are set to **Both** with **Pulse** as the chime, and no wallpaper is selected.
 
-> Built for DeepSeek Harness Desktop `0.3.0-rc.4`. Because themes style the app's interface, a future DeepSeek Harness update may need a small compatibility update.
+> DeepSeek Harness updates can change its internal interface. Because this theme styles those surfaces, a future harness update may need a small compatibility update.
 
 ## Developers
 
-The plugin is plain JavaScript and CSS with no runtime dependencies. Source is in [`src`](src), the built plugin is [`client.js`](client.js), and release history is in [`CHANGELOG.md`](CHANGELOG.md).
+Get Glassed! is plain JavaScript and CSS with no runtime dependencies. Source lives in [`src`](src), the compiled plugin is [`client.js`](client.js), tests are in [`tests/run.cjs`](tests/run.cjs), and release history is in [`CHANGELOG.md`](CHANGELOG.md).
 
-```powershell
-node .\scripts\build.cjs   # rebuild client.js
-npm test                   # 35 checks
+```bash
+node scripts/build.cjs   # rebuild client.js
+npm test                 # run build & contract checks
 ```
+
+The test suite currently runs **35 checks**.
 
 ## License
 
