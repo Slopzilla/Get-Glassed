@@ -1,0 +1,9 @@
+# Local audit, review and scratch output (never part of the plugin bundle)
+artifacts/
+FINDINGS.md
+REVIEW.md
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db

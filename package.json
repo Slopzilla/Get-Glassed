@@ -1,0 +1,58 @@
+{
+  "name": "@local/get-glassed",
+  "displayName": "Get Glassed!",
+  "version": "2.2.2",
+  "private": true,
+  "description": "A calm, tactile glass theme for DeepSeek Harness with gemstone accents, wallpapers, animated progress bars and completion chimes.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Slopzilla/Get-Glassed.git"
+  },
+  "homepage": "https://github.com/Slopzilla/Get-Glassed#readme",
+  "bugs": {
+    "url": "https://github.com/Slopzilla/Get-Glassed/issues"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./assets/chimes/*.wav": "./assets/chimes/*.wav"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "assets/chimes/*.wav",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "src",
+    "scripts"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
+  "scripts": {
+    "build": "node ./scripts/build.cjs",
+    "test": "node ./tests/run.cjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-settings-general"
+      ]
+    }
+  }
+}
