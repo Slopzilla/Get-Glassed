@@ -752,6 +752,16 @@ body.dsh-gg-active .timeline-progress {
 }
 body.dsh-gg-active :is(.timeline-overall,.timeline-overview,.timeline-dock) .timeline-progress {height:12px;border-radius:999px}
 body.dsh-gg-active .timeline-task .timeline-progress {height:5px;border-radius:999px}
+/* Task-row meters render several native data-part layers. Keep the track as
+   one bounded pill and stack those layers in its own box instead of letting
+   them become side-by-side flex items that run past the Timeline pane. */
+body.dsh-gg-active .timeline-task .timeline-progress[data-segmented] {
+  display:block !important;max-width:calc(100% - 96px) !important;min-width:0 !important;overflow:hidden !important;
+}
+body.dsh-gg-active .timeline-task .timeline-progress[data-segmented] > [data-part] {
+  position:absolute !important;top:0 !important;bottom:0 !important;left:0 !important;
+  flex:none !important;max-width:100% !important;min-width:0 !important;
+}
 body.dsh-gg-active .timeline-overall .timeline-progress[data-status="active"] {box-shadow:var(--gg-progress-shadow),0 0 16px -5px var(--gg-progress-glow) !important}
 html[data-gg-hero-glow="off"] body.dsh-gg-active .timeline-overall .timeline-progress[data-status="active"] {box-shadow:var(--gg-progress-shadow) !important}
 
@@ -6695,6 +6705,13 @@ html[data-gg-bar-style]:root body.dsh-gg-active[data-ds-dark-theme] {
   --dsw-alias-bg-module-platform: rgba(var(--gg-neu-mid), .94);
   --dsw-alias-card-fill: rgba(var(--gg-neu-hi), .92);
   --dsw-alias-card-fill-hover: color-mix(in srgb, rgb(var(--gg-neu-hi)) 90%, #ffffff);
+  --dsw-menu-surface-fill: rgba(var(--gg-neu-hi), .985);
+  --dsw-specific-menu: rgba(var(--gg-neu-hi), .985);
+  --dsw-alias-hovercard-bg: rgba(var(--gg-neu-hi), .985);
+  --dsw-alias-toast-bg: rgba(var(--gg-neu-hi), .985);
+  --dsw-alias-tooltip-bg: rgba(var(--gg-neu-hi), .985);
+  --dsw-specific-tip: rgba(var(--gg-neu-hi), .985);
+  --dsw-alias-menu-group-header-fill: rgba(var(--gg-neu-hi), .985);
 }
 html[data-gg-bar-style]:root body.dsh-gg-active:not([data-ds-dark-theme]) {
   --dsw-alias-bg-layer-1: rgba(var(--gg-neu-mid), .94);
@@ -6705,6 +6722,13 @@ html[data-gg-bar-style]:root body.dsh-gg-active:not([data-ds-dark-theme]) {
   --dsw-alias-bg-module-platform: rgba(var(--gg-neu-mid), .94);
   --dsw-alias-card-fill: rgba(var(--gg-neu-hi), .94);
   --dsw-alias-card-fill-hover: color-mix(in srgb, rgb(var(--gg-neu-hi)) 85%, #ffffff);
+  --dsw-menu-surface-fill: rgba(var(--gg-neu-hi), .985);
+  --dsw-specific-menu: rgba(var(--gg-neu-hi), .985);
+  --dsw-alias-hovercard-bg: rgba(var(--gg-neu-hi), .985);
+  --dsw-alias-toast-bg: rgba(var(--gg-neu-hi), .985);
+  --dsw-alias-tooltip-bg: rgba(var(--gg-neu-hi), .985);
+  --dsw-specific-tip: rgba(var(--gg-neu-hi), .985);
+  --dsw-alias-menu-group-header-fill: rgba(var(--gg-neu-hi), .985);
 }
 
 /* ======================================================================
@@ -6797,6 +6821,13 @@ html[data-gg-bar-style]:root body.dsh-gg-active:not([data-ds-dark-theme]) {
     --dsw-alias-bg-module-platform: rgb(var(--gg-neu-mid)) !important;
     --dsw-alias-card-fill: rgb(var(--gg-neu-hi)) !important;
     --dsw-alias-card-fill-hover: color-mix(in srgb, rgb(var(--gg-neu-hi)) 90%, #ffffff) !important;
+    --dsw-menu-surface-fill: rgb(var(--gg-neu-hi)) !important;
+    --dsw-specific-menu: rgb(var(--gg-neu-hi)) !important;
+    --dsw-alias-hovercard-bg: rgb(var(--gg-neu-hi)) !important;
+    --dsw-alias-toast-bg: rgb(var(--gg-neu-hi)) !important;
+    --dsw-alias-tooltip-bg: rgb(var(--gg-neu-hi)) !important;
+    --dsw-specific-tip: rgb(var(--gg-neu-hi)) !important;
+    --dsw-alias-menu-group-header-fill: rgb(var(--gg-neu-hi)) !important;
   }
   html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) {
     --dsw-alias-bg-layer-1: rgb(var(--gg-neu-mid)) !important;
@@ -6807,6 +6838,13 @@ html[data-gg-bar-style]:root body.dsh-gg-active:not([data-ds-dark-theme]) {
     --dsw-alias-bg-module-platform: rgb(var(--gg-neu-mid)) !important;
     --dsw-alias-card-fill: rgb(var(--gg-neu-hi)) !important;
     --dsw-alias-card-fill-hover: color-mix(in srgb, rgb(var(--gg-neu-hi)) 85%, #ffffff) !important;
+    --dsw-menu-surface-fill: rgb(var(--gg-neu-hi)) !important;
+    --dsw-specific-menu: rgb(var(--gg-neu-hi)) !important;
+    --dsw-alias-hovercard-bg: rgb(var(--gg-neu-hi)) !important;
+    --dsw-alias-toast-bg: rgb(var(--gg-neu-hi)) !important;
+    --dsw-alias-tooltip-bg: rgb(var(--gg-neu-hi)) !important;
+    --dsw-specific-tip: rgb(var(--gg-neu-hi)) !important;
+    --dsw-alias-menu-group-header-fill: rgb(var(--gg-neu-hi)) !important;
   }
 }
 
@@ -6859,4 +6897,71 @@ html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh
 html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-banner:focus-visible {
   outline: 2px solid var(--gg-accent-focus, var(--gg-accent-mid)) !important;
   outline-offset: 2px !important;
+}
+
+/* ======================================================================
+   v2.2.6 — telemetry popover materials.
+   Native activity/context popovers inherit the shared dense menu tokens
+   bridged above (rgba(neu-hi,.985), opaque under OS reduce). Local rules
+   below only refine their rims/dividers, recessed context meter track and
+   accent-derived meter ramp. No filters, no hashed native selectors.
+   ====================================================================== */
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] :is(.__GG_HOST_telemetry_popovers_panel__, .__GG_HOST_telemetry_popovers_context_panel__) {
+  --gg-popup-rim: color-mix(in srgb, rgb(var(--gg-neu-hi)) 78%, #ffffff);
+  --gg-popup-highlight: color-mix(in srgb, var(--gg-popup-rim) 32%, transparent);
+  --dsw-alias-border-l1: color-mix(in srgb, var(--gg-popup-rim) 22%, transparent);
+  --dsw-alias-border-l2: color-mix(in srgb, var(--gg-popup-rim) 36%, transparent);
+  box-shadow:
+    0 24px 56px -22px rgba(0, 0, 0, 0.72),
+    0 0 0 1px var(--gg-popup-rim),
+    inset 0 1px 0 var(--gg-popup-highlight) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) :is(.__GG_HOST_telemetry_popovers_panel__, .__GG_HOST_telemetry_popovers_context_panel__) {
+  --gg-popup-rim: color-mix(in srgb, rgb(var(--gg-neu-lo)) 78%, #000000);
+  --gg-popup-highlight: color-mix(in srgb, rgb(var(--gg-neu-hi)) 56%, transparent);
+  --dsw-alias-border-l1: color-mix(in srgb, var(--gg-popup-rim) 28%, transparent);
+  --dsw-alias-border-l2: color-mix(in srgb, var(--gg-popup-rim) 46%, transparent);
+  box-shadow:
+    0 22px 48px -24px rgba(0, 0, 0, 0.42),
+    0 0 0 1px var(--gg-popup-rim),
+    inset 0 1px 0 var(--gg-popup-highlight) !important;
+}
+
+/* Recessed neutral context track: tint-aware trough over the dense panel. */
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] .__GG_HOST_telemetry_popovers_context_bar__ {
+  background: rgba(var(--gg-neu-lo), 0.48) !important;
+  background-image: none !important;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.28),
+    inset 0 0 0 0.5px rgba(var(--gg-neu-hi), 0.18) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_telemetry_popovers_context_bar__ {
+  background: rgba(var(--gg-neu-lo), 0.48) !important;
+  background-image: none !important;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.12),
+    inset 0 0 0 0.5px rgba(var(--gg-neu-hi), 0.24) !important;
+}
+
+/* Three stepped accent-derived meter tints. Dark lifts from luminous mid to
+   near-white accent; Light deepens from saturated mid toward ink. Only the
+   chosen gemstone variables + neutral white/black mixes are used. Segments
+   and swatches read --meter-tint from these native category providers. */
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] .__GG_HOST_telemetry_popovers_context_system__ {
+  --meter-tint: color-mix(in srgb, var(--gg-accent-mid) 82%, #ffffff) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] .__GG_HOST_telemetry_popovers_context_tools__ {
+  --meter-tint: color-mix(in srgb, var(--gg-accent-light) 78%, #ffffff) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] .__GG_HOST_telemetry_popovers_context_messages__ {
+  --meter-tint: color-mix(in srgb, var(--gg-accent-light) 50%, #ffffff) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_telemetry_popovers_context_system__ {
+  --meter-tint: color-mix(in srgb, var(--gg-accent-mid) 65%, #000000) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_telemetry_popovers_context_tools__ {
+  --meter-tint: color-mix(in srgb, var(--gg-accent-mid) 45%, #000000) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_telemetry_popovers_context_messages__ {
+  --meter-tint: color-mix(in srgb, var(--gg-accent-mid) 28%, #000000) !important;
 }

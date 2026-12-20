@@ -209,6 +209,16 @@ const HOST_SELECTORS = {
     "root": "GAkraW_root",
     "searchbutton": "GAkraW_searchButton",
     "viewoptionsmenu": "GAkraW_viewOptionsMenu"
+  },
+  "telemetry_popovers": {
+    "panel": "xXe6ja_panel",
+    "context_panel": "A6Bq1a_panel",
+    "context_bar": "A6Bq1a_bar",
+    "context_segment": "A6Bq1a_segment",
+    "context_swatch": "A6Bq1a_swatch",
+    "context_system": "A6Bq1a_colorSystem",
+    "context_tools": "A6Bq1a_colorTools",
+    "context_messages": "A6Bq1a_colorMessages"
   }
 };
 const ALIASES = Object.freeze(Object.fromEntries(Object.entries(HOST_SELECTORS).flatMap(([group, entries]) => Object.entries(entries).map(([alias, token]) => [group + '_' + alias, token]))));

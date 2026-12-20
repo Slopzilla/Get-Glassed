@@ -4,7 +4,7 @@
 
 Get Glassed! adds glass surfaces, accent colors, optional wallpaper, progress-bar effects and completion sounds to DeepSeek Harness. It runs as a local plugin and never edits the harness itself.
 
-**Version 2.2.5** · **MIT License** · Built for DeepSeek Harness Desktop `0.3.0-rc.4`
+**Version 2.2.6** · **MIT License** · Built for DeepSeek Harness Desktop `0.3.0-rc.4`
 
 [Live Demo](https://slopzilla.github.io/Get-Glassed/) · [Gallery](#gallery) · [Features](#features) · [Install](#install) · [Developers](#developers)
 
@@ -18,18 +18,18 @@ Get Glassed! adds glass surfaces, accent colors, optional wallpaper, progress-ba
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/v2/dark-home.webp" alt="Get Glassed! Dark mode home screen"><br><sub><b>Dark mode</b> &middot; Home</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/v2/light-home.webp" alt="Get Glassed! Light mode home screen"><br><sub><b>Light mode</b> &middot; Home</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/v2/dark-home.webp" alt="Get Glassed! Dark mode home screen with the right Start workbench open and a generic model scope"><br><sub><b>Dark mode</b> &middot; Home with Start workbench</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/v2/light-home.webp" alt="Get Glassed! Light mode home screen with the right Start workbench open and a generic model scope"><br><sub><b>Light mode</b> &middot; Home with Start workbench</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/v2/dark-settings.webp" alt="Get Glassed! Dark mode Settings"><br><sub><b>Dark mode</b> &middot; Settings</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/v2/light-settings.webp" alt="Get Glassed! Light mode Settings"><br><sub><b>Light mode</b> &middot; Settings</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/v2/dark-settings.webp" alt="Get Glassed! Dark mode Settings showing Get Glassed! v2.2.6 with the Ruby accent"><br><sub><b>Dark mode</b> &middot; Settings</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/v2/light-settings.webp" alt="Get Glassed! Light mode Settings showing Get Glassed! v2.2.6 with the Ruby accent"><br><sub><b>Light mode</b> &middot; Settings</sub></td>
 </tr>
 </table>
 
 <p>
-<img src="docs/screenshots/v2/unified-message-block.webp" alt="Get Glassed! Dark mode unified message block showing the Workspace review task, a completed Ruby progress bar, the message composer with a generic model scope, and generic usage labels">
-<br><sub><b>Unified message block</b> &middot; Dark mode Workspace review with the Ruby progress bar and generic scope and usage labels.</sub>
+<img src="docs/screenshots/v2/unified-message-block.webp" alt="Get Glassed! Dark mode unified message block showing the Workspace review task, a completed Ruby progress bar, the message composer with a generic model scope, and borderless generic usage labels floating underneath">
+<br><sub><b>Unified message block</b> &middot; Dark mode Workspace review with the Ruby progress bar, borderless floating telemetry, and generic scope and usage labels.</sub>
 </p>
 
 ## Features

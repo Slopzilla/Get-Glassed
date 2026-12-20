@@ -65,7 +65,7 @@ const PROFILE_FIELDS = [
 
 const schema = {
   name: '@local/get-glassed',
-  version: '2.2.5',
+  version: '2.2.6',
   localeNamespace: 'getGlassed',
   tokenSource: '@local/dsh-get-glassed/tokens',
   backdropTokenSource: '@local/dsh-get-glassed/backdrop-tokens',

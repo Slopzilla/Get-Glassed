@@ -410,13 +410,13 @@ window.__ModuleLoader__.load({
         light: 'rgba(80, 110, 145, 0.12)', dark: 'rgba(80, 110, 140, 0.28)',
       }),
       '--dsw-alias-hovercard-bg': Object.freeze({
-        light: 'rgba(20, 28, 39, 0.92)', dark: 'rgba(10, 17, 27, 0.92)',
+        light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)',
       }),
       '--dsw-alias-toast-bg': Object.freeze({
-        light: 'rgba(20, 28, 39, 0.92)', dark: 'rgba(14, 22, 34, 0.92)',
+        light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)',
       }),
       '--dsw-alias-tooltip-bg': Object.freeze({
-        light: 'rgba(22, 28, 38, 0.94)', dark: 'rgba(10, 16, 25, 0.94)',
+        light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)',
       }),
       '--dsw-alias-button-tool-bar-fill': Object.freeze({
         light: 'rgba(255, 255, 255, 0.72)', dark: 'rgba(21, 31, 45, 0.72)',
@@ -437,19 +437,19 @@ window.__ModuleLoader__.load({
         light: 'rgba(148, 163, 184, 0.16)', dark: 'rgba(180, 205, 230, 0.13)',
       }),
       '--dsw-menu-surface-fill': Object.freeze({
-        light: 'rgba(247, 250, 253, 0.96)', dark: 'rgba(14, 22, 34, 0.96)',
+        light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)',
       }),
       '--dsw-specific-menu': Object.freeze({
-        light: 'rgba(247, 250, 253, 0.96)', dark: 'rgba(14, 22, 34, 0.96)',
+        light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)',
       }),
       '--dsw-specific-sidebar-fill': Object.freeze({
         light: 'rgba(244, 248, 253, 0.72)', dark: 'rgba(10, 16, 25, 0.62)',
       }),
       '--dsw-alias-menu-group-header-fill': Object.freeze({
-        light: 'rgba(240, 246, 252, 0.92)', dark: 'rgba(20, 30, 44, 0.9)',
+        light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)',
       }),
       '--dsw-specific-tip': Object.freeze({
-        light: 'rgba(240, 246, 252, 0.84)', dark: 'rgba(20, 30, 44, 0.84)',
+        light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)',
       }),
       '--dsw-specific-input-major': Object.freeze({
         light: 'rgba(255, 255, 255, 0.72)', dark: 'rgba(9, 15, 25, 0.72)',
@@ -457,8 +457,9 @@ window.__ModuleLoader__.load({
     });
     // Host theme.overrideTokens() applies WALLPAPER_TOKENS as inline body
     // custom properties, so the raw fallback itself must carry the active tint.
-    // WALLPAPER_TOKENS stays the neutral base; Cool swaps only the eight shared
-    // native surfaces to the same tint-aware RGB ramps the CSS bridge consumes.
+    // WALLPAPER_TOKENS stays the neutral base. Cool swaps the eight shared
+    // native surfaces plus seven dense shared popup surfaces to the same
+    // tint-aware RGB ramps; inline values must carry the real numeric density.
     const COOL_WALLPAPER_SURFACES = Object.freeze({
       '--dsw-alias-bg-layer-1': Object.freeze({ light: 'rgba(162, 173, 186, 0.94)', dark: 'rgba(25, 33, 45, 0.94)' }),
       '--dsw-alias-bg-layer-2': Object.freeze({ light: 'rgba(186, 196, 206, 0.97)', dark: 'rgba(15, 21, 31, 0.975)' }),
@@ -468,6 +469,13 @@ window.__ModuleLoader__.load({
       '--dsw-alias-bg-module-platform': Object.freeze({ light: 'rgba(162, 173, 186, 0.94)', dark: 'rgba(25, 33, 45, 0.94)' }),
       '--dsw-alias-card-fill': Object.freeze({ light: 'rgba(186, 196, 206, 0.94)', dark: 'rgba(40, 48, 60, 0.92)' }),
       '--dsw-alias-card-fill-hover': Object.freeze({ light: 'rgba(196, 205, 213, 0.94)', dark: 'rgba(62, 69, 80, 0.96)' }),
+      '--dsw-menu-surface-fill': Object.freeze({ light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' }),
+      '--dsw-specific-menu': Object.freeze({ light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' }),
+      '--dsw-alias-hovercard-bg': Object.freeze({ light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' }),
+      '--dsw-alias-toast-bg': Object.freeze({ light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' }),
+      '--dsw-alias-tooltip-bg': Object.freeze({ light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' }),
+      '--dsw-specific-tip': Object.freeze({ light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' }),
+      '--dsw-alias-menu-group-header-fill': Object.freeze({ light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' }),
     });
     function wallpaperTokensForTint(tint) {
       if (tint !== 'cool') return WALLPAPER_TOKENS;
@@ -510,6 +518,12 @@ window.__ModuleLoader__.load({
       const hue = Object.prototype.hasOwnProperty.call(COPY.en, hueKey) ? COPY.en[hueKey] : '';
       const title = hue ? `${gemstone} (${hue})` : gemstone;
       return { id, label: gemstone, title, ariaLabel: title, note: null };
+    }
+    // Complete shared-picker option model for Accent. Presentation metadata is
+    // deliberately separate from the selectable value: every entry must keep
+    // its stable React key and the preset id consumed by onChoose/setAccentPreset.
+    function accentSelectOption(id) {
+      return { kind: 'option', key: id, value: id, ...accentOptionPresentation(id) };
     }
     function selectOptionPresentation(entry) {
       const source = entry && typeof entry === 'object' ? entry : {};
@@ -2441,11 +2455,23 @@ window.__ModuleLoader__.load({
         const unlock = () => {
           const context = getAudioContext();
           if (!context) return;
-          if (context.state === 'suspended' && typeof context.resume === 'function') {
-            try { const pending = context.resume(); if (pending && pending.catch) pending.catch(() => {}); } catch (_) {}
+          const finish = () => {
+            if (!active || context !== audioContext || context.state !== 'running') return;
+            prewarmChime();
+            if (audioGestureCleanup) { audioGestureCleanup(); audioGestureCleanup = null; }
+          };
+          if (context.state === 'running') { finish(); return; }
+          if (context.state !== 'suspended' || typeof context.resume !== 'function') return;
+          let pending = null;
+          try { pending = context.resume(); } catch (_) { return; }
+          if (pending && typeof pending.then === 'function') {
+            // A rejected or still-pending resume is not an unlock. Keep the
+            // passive listeners armed so a later real gesture can retry; only
+            // a context that actually reached 'running' disarms them.
+            pending.then(finish, () => {});
+          } else {
+            finish();
           }
-          prewarmChime();
-          if (audioGestureCleanup) { audioGestureCleanup(); audioGestureCleanup = null; }
         };
         try {
           win.addEventListener('pointerdown', unlock, { passive: true, capture: true });
@@ -5444,7 +5470,7 @@ window.__ModuleLoader__.load({
             entries: ACCENT_PRESET_IDS.map((id) => {
               const colors = accentColors(id);
               return {
-                ...accentOptionPresentation(id),
+                ...accentSelectOption(id),
                 selected: selectedAccent === id, style: swatchStyle(colors),
                 prefix: h('span', { key: 'swatch', className: 'dsh-gg-accent-swatch', 'aria-hidden': 'true' }),
               };
@@ -5890,7 +5916,7 @@ window.__ModuleLoader__.load({
       __test: {
         SCHEMA, PROFILE_DEFAULTS, NUMERIC_PROFILE_RANGES, GLASS_DENSITY_PRESETS, WALLPAPER_TOKENS, wallpaperTokensForTint,
         workbenchMaximizedIn,
-        accentOptionPresentation, selectOptionPresentation,
+        accentOptionPresentation, accentSelectOption, selectOptionPresentation,
         wallpaperFileFromClipboardData, wallpaperFileFromDataTransfer, wallpaperDataTransferHasFiles,
         backgroundPasteTargetKind, backgroundPasteAction, backgroundDropAction,
         makeDefaultBackdropSettings, sanitizeProfile, sanitizeBackdropSettings,

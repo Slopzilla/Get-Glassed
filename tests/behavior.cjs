@@ -1,5 +1,5 @@
 'use strict';
-// Executable behavioral checks for Get Glassed! v2.2.5 hardening.
+// Executable behavioral checks for Get Glassed! v2.2.6 hardening.
 // Dependency-free (Node built-ins only). Complements tests/run.cjs:
 //   * production CSS is parsed and cascaded against simulated DOM / OS media,
 //   * runtime code is captured from the built client and executed with fake
@@ -1440,12 +1440,12 @@ test('Custom chime transactions', 'Cordis-style ctx.chimeStore reads that throw 
 // ===========================================================================
 // 6. Schema, presets, reset scope and legacy migration
 // ===========================================================================
-test('Schema, presets & reset', 'v2.2.5 manifest agrees everywhere and the Standard density preset (dim 40) equals a fresh default profile', async () => {
-  assert.equal(pkg.version, '2.2.5');
+test('Schema, presets & reset', 'v2.2.6 manifest agrees everywhere and the Standard density preset (dim 40) equals a fresh default profile', async () => {
+  assert.equal(pkg.version, '2.2.6');
   assert.equal(schema.version, pkg.version);
   assert.equal(t.SCHEMA.version, pkg.version);
   assert.equal(api.GET_GLASSED_VERSION, pkg.version);
-  assert.ok(clientSource.includes('"version":"2.2.5"'));
+  assert.ok(clientSource.includes('"version":"2.2.6"'));
   const preset = schema.glassDensityPresets.standard;
   const runtimePreset = t.GLASS_DENSITY_PRESETS.standard;
   assert.deepEqual({ ...preset }, { glassDensity: 'standard', surfaceOpacity: 82, rimLight: 78, blur: 18, dim: 40 });
@@ -1838,6 +1838,7 @@ function createCueHarness({ withHero = false, profile = null } = {}) {
     doc.hero.setAttribute('aria-valuenow', '0');
   }
   const focusListeners = new Set();
+  const gestureListeners = { pointerdown: new Set(), keydown: new Set() };
   const observers = [];
   const raf = new Map();
   let nextRaf = 1;
@@ -1851,8 +1852,15 @@ function createCueHarness({ withHero = false, profile = null } = {}) {
     MutationObserver: FakeMutationObserver,
     requestAnimationFrame(callback) { const id = nextRaf++; raf.set(id, callback); return id; },
     cancelAnimationFrame(id) { raf.delete(id); },
-    addEventListener(type, listener) { if (type === 'focus' && typeof listener === 'function') focusListeners.add(listener); },
-    removeEventListener(type, listener) { if (type === 'focus') focusListeners.delete(listener); },
+    addEventListener(type, listener) {
+      if (typeof listener !== 'function') return;
+      if (type === 'focus') focusListeners.add(listener);
+      if (gestureListeners[type]) gestureListeners[type].add(listener);
+    },
+    removeEventListener(type, listener) {
+      if (type === 'focus') focusListeners.delete(listener);
+      if (gestureListeners[type]) gestureListeners[type].delete(listener);
+    },
     navigator: { userActivation: { hasBeenActive: false } },
   };
   const activeProfile = profile || { ...t.PROFILE_DEFAULTS, completionCue: 'pulse', chimeVolume: 60, minRunDuration: 0 };
@@ -1865,7 +1873,8 @@ function createCueHarness({ withHero = false, profile = null } = {}) {
     getChimeSound: () => 'pulse-courier',
   });
   return {
-    doc, root, win, engine, log, timers, observers, focusListeners, raf,
+    doc, root, win, engine, log, timers, observers, focusListeners, gestureListeners, raf,
+    dispatchGesture(type) { for (const listener of [...(gestureListeners[type] || [])]) listener({ type }); },
     setEnabled(value) { enabled = value; },
     pending() { return [...timers.entries()].map(([id, timer]) => ({ id, at: timer.at })); },
     tick,
@@ -2160,6 +2169,14 @@ const COOL_WALLPAPER_EXPECTED = {
   '--dsw-alias-bg-module-platform': { light: 'rgba(162, 173, 186, 0.94)', dark: 'rgba(25, 33, 45, 0.94)' },
   '--dsw-alias-card-fill': { light: 'rgba(186, 196, 206, 0.94)', dark: 'rgba(40, 48, 60, 0.92)' },
   '--dsw-alias-card-fill-hover': { light: 'rgba(196, 205, 213, 0.94)', dark: 'rgba(62, 69, 80, 0.96)' },
+  // v2.2.6 seven dense popup surfaces share the Cool high ramp at .985.
+  '--dsw-menu-surface-fill': { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' },
+  '--dsw-specific-menu': { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' },
+  '--dsw-alias-hovercard-bg': { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' },
+  '--dsw-alias-toast-bg': { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' },
+  '--dsw-alias-tooltip-bg': { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' },
+  '--dsw-specific-tip': { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' },
+  '--dsw-alias-menu-group-header-fill': { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' },
 };
 
 test('Runtime token bridge', 'wallpaperTokensForTint returns the identical neutral base for every non-exact-cool input and a frozen full Cool map preserving all non-shared tokens', () => {
@@ -2190,7 +2207,7 @@ test('Runtime token bridge', 'wallpaperTokensForTint returns the identical neutr
       assert.strictEqual(cool[name], base[name], `${name} non-shared token preserved by identity in Cool map`);
     }
   }
-  assert.equal(Object.keys(COOL_WALLPAPER_EXPECTED).length, 8);
+  assert.equal(Object.keys(COOL_WALLPAPER_EXPECTED).length, 15, 'eight shared Cool surfaces + seven v2.2.6 popup surfaces');
   // Building Cool must not mutate or re-freeze the neutral base.
   assert.deepEqual(JSON.parse(JSON.stringify(base)), baseSnapshot, 'neutral base unchanged after Cool builder');
   assert.deepEqual(JSON.parse(JSON.stringify(t.WALLPAPER_TOKENS)), baseSnapshot);
@@ -2253,7 +2270,8 @@ test('Runtime token bridge', 'controller registers neutral wallpaper tokens, re-
       assert.deepEqual({ light: coolTokens[name].light, dark: coolTokens[name].dark }, expected, `controller Cool registration ${name}`);
     }
     assert.strictEqual(coolTokens['--dsw-alias-bg-base'], neutral['--dsw-alias-bg-base'], 'non-shared token passed through unchanged');
-    assert.strictEqual(coolTokens['--dsw-alias-tooltip-bg'], neutral['--dsw-alias-tooltip-bg'], 'non-shared tooltip token passed through unchanged');
+    assert.deepEqual({ light: coolTokens['--dsw-alias-tooltip-bg'].light, dark: coolTokens['--dsw-alias-tooltip-bg'].dark }, COOL_WALLPAPER_EXPECTED['--dsw-alias-tooltip-bg'], 'tooltip is now one of the seven Cool popup overrides');
+    assert.strictEqual(coolTokens['--dsw-alias-button-floating-fill'], neutral['--dsw-alias-button-floating-fill'], 'other non-shared token passed through unchanged');
     assert.deepEqual(JSON.parse(JSON.stringify(t.WALLPAPER_TOKENS)), JSON.parse(JSON.stringify(neutral)), 'controller Cool switch did not mutate neutral base');
     const coolId = coolEvents[1].id;
     assert.equal(overrides().length, 2);
@@ -2773,13 +2791,13 @@ test('Workbench maximized layout', 'normal right dock stays translucent tint-awa
   }
 });
 
-test('Workbench maximized layout', 'v2.2.5 stylesheet metrics: still 80 :has(), zero CSS filters, seven keyframes, all host aliases resolved', () => {
+test('Workbench maximized layout', 'v2.2.6 stylesheet metrics: still 80 :has(), zero CSS filters, seven keyframes, all host aliases resolved', () => {
   const code = stripCssComments(expandedCss);
   assert.equal((code.match(/:has\(/g) || []).length, 80, ':has() count unchanged');
   assert.equal((code.match(/(?<![-\w])filter\s*:/g) || []).length, 0, 'zero theme CSS filter properties');
   const frames = [...code.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)].map((match) => match[1]);
   assert.deepEqual(frames, ['dsh-gg-facet-start', 'dsh-gg-facet-beam', 'dsh-gg-facet-glint', 'dsh-gg-light-pulse', 'dsh-gg-cue-rim', 'dsh-gg-light-pulse-fade', 'gg-orbital-spin']);
-  assert.equal((code.match(/!important/g) || []).length, 1454, 'final v2.2.5 importance count (includes hero hide + More tools currentColor micro-polish)');
+  assert.equal((code.match(/!important/g) || []).length, 1493, 'final v2.2.6 importance count (popup bridge/meter telemetry and task-meter containment)');
   assert.equal((code.match(/__GG_HOST_/g) || []).length, 0, 'every host alias in production CSS expanded');
 });
 
@@ -3259,7 +3277,7 @@ test('Polish Start guide', 'active-theme hero watermark is display:none in Dark/
   const heroClass = hostClass('start_guide', 'hero');
   assert.equal(heroClass, 'p2k40q_hero', 'Start guide hero host alias added');
   assert.equal(ALIASES.start_guide_hero, 'p2k40q_hero');
-  assert.equal(Object.keys(ALIASES).length, 188, 'alias map grew from 187 to 188 for the hero');
+  assert.equal(Object.keys(ALIASES).length, 196, 'v2.2.6 alias map adds the eight telemetry popover classes (188 + 8)');
   assert.deepEqual(unresolvedAliases(rawCss), [], 'all production aliases resolve');
   const heroRule = sheet.rules.find((rule) => rule.selector === 'body.dsh-gg-active .p2k40q_hero');
   assert.ok(heroRule, 'production active-theme hero rule exists');
@@ -3413,6 +3431,863 @@ test('Polish Start guide', 'More tools SVG stroke is currentColor matching Timel
 // ===========================================================================
 // Runner
 // ===========================================================================
+// ===========================================================================
+// 11. v2.2.6 telemetry popovers, dense popup tokens and accent meter ramp
+// ===========================================================================
+function evaluateCssColor(expression) {
+  const text = String(expression).trim();
+  const lower = text.toLowerCase();
+  if (lower === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
+  if (lower.startsWith('#')) {
+    const hex = lower.slice(1);
+    if (hex.length === 3) {
+      return { r: parseInt(hex[0] + hex[0], 16), g: parseInt(hex[1] + hex[1], 16), b: parseInt(hex[2] + hex[2], 16), a: 1 };
+    }
+    if (hex.length === 6) {
+      return { r: parseInt(hex.slice(0, 2), 16), g: parseInt(hex.slice(2, 4), 16), b: parseInt(hex.slice(4, 6), 16), a: 1 };
+    }
+    throw new Error(`Unsupported hex colour: ${text}`);
+  }
+  const numeric = lower.match(/^rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*(?:,\s*([0-9.]+)\s*)?\)$/);
+  if (numeric) return { r: Number(numeric[1]), g: Number(numeric[2]), b: Number(numeric[3]), a: numeric[4] === undefined ? 1 : Number(numeric[4]) };
+  if (lower.startsWith('color-mix(') && lower.endsWith(')')) {
+    const inner = text.slice('color-mix('.length, -1);
+    const parts = splitTopLevel(inner, ',').map((part) => part.trim());
+    if (parts.length !== 3 || parts[0].toLowerCase().replace(/\s+/g, ' ') !== 'in srgb') throw new Error(`Unsupported color-mix syntax: ${text}`);
+    const component = (raw) => {
+      let body = raw.trim(); let percent = null;
+      const suffix = body.match(/\s+([0-9.]+)%\s*$/);
+      if (suffix) { percent = Number(suffix[1]); body = body.slice(0, suffix.index).trim(); }
+      return { color: evaluateCssColor(body), percent };
+    };
+    const first = component(parts[1]); const second = component(parts[2]);
+    let p1 = first.percent; let p2 = second.percent;
+    if (p1 === null && p2 === null) { p1 = 50; p2 = 50; }
+    else if (p1 === null) p1 = 100 - p2;
+    else if (p2 === null) p2 = 100 - p1;
+    const sum = p1 + p2;
+    if (sum <= 0) throw new Error(`Invalid color-mix percentages: ${text}`);
+    const w1 = p1 / sum; const w2 = p2 / sum;
+    const a = first.color.a * w1 + second.color.a * w2;
+    if (a <= 0) return { r: 0, g: 0, b: 0, a: 0 };
+    // CSS color-mix interpolates premultiplied sRGB channels.
+    const channel = (key) => (first.color[key] * first.color.a * w1 + second.color[key] * second.color.a * w2) / a;
+    return { r: channel('r'), g: channel('g'), b: channel('b'), a };
+  }
+  throw new Error(`Unsupported resolved CSS colour: ${text}`);
+}
+function roundedColor(color) { return { r: Math.round(color.r), g: Math.round(color.g), b: Math.round(color.b), a: Math.round(color.a * 10000) / 10000 }; }
+function normalizedWhitespace(value) { return String(value == null ? '' : value).replace(/\s+/g, ' ').trim(); }
+
+const POPUP_TOKEN_EXPECTED = {
+  '--dsw-menu-surface-fill': { neutral: { light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)' }, cool: { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' } },
+  '--dsw-specific-menu': { neutral: { light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)' }, cool: { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' } },
+  '--dsw-alias-hovercard-bg': { neutral: { light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)' }, cool: { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' } },
+  '--dsw-alias-toast-bg': { neutral: { light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)' }, cool: { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' } },
+  '--dsw-alias-tooltip-bg': { neutral: { light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)' }, cool: { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' } },
+  '--dsw-specific-tip': { neutral: { light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)' }, cool: { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' } },
+  '--dsw-alias-menu-group-header-fill': { neutral: { light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)' }, cool: { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' } },
+};
+const NEUTRAL_RAMP = { dark: { hi: [46, 46, 46], mid: [31, 31, 31], lo: [19, 19, 19] }, light: { hi: [190, 190, 190], mid: [163, 163, 163], lo: [145, 145, 145] } };
+const COOL_RAMP = { dark: { hi: [40, 48, 60], mid: [25, 33, 45], lo: [15, 21, 31] }, light: { hi: [186, 196, 206], mid: [162, 173, 186], lo: [146, 158, 172] } };
+function applyRamp(doc, scheme, tint) {
+  doc.html.attrs['data-gg-tint'] = tint;
+  if (tint === 'cool') {
+    const ramp = COOL_RAMP[scheme];
+    doc.inline['--gg-neu-hi'] = ramp.hi.join(', ');
+    doc.inline['--gg-neu-mid'] = ramp.mid.join(', ');
+    doc.inline['--gg-neu-lo'] = ramp.lo.join(', ');
+  }
+}
+
+test('v2.2.6 popup tokens', 'WALLPAPER_TOKENS seven dense popup surfaces use exact neutral and Cool .985 values while the original eight shared surfaces and other tokens stay preserved', () => {
+  const base = t.WALLPAPER_TOKENS;
+  const cool = t.wallpaperTokensForTint('cool');
+  assert.equal(Object.keys(base).length, 32);
+  assert.equal(Object.keys(POPUP_TOKEN_EXPECTED).length, 7);
+  for (const [token, expected] of Object.entries(POPUP_TOKEN_EXPECTED)) {
+    assert.ok(base[token] && cool[token], `${token} present in neutral base and Cool map`);
+    assert.deepEqual({ light: base[token].light, dark: base[token].dark }, expected.neutral, `${token}: neutral base raw fallback`);
+    assert.deepEqual({ light: cool[token].light, dark: cool[token].dark }, expected.cool, `${token}: Cool override raw fallback`);
+    assert.notStrictEqual(cool[token], base[token], `${token}: Cool uses a distinct frozen mode pair`);
+    assert.ok(Object.isFrozen(cool[token]) && Object.isFrozen(base[token]));
+    for (const value of [base[token].light, base[token].dark, cool[token].light, cool[token].dark]) {
+      const match = value.match(/^rgba\((\d+), (\d+), (\d+), ([0-9.]+)\)$/);
+      assert.ok(match, `${token}: plain rgba raw fallback (${value})`);
+      assert.equal(Number(match[4]), 0.985, `${token}: dense popup alpha retained`);
+    }
+    const neutralDark = base[token].dark.match(/^rgba\((\d+), (\d+), (\d+)/).slice(1).map(Number);
+    const neutralLight = base[token].light.match(/^rgba\((\d+), (\d+), (\d+)/).slice(1).map(Number);
+    assert.equal(neutralDark[0], neutralDark[1]); assert.equal(neutralDark[1], neutralDark[2]); assert.equal(neutralDark[0], 46);
+    assert.equal(neutralLight[0], neutralLight[1]); assert.equal(neutralLight[1], neutralLight[2]); assert.equal(neutralLight[0], 190);
+    const coolDark = cool[token].dark.match(/^rgba\((\d+), (\d+), (\d+)/).slice(1).map(Number);
+    const coolLight = cool[token].light.match(/^rgba\((\d+), (\d+), (\d+)/).slice(1).map(Number);
+    assert.deepEqual(coolDark, [40, 48, 60]);
+    assert.deepEqual(coolLight, [186, 196, 206]);
+  }
+  // The original eight neutral shared surfaces are unchanged by v2.2.6.
+  const originalEightNeutral = {
+    '--dsw-alias-bg-layer-1': ['rgba(163, 163, 163, 0.94)', 'rgba(31, 31, 31, 0.94)'],
+    '--dsw-alias-bg-layer-2': ['rgba(190, 190, 190, 0.97)', 'rgba(19, 19, 19, 0.975)'],
+    '--dsw-alias-bg-layer-3': ['rgba(190, 190, 190, 0.94)', 'rgba(46, 46, 46, 0.90)'],
+    '--dsw-alias-bg-layer-4': ['rgba(145, 145, 145, 0.88)', 'rgba(46, 46, 46, 0.96)'],
+    '--dsw-alias-bg-overlay': ['rgba(190, 190, 190, 0.97)', 'rgba(19, 19, 19, 0.975)'],
+    '--dsw-alias-bg-module-platform': ['rgba(163, 163, 163, 0.94)', 'rgba(31, 31, 31, 0.94)'],
+    '--dsw-alias-card-fill': ['rgba(190, 190, 190, 0.94)', 'rgba(46, 46, 46, 0.92)'],
+    '--dsw-alias-card-fill-hover': ['rgba(200, 200, 200, 0.94)', 'rgba(67, 67, 67, 0.96)'],
+  };
+  for (const [token, [light, dark]] of Object.entries(originalEightNeutral)) {
+    assert.equal(base[token].light, light, `${token} light unchanged`);
+    assert.equal(base[token].dark, dark, `${token} dark unchanged`);
+  }
+  // Non-shared examples keep their original raw fallbacks and identity.
+  assert.equal(base['--dsw-alias-button-floating-fill'].light, 'rgba(247, 250, 253, 0.82)');
+  assert.equal(base['--dsw-alias-button-floating-fill'].dark, 'rgba(17, 26, 40, 0.80)');
+  assert.strictEqual(cool['--dsw-alias-button-floating-fill'], base['--dsw-alias-button-floating-fill']);
+  assert.strictEqual(cool['--dsw-alias-bg-base'], base['--dsw-alias-bg-base']);
+  assert.deepEqual(Object.keys(cool), Object.keys(base));
+  // Neutral accessor identity unchanged; other tint strings never get Cool map.
+  for (const tint of ['neutral', 'Cool', 'COOL', '', undefined, null]) assert.strictEqual(t.wallpaperTokensForTint(tint), base);
+  assert.notStrictEqual(cool, base);
+  assert.ok(Object.isFrozen(cool));
+  // Real neutral registration already verified in Runtime token bridge; explicit raw map here is what overrideTokens receives.
+  assert.equal(JSON.parse(JSON.stringify(t.wallpaperTokensForTint('cool')))[ '--dsw-alias-toast-bg'].light, 'rgba(186, 196, 206, 0.985)');
+});
+
+test('v2.2.6 popup tokens', 'CSS popup bridge resolves seven dense surfaces to neutral equal-channel or subtle Cool glass normally, and opaque solids under reduced transparency regardless of Reading Protection', () => {
+  for (const scheme of ['dark', 'light']) {
+    for (const tint of ['neutral', 'cool']) {
+      const normalDoc = makeDocument({ scheme, readingProtection: 'off', surfaceOpacity: '0.70' });
+      applyRamp(normalDoc, scheme, tint);
+      const normalEnv = { media: MEDIA_NORMAL };
+      const expectedNormal = tint === 'neutral'
+        ? `rgba(${NEUTRAL_RAMP[scheme].hi.join(', ')}, .985)`
+        : `rgba(${COOL_RAMP[scheme].hi.join(', ')}, .985)`;
+      for (const token of Object.keys(POPUP_TOKEN_EXPECTED)) {
+        const normal = css.longhand(normalDoc.body, token, normalEnv);
+        assert.equal(normal.raw, 'rgba(var(--gg-neu-hi), .985)', `${scheme}/${tint}/${token}: normal bridge formula`);
+        assert.equal(normal.important, false, `${scheme}/${tint}/${token}: normal bridge stays non-important shared token`);
+        assert.equal(normalizedWhitespace(normal.resolved), expectedNormal, `${scheme}/${tint}/${token}: normal resolved dense popup glass`);
+        assert.equal(normal.selector.includes(':not([data-ds-dark-theme])'), scheme === 'light', 'mode-specific normal bridge rule');
+        const parsed = roundedColor(evaluateCssColor(normal.resolved));
+        assert.equal(parsed.a, 0.985);
+        if (tint === 'neutral') {
+          assert.ok(parsed.r === parsed.g && parsed.g === parsed.b, `${scheme}/${token}: Neutral popup has equal channels (${JSON.stringify(parsed)})`);
+        } else {
+          assert.ok(parsed.r < parsed.g && parsed.g < parsed.b, `${scheme}/${token}: Cool popup is subtle blue-grey (${JSON.stringify(parsed)})`);
+          assert.ok(parsed.b - parsed.r <= 24, `${scheme}/${token}: Cool popup stays subtle, not saturated navy`);
+        }
+        for (const retiredNavy of [[10, 17, 27], [14, 22, 34], [10, 16, 25], [20, 30, 44]]) {
+          assert.ok(!(parsed.r === retiredNavy[0] && parsed.g === retiredNavy[1] && parsed.b === retiredNavy[2]), `${token}: retired navy popup raw ${retiredNavy.join(',')} absent`);
+        }
+      }
+      // Reduced transparency: same seven tokens turn into fixed opaque ramp
+      // colors with !important in both Reading Protection states.
+      for (const readingProtection of ['off', 'on']) {
+        const reduceDoc = makeDocument({ scheme, readingProtection, surfaceOpacity: '0.10' });
+        applyRamp(reduceDoc, scheme, tint);
+        const reduceEnv = { media: MEDIA_REDUCE };
+        const expectedReduce = `rgb(${(tint === 'neutral' ? NEUTRAL_RAMP : COOL_RAMP)[scheme].hi.join(', ')})`;
+        for (const token of Object.keys(POPUP_TOKEN_EXPECTED)) {
+          const reduced = css.longhand(reduceDoc.body, token, reduceEnv);
+          assert.equal(reduced.raw, 'rgb(var(--gg-neu-hi))', `${scheme}/${tint}/rp=${readingProtection}/${token}: reduced bridge formula`);
+          assert.equal(reduced.important, true, `${scheme}/${tint}/${token}: OS reduce !important`);
+          assert.equal(normalizedWhitespace(reduced.resolved), expectedReduce, `${scheme}/${tint}/rp=${readingProtection}/${token}: opaque solid`);
+          const parsed = roundedColor(evaluateCssColor(reduced.resolved));
+          assert.equal(parsed.a, 1, `${scheme}/${token}: reduced popup alpha exactly opaque`);
+          assert.ok(!/rgba\(|transparent|\.985/i.test(reduced.resolved), `${scheme}/${token}: no alpha recipe survives OS reduce`);
+          if (tint === 'neutral') assert.ok(parsed.r === parsed.g && parsed.g === parsed.b);
+          else assert.ok(parsed.r < parsed.g && parsed.g < parsed.b);
+        }
+      }
+    }
+  }
+});
+
+test('v2.2.6 telemetry materials', 'popup panels derive neutral non-navy rims, borders and dividers from the tint ramp; context track is recessed, inset and free of filters/backdrop effects', () => {
+  for (const scheme of ['dark', 'light']) {
+    for (const tint of ['neutral', 'cool']) {
+      const doc = makeDocument({ scheme, readingProtection: 'off', surfaceOpacity: '0.70' });
+      applyRamp(doc, scheme, tint);
+      const env = { media: MEDIA_NORMAL };
+      const ramp = (tint === 'neutral' ? NEUTRAL_RAMP : COOL_RAMP)[scheme];
+      // Both native popup panel aliases share the material variables.
+      for (const aliasKey of ['panel', 'context_panel']) {
+        const panelClass = hostClass('telemetry_popovers', aliasKey);
+        const panel = addSurface(doc, panelClass);
+        const rim = css.longhand(panel, '--gg-popup-rim', env);
+        const highlight = css.longhand(panel, '--gg-popup-highlight', env);
+        const borderL1 = css.longhand(panel, '--dsw-alias-border-l1', env);
+        const borderL2 = css.longhand(panel, '--dsw-alias-border-l2', env);
+        if (scheme === 'dark') {
+          assert.equal(rim.raw, 'color-mix(in srgb, rgb(var(--gg-neu-hi)) 78%, #ffffff)', `${scheme}/${tint}/${aliasKey}: dark rim from neutral high ramp + white`);
+        } else {
+          assert.equal(rim.raw, 'color-mix(in srgb, rgb(var(--gg-neu-lo)) 78%, #000000)', `${scheme}/${tint}/${aliasKey}: light rim from neutral low ramp + black`);
+        }
+        assert.equal(rim.important, false);
+        // Resolve nested color-mix expressions numerically.
+        const rimRgb = roundedColor(evaluateCssColor(rim.resolved));
+        const expectedRimBase = scheme === 'dark' ? ramp.hi : ramp.lo;
+        const expectedRim = scheme === 'dark'
+          ? expectedRimBase.map((c) => c * 0.78 + 255 * 0.22)
+          : expectedRimBase.map((c) => c * 0.78);
+        assert.equal(rimRgb.a, 1);
+        for (const channel of ['r', 'g', 'b']) assert.ok(Math.abs(rimRgb[channel] - expectedRim[['r', 'g', 'b'].indexOf(channel)]) <= 1, `${scheme}/${tint}/${aliasKey}: rim ${channel} follows ramp`);
+        if (tint === 'neutral') {
+          assert.ok(rimRgb.r === rimRgb.g && rimRgb.g === rimRgb.b, `${scheme}/${aliasKey}: neutral popup rim is equal-channel, not navy (${JSON.stringify(rimRgb)})`);
+        } else {
+          assert.ok(rimRgb.r < rimRgb.g && rimRgb.g < rimRgb.b && rimRgb.b - rimRgb.r <= 24, `${scheme}/${aliasKey}: Cool rim subtle blue-grey (${JSON.stringify(rimRgb)})`);
+        }
+        const highlightRgb = roundedColor(evaluateCssColor(highlight.resolved));
+        if (scheme === 'dark') {
+          assert.deepEqual(highlightRgb, { ...rimRgb, a: 0.32 }, `${scheme}/${tint}/${aliasKey}: dark highlight is 32% rim`);
+        } else {
+          assert.ok(Math.abs(highlightRgb.r - ramp.hi[0]) <= 1 && Math.abs(highlightRgb.g - ramp.hi[1]) <= 1 && Math.abs(highlightRgb.b - ramp.hi[2]) <= 1, `${scheme}/${tint}/${aliasKey}: light highlight hue uses high ramp`);
+          assert.ok(Math.abs(highlightRgb.a - 0.56) < 0.002, `${scheme}/${tint}/${aliasKey}: light highlight 56% alpha`);
+          if (tint === 'neutral') assert.ok(highlightRgb.r === highlightRgb.g && highlightRgb.g === highlightRgb.b, 'light neutral highlight equal-channel');
+          else assert.ok(highlightRgb.r < highlightRgb.g && highlightRgb.g < highlightRgb.b, 'light Cool highlight keeps subtle tint');
+        }
+        // Border/divider tokens are rim-color alpha steps, never native navy.
+        for (const [token, border, percent] of [['--dsw-alias-border-l1', borderL1, scheme === 'dark' ? 0.22 : 0.28], ['--dsw-alias-border-l2', borderL2, scheme === 'dark' ? 0.36 : 0.46]]) {
+          assert.ok(border.raw.startsWith('color-mix(in srgb, var(--gg-popup-rim) '), `${scheme}/${tint}/${aliasKey}/${token}: derived from neutral popup rim`);
+          const borderRgb = roundedColor(evaluateCssColor(border.resolved));
+          assert.ok(Math.abs(borderRgb.a - percent) < 0.002, `${token}: expected alpha step ${percent}`);
+          assert.ok(Math.abs(borderRgb.r - rimRgb.r) <= 1 && Math.abs(borderRgb.g - rimRgb.g) <= 1 && Math.abs(borderRgb.b - rimRgb.b) <= 1, `${token}: RGB matches neutral rim`);
+          if (tint === 'neutral') assert.ok(borderRgb.r === borderRgb.g && borderRgb.g === borderRgb.b, `${token}: neutral border/divider equal-channel (${JSON.stringify(borderRgb)})`);
+          else assert.ok(borderRgb.r < borderRgb.g && borderRgb.g < borderRgb.b, `${token}: Cool border subtle blue-grey`);
+        }
+        const shadow = css.longhand(panel, 'box-shadow', env);
+        assert.equal(shadow.important, true);
+        assert.equal(normalizedWhitespace(shadow.raw), scheme === 'dark'
+          ? '0 24px 56px -22px rgba(0, 0, 0, 0.72), 0 0 0 1px var(--gg-popup-rim), inset 0 1px 0 var(--gg-popup-highlight)'
+          : '0 22px 48px -24px rgba(0, 0, 0, 0.42), 0 0 0 1px var(--gg-popup-rim), inset 0 1px 0 var(--gg-popup-highlight)', `${scheme}/${tint}/${aliasKey}: popup shadow recipe`);
+        assert.ok(!/navy|#0[0-9a-f]{5}|rgba\(10, 17, 27/.test(normalizedWhitespace(shadow.raw)));
+      }
+      // Context meter track: a recessed neutral trough over the dense panel.
+      const bar = addSurface(doc, hostClass('telemetry_popovers', 'context_bar'));
+      const barBackground = css.longhand(bar, 'background-color', env);
+      assert.equal(barBackground.raw, 'rgba(var(--gg-neu-lo), 0.48)', `${scheme}/${tint}: context track uses low ramp at .48`);
+      assert.equal(barBackground.important, true);
+      const barRgb = roundedColor(evaluateCssColor(barBackground.resolved));
+      assert.equal(barRgb.a, 0.48);
+      assert.deepEqual([barRgb.r, barRgb.g, barRgb.b], ramp.lo, `${scheme}/${tint}: recessed trough resolves low neutral/cool ramp`);
+      if (tint === 'neutral') assert.ok(barRgb.r === barRgb.g && barRgb.g === barRgb.b && barRgb.r < ramp.hi[0], `${scheme}: neutral track is darker recessed equal-channel`);
+      else assert.ok(barRgb.r < ramp.hi[0] && barRgb.g < ramp.hi[1] && barRgb.b < ramp.hi[2], `${scheme}: Cool track darker than panel rim ramp`);
+      const barImage = css.longhand(bar, 'background-image', env);
+      assert.equal(barImage.raw, 'none', `${scheme}/${tint}: context track has no gradient/texture image`);
+      assert.equal(barImage.important, true);
+      const barShadow = css.longhand(bar, 'box-shadow', env);
+      assert.equal(barShadow.important, true);
+      assert.equal(normalizedWhitespace(barShadow.raw), scheme === 'dark'
+        ? 'inset 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 0 0 0.5px rgba(var(--gg-neu-hi), 0.18)'
+        : 'inset 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 0 0 0.5px rgba(var(--gg-neu-hi), 0.24)', `${scheme}/${tint}: inset recessed shadow recipe`);
+      assert.ok(!barShadow.raw.includes('0 0 0 1px') && normalizedWhitespace(barShadow.raw).startsWith('inset'), 'recessed shadow is inset only');
+      // No CSS filters or backdrop-filter effects on the trough.
+      assert.equal(css.longhand(bar, 'filter', env).raw, null, 'no filter property');
+      const backdrop = css.longhand(bar, 'backdrop-filter', env);
+      assert.ok(backdrop.raw === null || backdrop.raw === 'none', `no backdrop blur/filter on context track (${backdrop.raw})`);
+      const webkitBackdrop = css.longhand(bar, '-webkit-backdrop-filter', env);
+      assert.ok(webkitBackdrop.raw === null || webkitBackdrop.raw === 'none');
+    }
+  }
+});
+
+const METER_EXPECTED = {
+  dark: {
+    ruby: { system: [176, 83, 83], tools: [204, 115, 115], messages: [222, 166, 166] },
+    amber: { system: [188, 144, 71], tools: [216, 174, 103], messages: [230, 203, 158] },
+    sapphire: { system: [71, 116, 188], tools: [104, 146, 215], messages: [158, 185, 230] },
+    quartz: { system: [130, 130, 130], tools: [160, 160, 160], messages: [194, 194, 194] },
+  },
+  light: {
+    ruby: { system: [130, 62, 62], tools: [90, 43, 43], messages: [56, 27, 27] },
+    amber: { system: [140, 99, 51], tools: [97, 69, 36], messages: [60, 43, 22] },
+    sapphire: { system: [57, 81, 135], tools: [39, 56, 94], messages: [24, 35, 58] },
+    quartz: { system: [96, 96, 96], tools: [67, 67, 67], messages: [41, 41, 41] },
+  },
+};
+
+test('v2.2.6 accent meter ramp', 'real controller accent changes emit stepped --meter-tint tones for Ruby/Amber/Sapphire/Quartz in Dark and Light; system/tools/messages are three distinct accent-derived colors inherited by segments and swatches', async () => {
+  const providers = [
+    // [native provider alias, tone key, Dark source runtime variable, Light source runtime variable]
+    ['context_system', 'system', '--gg-accent-2', '--gg-accent-2'],
+    ['context_tools', 'tools', '--gg-accent-3', '--gg-accent-2'],
+    ['context_messages', 'messages', '--gg-accent-3', '--gg-accent-2'],
+  ];
+  const expectedFormula = {
+    dark: {
+      system: 'color-mix(in srgb, var(--gg-accent-mid) 82%, #ffffff)',
+      tools: 'color-mix(in srgb, var(--gg-accent-light) 78%, #ffffff)',
+      messages: 'color-mix(in srgb, var(--gg-accent-light) 50%, #ffffff)',
+    },
+    light: {
+      system: 'color-mix(in srgb, var(--gg-accent-mid) 65%, #000000)',
+      tools: 'color-mix(in srgb, var(--gg-accent-mid) 45%, #000000)',
+      messages: 'color-mix(in srgb, var(--gg-accent-mid) 28%, #000000)',
+    },
+  };
+  const emittedSamples = {};
+  let checks = 0;
+  for (const scheme of ['dark', 'light']) {
+    const harness = makeControllerHarness({ saved: { ...t.makeDefaultBackdropSettings(), enabled: true, kind: 'none' }, colorScheme: scheme });
+    try {
+      const { controller, root } = harness;
+      emittedSamples[scheme] = {};
+      const previous = {};
+      for (const accent of ['ruby', 'amber', 'sapphire', 'quartz']) {
+        assert.equal(controller.setAccentPreset(accent), true, `${scheme}: controller accepts ${accent}`);
+        assert.equal(harness.snapshot().accentPreset, accent);
+        assert.equal(harness.persisted().accentPreset, accent);
+        // Read the actual root variables emitted by the production controller.
+        const accentVars = {
+          '--gg-accent-1': root.style.getPropertyValue('--gg-accent-1'),
+          '--gg-accent-2': root.style.getPropertyValue('--gg-accent-2'),
+          '--gg-accent-3': root.style.getPropertyValue('--gg-accent-3'),
+          '--gg-accent-raw': root.style.getPropertyValue('--gg-accent-raw'),
+          '--gg-accent-focus': root.style.getPropertyValue('--gg-accent-focus'),
+          '--gg-accent-ink': root.style.getPropertyValue('--gg-accent-ink'),
+        };
+        for (const [name, value] of Object.entries(accentVars)) assert.match(value, /^#[0-9A-Fa-f]{6}$/, `${scheme}/${accent}: root emits ${name}`);
+        emittedSamples[scheme][accent] = { ...accentVars };
+        // Fresh evaluator doc per accent, with the real inline root tokens.
+        const doc = makeDocument({ scheme, readingProtection: 'off', surfaceOpacity: '0.70' });
+        Object.assign(doc.inline, accentVars);
+        const env = { media: MEDIA_NORMAL };
+        const tones = {};
+        for (const [aliasKey, toneKey, darkSourceVar, lightSourceVar] of providers) {
+          const expectedVar = scheme === 'dark' ? darkSourceVar : lightSourceVar;
+          const providerClass = hostClass('telemetry_popovers', aliasKey);
+          const provider = addSurface(doc, providerClass);
+          const tint = css.longhand(provider, '--meter-tint', env);
+          assert.equal(tint.raw, expectedFormula[scheme][toneKey], `${scheme}/${accent}/${aliasKey}: meter formula`);
+          assert.equal(tint.important, true, `${scheme}/${accent}/${aliasKey}: meter tint overrides native chart color with !important`);
+          assert.ok(tint.selector.includes(providerClass), `winner scoped to native alias ${providerClass}`);
+          assert.ok(tint.resolved.includes(accentVars[expectedVar]), `${scheme}/${accent}/${aliasKey}: substituted actual controller ${expectedVar}=${accentVars[expectedVar]}; resolved=${tint.resolved}`);
+          const color = roundedColor(evaluateCssColor(tint.resolved));
+          assert.equal(color.a, 1, `${scheme}/${accent}/${aliasKey}: opaque accent-derived tone`);
+          tones[toneKey] = [color.r, color.g, color.b];
+          const expected = METER_EXPECTED[scheme][accent][toneKey];
+          for (let channel = 0; channel < 3; channel += 1) {
+            assert.ok(Math.abs(tones[toneKey][channel] - expected[channel]) <= 1, `${scheme}/${accent}/${aliasKey}: expected rgb(${expected.join(', ')}), got rgb(${tones[toneKey].join(', ')})`);
+          }
+          // Segments and swatches inherit the provider's --meter-tint custom
+          // property; the native host backgrounds read exactly this value.
+          for (const consumerKey of ['context_segment', 'context_swatch']) {
+            const consumer = append(provider, h('span', { classes: [hostClass('telemetry_popovers', consumerKey)] }));
+            const inherited = css.lookupCustom(consumer, '--meter-tint', env);
+            assert.ok(inherited, `${scheme}/${accent}/${consumerKey}: inherits --meter-tint from ${aliasKey}`);
+            assert.strictEqual(inherited.owner, provider, `${scheme}/${accent}/${consumerKey}: provider is inheritance source`);
+            assert.equal(inherited.raw, tint.raw);
+            assert.equal(css.substitute(inherited.raw, inherited.owner, env, 0), tint.resolved, `${scheme}/${accent}/${consumerKey}: background resolves same computed tone`);
+          }
+        }
+        // Three distinct tones for each accent in each mode.
+        assert.equal(new Set(Object.values(tones).map((rgb) => rgb.join(','))).size, 3, `${scheme}/${accent}: system/tools/messages three distinct tones ${JSON.stringify(tones)}`);
+        if (accent === 'quartz') {
+          for (const tone of Object.values(tones)) assert.ok(tone[0] === tone[1] && tone[1] === tone[2], `${scheme}/quartz: neutral grey accent yields equal-channel ramp`);
+        } else {
+          assert.ok(tones.system.some((channel, index) => channel !== tones.tools[index]), `${scheme}/${accent}: system and tools differ`);
+        }
+        // Automatic accent change: all three tones move when the controller
+        // commits a different preset (no reload or manual CSS change).
+        if (Object.keys(previous).length) {
+          for (const key of ['system', 'tools', 'messages']) assert.notDeepEqual(tones[key], previous[key], `${scheme}/${accent}: ${key} changed automatically from previous accent`);
+        }
+        Object.assign(previous, { system: tones.system.slice(), tools: tones.tools.slice(), messages: tones.messages.slice() });
+        checks += 1;
+      }
+      // Controller actually emitted different accent-mid values per preset.
+      const uniqueMids = new Set(Object.values(emittedSamples[scheme]).map((vars) => vars['--gg-accent-2']));
+      assert.equal(uniqueMids.size, 4, `${scheme}: four presets emit four different --gg-accent-2 values`);
+    } finally { harness.controller.dispose(); }
+  }
+  assert.equal(checks, 8, 'four accents x two modes executed');
+  // Concrete anchor samples from the runtime palette: Dark Ruby mid #9F2D2D,
+  // light step #BD4C4C; Light Ruby mid #C85F5F.
+  assert.equal(emittedSamples.dark.ruby['--gg-accent-2'], '#9F2D2D');
+  assert.equal(emittedSamples.dark.ruby['--gg-accent-3'], '#BD4C4C');
+  assert.equal(emittedSamples.light.ruby['--gg-accent-2'], '#C85F5F');
+  assert.deepEqual(METER_EXPECTED.dark.ruby, { system: [176, 83, 83], tools: [204, 115, 115], messages: [222, 166, 166] });
+});
+
+test('Accent picker regression', 'accentSelectOption returns complete selectable option entries for all 14 presets, and committing entry.value through the real controller updates snapshot, persistence and root data-gg-accent for click/Enter choices plus custom', () => {
+  assert.equal(typeof t.accentSelectOption, 'function');
+  // The presentation helper stays metadata-only; selectable entries are built
+  // by the distinct accentSelectOption helper used by PaletteCard.
+  const presentationOnly = t.accentOptionPresentation('ruby');
+  assert.equal(Object.hasOwn(presentationOnly, 'value'), false, 'presentation metadata has no selectable value');
+  assert.equal(Object.hasOwn(presentationOnly, 'kind'), false, 'presentation metadata has no picker kind');
+  const presets = [...t.SCHEMA.accents.presets];
+  assert.equal(presets.length, 14);
+  const expectedHues = {
+    ruby: ['Ruby', 'Red'], carnelian: ['Carnelian', 'Orange'], amber: ['Amber', 'Gold'], citrine: ['Citrine', 'Yellow'],
+    peridot: ['Peridot', 'Lime'], emerald: ['Emerald', 'Green'], turquoise: ['Turquoise', 'Teal'], aquamarine: ['Aquamarine', 'Sky'],
+    sapphire: ['Sapphire', 'Blue'], tanzanite: ['Tanzanite', 'Indigo'], amethyst: ['Amethyst', 'Purple'], tourmaline: ['Tourmaline', 'Pink'],
+    quartz: ['Quartz', 'Neutral'], custom: ['Custom', 'Hex'],
+  };
+  assert.deepEqual(presets, Object.keys(expectedHues));
+  for (const id of presets) {
+    const [gemstone, hue] = expectedHues[id];
+    const entry = t.accentSelectOption(id);
+    assert.deepEqual({ ...entry }, {
+      kind: 'option', key: id, value: id, id, label: gemstone,
+      title: `${gemstone} (${hue})`, ariaLabel: `${gemstone} (${hue})`, note: null,
+    }, `${id}: complete shared-picker option model`);
+    assert.equal(entry.kind, 'option', `${id}: GlassSelect treats entry as option`);
+    assert.strictEqual(entry.key, id, `${id}: stable React key`);
+    assert.strictEqual(entry.value, id, `${id}: onChoose receives preset id, never undefined`);
+    assert.equal(typeof entry.value, 'string');
+    assert.ok(presets.includes(entry.value), `${id}: value is an accepted accent preset`);
+    assert.equal(entry.label, gemstone, `${id}: visible label remains just gemstone`);
+    assert.equal(entry.title, `${gemstone} (${hue})`);
+    assert.equal(entry.ariaLabel, entry.title);
+    assert.equal(entry.note, null, `${id}: no visible hue note`);
+    // The shared renderer view also resolves this complete entry correctly.
+    assert.deepEqual({ ...t.selectOptionPresentation(entry) }, {
+      label: gemstone, note: null, noteClass: null, title: `${gemstone} (${hue})`, ariaLabel: `${gemstone} (${hue})`,
+    });
+  }
+  // Built wiring evidence for both pointer activation and keyboard Enter:
+  // option onClick calls chooseEntry(entry); Enter calls chooseEntry(activeEntry);
+  // chooseEntry invokes onChoose(entry) -> backdrop.setAccentPreset(entry.value).
+  for (const token of [
+    '...accentSelectOption(id),',
+    'onClick: () => { chooseEntry(entry); }',
+    'chooseEntry(activeEntry);',
+    'onChoose(entry);',
+    'onChoose: (entry) => { backdrop.setAccentPreset(entry.value); }',
+  ]) {
+    assert.ok(clientSource.includes(token), `accent picker production wiring: ${token}`);
+  }
+  assert.ok(!clientSource.includes('...accentOptionPresentation(id),'), 'selectable entries no longer spread metadata-only presentation helper');
+  const harness = makeControllerHarness({ saved: { ...t.makeDefaultBackdropSettings(), enabled: true, kind: 'none' }, colorScheme: 'dark' });
+  try {
+    const { controller, root } = harness;
+    // Entries exactly as the production menu stores them after spread.
+    const entries = presets.map((id) => ({ ...t.accentSelectOption(id), selected: id === 'sapphire', style: {}, prefix: null }));
+    const accentOf = () => harness.snapshot().accentPreset;
+    const rootAccent = () => root.getAttribute('data-gg-accent');
+    const rootMid = () => root.style.getPropertyValue('--gg-accent-2');
+    assert.equal(accentOf(), 'sapphire', 'controller starts on fresh Sapphire default');
+    assert.equal(rootAccent(), 'sapphire');
+    const chosen = (id) => {
+      const entry = entries.find((candidate) => candidate.value === id);
+      assert.ok(entry, `${id}: menu entry present`);
+      // This is exactly the production onChoose callback body for both a
+      // pointer click and keyboard Enter/Space on the active option.
+      const applied = controller.setAccentPreset(entry.value);
+      assert.equal(applied, true, `${id}: controller accepts complete entry.value`);
+      return entry;
+    };
+    let previousMid = rootMid();
+    assert.match(previousMid, /^#[0-9A-F]{6}$/i, 'root starts with emitted Sapphire mid tone');
+    const seenMids = new Set([previousMid.toUpperCase()]);
+    // Pointer-style choices through the real controller.
+    for (const id of ['ruby', 'sapphire', 'quartz', 'amber']) {
+      const entry = chosen(id);
+      assert.equal(entry.kind, 'option');
+      assert.equal(accentOf(), id, `${id}: snapshot follows selection`);
+      assert.equal(harness.snapshot().profile.tintCast, 'neutral');
+      assert.equal(rootAccent(), id, `${id}: root data-gg-accent updates immediately`);
+      assert.equal(harness.persisted().accentPreset, id, `${id}: selection persisted in settings`);
+      const mid = rootMid();
+      assert.match(mid, /^#[0-9A-F]{6}$/i, `${id}: root accent tone emitted`);
+      assert.notEqual(mid.toUpperCase(), previousMid.toUpperCase(), `${id}: accent render variables actually change from previous preset`);
+      seenMids.add(mid.toUpperCase());
+      previousMid = mid;
+    }
+    assert.equal(seenMids.size, 4, 'Ruby/Sapphire/Quartz/Amber each emitted a distinct mid tone (initial Sapphire matches its later selection)');
+    // Keyboard Enter/Space also commits the active complete entry through the
+    // same onChoose(entry) callback; simulate activeEntry from typed prefix.
+    const typed = 'q';
+    const activeEntry = entries.find((entry) => String(entry.label || '').toLowerCase().startsWith(typed));
+    assert.equal(activeEntry.value, 'quartz');
+    assert.equal(activeEntry.kind, 'option');
+    assert.equal(controller.setAccentPreset(activeEntry.value), true, 'Enter on active Quartz option commits');
+    assert.equal(accentOf(), 'quartz');
+    assert.equal(rootAccent(), 'quartz');
+    assert.equal(harness.persisted().accentPreset, 'quartz');
+    assert.notEqual(rootMid().toUpperCase(), previousMid.toUpperCase(), 'keyboard commit changes emitted accent tone');
+    // Custom entry is complete and the independent custom-hex path still works.
+    const custom = chosen('custom');
+    assert.strictEqual(custom.value, 'custom');
+    assert.equal(custom.title, 'Custom (Hex)');
+    assert.equal(accentOf(), 'custom');
+    assert.equal(rootAccent(), 'custom');
+    assert.equal(harness.persisted().accentPreset, 'custom');
+    assert.equal(controller.setCustomAccentHex('#a1b2c3'), true, 'custom hex commit still applies');
+    assert.equal(harness.snapshot().accentPreset, 'custom');
+    assert.equal(harness.snapshot().customAccentHex, '#A1B2C3');
+    assert.equal(rootAccent(), 'custom');
+    assert.equal(harness.persisted().customAccentHex, '#A1B2C3');
+    assert.equal(root.style.getPropertyValue('--gg-accent-raw'), '#A1B2C3');
+    assert.equal(harness.snapshot().appearanceError, null);
+  } finally { harness.controller.dispose(); }
+});
+
+// ===========================================================================
+// 12. v2.2.6 WebAudio unlock lifecycle and chime fallback
+// ===========================================================================
+function createFakeAudioEnv(options = {}) {
+  const env = {
+    contexts: [], decodeCalls: [], decodedBuffers: [], pendingResumes: [],
+    decodeOutcome: options.decodeOutcome || 'success',
+    decodeDuration: options.decodeDuration === undefined ? 0.62 : options.decodeDuration,
+    resumeQueue: options.resumeQueue ? options.resumeQueue.slice() : [],
+    initialState: options.initialState || 'suspended',
+    currentTime: options.currentTime === undefined ? 0 : options.currentTime,
+  };
+  class FakeAudioParam {
+    constructor(owner, name) { this.owner = owner; this.name = name; this.events = []; }
+    setValueAtTime(value, time) { this.events.push({ method: 'setValueAtTime', value, time }); }
+    exponentialRampToValueAtTime(value, time) { this.events.push({ method: 'exponentialRampToValueAtTime', value, time }); }
+  }
+  class FakeNode {
+    constructor(context, kind) { this.context = context; this.kind = kind; this.connections = []; this.disconnected = false; }
+    connect(destination) { this.connections.push(destination); return destination; }
+    disconnect() { this.disconnected = true; }
+  }
+  class FakeBufferSource extends FakeNode {
+    constructor(context) { super(context, 'buffer-source'); this.buffer = null; this.startCalls = []; this.stopCalls = []; this.onended = null; }
+    start(...args) { this.startCalls.push(args); }
+    stop(...args) { this.stopCalls.push(args); }
+  }
+  class FakeGain extends FakeNode {
+    constructor(context) { super(context, 'gain'); this.gain = new FakeAudioParam(this, 'gain'); }
+  }
+  class FakeOscillator extends FakeNode {
+    constructor(context) {
+      super(context, 'oscillator'); this.type = 'sine'; this.frequency = new FakeAudioParam(this, 'frequency');
+      this.startCalls = []; this.stopCalls = []; this.onended = null;
+    }
+    start(...args) { this.startCalls.push(args); }
+    stop(...args) { this.stopCalls.push(args); }
+  }
+  class FakeAudioContext {
+    constructor() {
+      this.state = env.initialState; this.currentTime = env.currentTime; this.destination = { kind: 'destination' };
+      this.sources = []; this.gains = []; this.oscillators = [];
+      this.resumeCalls = 0; this.decodeCalls = []; this.closed = false;
+      env.contexts.push(this);
+    }
+    createBufferSource() { const node = new FakeBufferSource(this); this.sources.push(node); return node; }
+    createGain() { const node = new FakeGain(this); this.gains.push(node); return node; }
+    createOscillator() { const node = new FakeOscillator(this); this.oscillators.push(node); return node; }
+    resume() {
+      this.resumeCalls += 1;
+      const plan = env.resumeQueue.length ? env.resumeQueue.shift() : 'run';
+      if (plan === 'run') { this.state = 'running'; return Promise.resolve(); }
+      if (plan === 'reject') return Promise.reject(new Error('NotAllowedError (simulated resume rejection)'));
+      if (plan === 'pending') {
+        return new Promise((resolve, reject) => {
+          env.pendingResumes.push({ context: this, resolve: () => { this.state = 'running'; resolve(); }, reject });
+        });
+      }
+      return Promise.resolve();
+    }
+    close() { this.closed = true; this.state = 'closed'; return Promise.resolve(); }
+    decodeAudioData(bytes, success, error) {
+      this.decodeCalls.push(bytes);
+      env.decodeCalls.push({ context: this, bytes, byteLength: bytes && bytes.byteLength });
+      const outcome = typeof env.decodeOutcome === 'function' ? env.decodeOutcome(env.decodeCalls.length, this) : env.decodeOutcome;
+      if (outcome === 'reject') {
+        const failure = new Error('EncodingError (simulated decode rejection)');
+        if (typeof error === 'function') { error(failure); return undefined; }
+        return Promise.reject(failure);
+      }
+      if (outcome === 'throw') throw new Error('decodeAudioData threw (simulated)');
+      const duration = outcome === 'zero' ? 0 : env.decodeDuration;
+      const buffer = { duration, sampleRate: 48000, numberOfChannels: 2, length: Math.round(48000 * duration) };
+      env.decodedBuffers.push(buffer);
+      if (typeof success === 'function') { success(buffer); return undefined; }
+      return Promise.resolve(buffer);
+    }
+  }
+  env.attach = (win) => { win.AudioContext = FakeAudioContext; };
+  env.latest = () => env.contexts[env.contexts.length - 1];
+  return env;
+}
+function closeTo(actual, expected, tolerance = 1e-9) {
+  assert.equal(typeof actual, 'number');
+  assert.ok(Math.abs(actual - expected) <= tolerance, `expected ${actual} to be within ${tolerance} of ${expected}`);
+}
+function gestureListenerCounts(harness) {
+  return { pointerdown: harness.gestureListeners.pointerdown.size, keydown: harness.gestureListeners.keydown.size };
+}
+
+test('v2.2.6 audio unlock', 'pending or rejected first pointerdown keeps both passive listeners armed with no audio; a later successful gesture disarms, decodes embedded Pulse 178604 bytes, and preview schedules one buffer chime with peak .144 and stop .65', async () => {
+  const bothProfile = { ...t.PROFILE_DEFAULTS, completionCue: 'both', chimeVolume: 60, minRunDuration: 0 };
+  for (const firstOutcome of ['pending', 'reject']) {
+    const audio = createFakeAudioEnv({ resumeQueue: [firstOutcome, 'run'], decodeDuration: 0.62 });
+    const h = createCueHarness({ profile: bothProfile });
+    try {
+      audio.attach(h.win);
+      h.win.navigator.userActivation.hasBeenActive = true;
+      h.engine.start();
+      assert.deepEqual(gestureListenerCounts(h), { pointerdown: 1, keydown: 1 }, `${firstOutcome}: Both arms one passive pointerdown and keydown listener`);
+      assert.equal(audio.contexts.length, 0, 'no AudioContext is created until a gesture or preview asks for it');
+      // First real gesture: context.resume() stays pending or rejects.
+      h.dispatchGesture('pointerdown');
+      const context = audio.latest();
+      assert.ok(context, `${firstOutcome}: first gesture creates the owned AudioContext`);
+      assert.equal(context.state, 'suspended');
+      assert.equal(context.resumeCalls, 1);
+      await microtasks();
+      if (firstOutcome === 'pending') {
+        assert.equal(audio.pendingResumes.length, 1, 'pending resume captured');
+        assert.equal(context.state, 'suspended');
+      } else {
+        assert.equal(audio.pendingResumes.length, 0);
+        assert.equal(context.state, 'suspended', 'rejected resume does not mark context running');
+      }
+      // A rejected or still-pending resume is not an unlock.
+      assert.deepEqual(gestureListenerCounts(h), { pointerdown: 1, keydown: 1 }, `${firstOutcome}: listeners remain armed for a later real gesture`);
+      assert.equal(context.sources.length, 0, 'no buffer source started');
+      assert.equal(context.gains.length, 0, 'no gain/ramp created');
+      assert.equal(context.oscillators.length, 0, 'no synthesized fallback');
+      assert.equal(context.decodeCalls.length, 0, 'no prewarm decode before running');
+      assert.equal(audio.decodeCalls.length, 0);
+      assert.equal(h.doc.getElementById('dsh-gg-run-cue'), null, 'gesture alone is not a visual cue');
+      assert.equal(h.pending().length, 0);
+      // Second real gesture: resume resolves and context actually reaches running.
+      h.dispatchGesture('keydown');
+      assert.equal(context.resumeCalls, 2, `${firstOutcome}: second gesture retries resume`);
+      assert.equal(context.state, 'running', 'second resume transitions context to running');
+      await microtasks();
+      assert.deepEqual(gestureListenerCounts(h), { pointerdown: 0, keydown: 0 }, `${firstOutcome}: successful unlock removes both listeners`);
+      assert.equal(context.decodeCalls.length, 1, `${firstOutcome}: successful unlock prewarms embedded chime once`);
+      assert.equal(audio.decodeCalls.length, 1);
+      assert.equal(audio.decodeCalls[0].byteLength, 178604, `${firstOutcome}: decoded embedded Pulse Courier WAV bytes`);
+      assert.equal(audio.decodedBuffers.length, 1);
+      assert.equal(audio.decodedBuffers[0].duration, 0.62);
+      assert.equal(audio.decodedBuffers[0].sampleRate, 48000);
+      // Prewarm/decode alone must not start playback or create gain ramps.
+      assert.equal(context.sources.length, 0, `${firstOutcome}: prewarm does not schedule a buffer source`);
+      assert.equal(context.gains.length, 0, `${firstOutcome}: prewarm creates no gain node`);
+      assert.equal(context.oscillators.length, 0);
+      // Preview now emits the Both completion cue: Pulse visualization + one buffer chime.
+      assert.equal(h.engine.preview(), true);
+      const overlay = h.doc.getElementById('dsh-gg-run-cue');
+      assert.ok(overlay);
+      assert.equal(overlay.getAttribute('data-cue'), 'test');
+      assert.equal(overlay.getAttribute('data-gg-animating'), 'true', 'Both preview still animates Light Pulse');
+      assert.equal(h.root.getAttribute('data-gg-cue-pulse'), 'running');
+      assert.equal(h.pending().length, 1, 'visual fallback timer armed');
+      assert.equal(h.pending()[0].at, 1600);
+      assert.equal(context.sources.length, 1, `${firstOutcome}: exactly one buffer source`);
+      assert.equal(context.gains.length, 1, `${firstOutcome}: exactly one gain envelope`);
+      assert.equal(context.oscillators.length, 0, `${firstOutcome}: cached embedded buffer avoids synthesized fallback`);
+      assert.equal(audio.decodeCalls.length, 1, `${firstOutcome}: cached decode reused by preview`);
+      const source = context.sources[0]; const gain = context.gains[0];
+      assert.strictEqual(source.buffer, audio.decodedBuffers[0], 'buffer source uses decoded embedded Pulse buffer');
+      assert.equal(source.buffer.duration, 0.62);
+      assert.equal(source.startCalls.length, 1);
+      assert.deepEqual(source.startCalls[0], [0], 'buffer starts at AudioContext.currentTime');
+      assert.equal(source.stopCalls.length, 1);
+      closeTo(source.stopCalls[0][0], 0.65, 1e-9);
+      assert.strictEqual(source.connections[0], gain, 'source connects to its gain envelope');
+      assert.ok(gain.connections.includes(context.destination), 'gain connects to AudioContext destination');
+      const events = gain.gain.events;
+      assert.deepEqual(events.map((event) => event.method), ['setValueAtTime', 'exponentialRampToValueAtTime', 'setValueAtTime', 'exponentialRampToValueAtTime']);
+      // Volume 60% -> volume .6 -> peak .24 * .6 = .144.
+      closeTo(events[1].value, 0.144, 1e-12);
+      closeTo(events[2].value, 0.144, 1e-12);
+      closeTo(events[0].value, 0.0001, 1e-12);
+      closeTo(events[3].value, 0.0001, 1e-12);
+      closeTo(events[0].time, 0, 1e-12);
+      closeTo(events[1].time, 0.02, 1e-12);
+      closeTo(events[2].time, 0.434, 1e-9);
+      closeTo(events[3].time, 0.62, 1e-9);
+    } finally { h.engine.stop(); h.restore(); }
+  }
+});
+
+test('v2.2.6 audio unlock', 'normal pointerdown unlock auto-resumes to running, removes listeners and decodes; preview Both then starts exactly one buffer chime and visualization', async () => {
+  const bothProfile = { ...t.PROFILE_DEFAULTS, completionCue: 'both', chimeVolume: 60, minRunDuration: 0 };
+  const audio = createFakeAudioEnv({ decodeDuration: 0.62 });
+  const h = createCueHarness({ profile: bothProfile });
+  try {
+    audio.attach(h.win);
+    h.win.navigator.userActivation.hasBeenActive = true;
+    h.engine.start();
+    assert.deepEqual(gestureListenerCounts(h), { pointerdown: 1, keydown: 1 });
+    assert.equal(audio.contexts.length, 0);
+    h.dispatchGesture('pointerdown');
+    const context = audio.latest();
+    assert.equal(audio.contexts.length, 1);
+    assert.equal(context.resumeCalls, 1);
+    assert.equal(context.state, 'running', 'successful gesture resume immediately runs context');
+    await microtasks();
+    assert.deepEqual(gestureListenerCounts(h), { pointerdown: 0, keydown: 0 }, 'running unlock removes both passive listeners');
+    assert.equal(audio.decodeCalls.length, 1);
+    assert.equal(audio.decodeCalls[0].byteLength, 178604);
+    assert.equal(context.decodeCalls.length, 1, 'unlock prewarm decoded Pulse Courier');
+    assert.equal(audio.decodedBuffers.length, 1);
+    assert.equal(context.sources.length, 0, 'pointerdown alone produces no buffer start');
+    assert.equal(context.oscillators.length, 0);
+    assert.equal(h.doc.getElementById('dsh-gg-run-cue'), null);
+    // Preview Both: one visual pulse and exactly one scheduled buffer chime.
+    assert.equal(h.engine.preview(), true);
+    const overlay = h.doc.getElementById('dsh-gg-run-cue');
+    assert.ok(overlay);
+    assert.equal(overlay.getAttribute('data-cue'), 'test');
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'true');
+    assert.equal(h.root.getAttribute('data-gg-cue-pulse'), 'running');
+    assert.equal(h.pending().length, 1);
+    assert.equal(context.sources.length, 1, 'exactly one buffer chime scheduled');
+    assert.equal(context.gains.length, 1, 'exactly one gain envelope');
+    assert.equal(context.oscillators.length, 0, 'no synthesized oscillators for a decoded embedded chime');
+    assert.equal(audio.decodeCalls.length, 1, 'decode result cached; preview does not decode again');
+    const source = context.sources[0]; const gain = context.gains[0];
+    assert.strictEqual(source.buffer, audio.decodedBuffers[0]);
+    assert.deepEqual(source.startCalls[0], [0]);
+    closeTo(source.stopCalls[0][0], 0.65, 1e-9);
+    closeTo(gain.gain.events[1].value, 0.144, 1e-12);
+    closeTo(gain.gain.events[3].time, 0.62, 1e-9);
+  } finally { h.engine.stop(); h.restore(); }
+});
+
+test('v2.2.6 audio unlock', 'programmatic preview without prior user activation renders the visual pulse only: no resume attempt, no decode, no sources, gains or oscillators, listeners stay armed', async () => {
+  const bothProfile = { ...t.PROFILE_DEFAULTS, completionCue: 'both', chimeVolume: 60, minRunDuration: 0 };
+  const audio = createFakeAudioEnv({ decodeDuration: 0.62 });
+  const h = createCueHarness({ profile: bothProfile });
+  try {
+    audio.attach(h.win);
+    assert.equal(h.win.navigator.userActivation.hasBeenActive, false, 'fresh page has no user activation');
+    h.engine.start();
+    assert.deepEqual(gestureListenerCounts(h), { pointerdown: 1, keydown: 1 });
+    assert.equal(h.engine.preview(), true, 'Both preview reports visual/overall success');
+    const overlay = h.doc.getElementById('dsh-gg-run-cue');
+    assert.ok(overlay, 'visual overlay still appears');
+    assert.equal(overlay.getAttribute('data-cue'), 'test');
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'true');
+    assert.equal(h.root.getAttribute('data-gg-cue-pulse'), 'running');
+    assert.equal(h.pending().length, 1, 'visual fallback scheduled');
+    const context = audio.latest();
+    assert.ok(context, 'context exists but remains suspended');
+    assert.equal(context.state, 'suspended');
+    assert.equal(context.resumeCalls, 0, 'autoplay policy prevents programmatic resume attempt');
+    assert.equal(audio.pendingResumes.length, 0);
+    assert.equal(context.decodeCalls.length, 0, 'no decode performed without activation');
+    assert.equal(audio.decodeCalls.length, 0);
+    assert.equal(context.sources.length, 0, 'no buffer source');
+    assert.equal(context.gains.length, 0, 'no gain');
+    assert.equal(context.oscillators.length, 0, 'no synth fallback');
+    assert.deepEqual(gestureListenerCounts(h), { pointerdown: 1, keydown: 1 }, 'listeners remain armed for the first real gesture');
+  } finally { h.engine.stop(); h.restore(); }
+});
+
+test('v2.2.6 audio unlock', 'embedded chime decode rejection or zero-duration buffer falls back to the two-partial synthesized oscillator chime while keeping visualization', async () => {
+  const bothProfile = { ...t.PROFILE_DEFAULTS, completionCue: 'both', chimeVolume: 60, minRunDuration: 0 };
+  for (const outcome of ['reject', 'zero']) {
+    const audio = createFakeAudioEnv({ initialState: 'running', decodeOutcome: outcome, decodeDuration: 0.62 });
+    const h = createCueHarness({ profile: bothProfile });
+    try {
+      audio.attach(h.win);
+      h.engine.start();
+      assert.equal(h.engine.preview(), true, `${outcome}: preview still fires`);
+      await microtasks();
+      const context = audio.latest();
+      assert.ok(context);
+      assert.equal(context.state, 'running');
+      assert.equal(context.resumeCalls, 0, 'already-running context needs no resume');
+      assert.equal(context.decodeCalls.length, 1, `${outcome}: embedded Pulse decode attempted once`);
+      assert.equal(audio.decodeCalls.length, 1);
+      assert.equal(audio.decodeCalls[0].byteLength, 178604);
+      assert.equal(context.sources.length, 0, `${outcome}: no AudioBufferSource scheduled from failed/zero buffer`);
+      assert.equal(context.oscillators.length, 2, `${outcome}: synthesized fallback uses exactly two oscillator partials`);
+      assert.equal(context.gains.length, 2, `${outcome}: one gain envelope per partial`);
+      const [sine, triangle] = context.oscillators;
+      assert.equal(sine.type, 'sine');
+      assert.equal(triangle.type, 'triangle');
+      const [sineGain, triangleGain] = context.gains;
+      assert.deepEqual(sine.frequency.events, [{ method: 'setValueAtTime', value: 880, time: 0 }]);
+      assert.deepEqual(triangle.frequency.events, [{ method: 'setValueAtTime', value: 1318.51, time: 0.008 }]);
+      assert.deepEqual(sine.startCalls, [[0]]);
+      assert.deepEqual(triangle.startCalls, [[0.008]]);
+      closeTo(sine.stopCalls[0][0], 0.65, 1e-9); // 0 + .62 + .03
+      closeTo(triangle.stopCalls[0][0], 0.498, 1e-9); // .008 + .46 + .03
+      assert.strictEqual(sine.connections[0], sineGain);
+      assert.strictEqual(triangle.connections[0], triangleGain);
+      assert.ok(sineGain.connections.includes(context.destination));
+      assert.ok(triangleGain.connections.includes(context.destination));
+      // Volume 60%: sine peak .085*.6=.051, triangle peak .032*.6=.0192.
+      assert.deepEqual(sineGain.gain.events.map((event) => event.method), ['setValueAtTime', 'exponentialRampToValueAtTime', 'exponentialRampToValueAtTime']);
+      closeTo(sineGain.gain.events[0].value, 0.0001, 1e-12);
+      closeTo(sineGain.gain.events[1].value, 0.051, 1e-12);
+      closeTo(sineGain.gain.events[1].time, 0.012, 1e-12);
+      closeTo(sineGain.gain.events[2].value, 0.0001, 1e-12);
+      closeTo(sineGain.gain.events[2].time, 0.62, 1e-9);
+      closeTo(triangleGain.gain.events[0].time, 0.008, 1e-12);
+      closeTo(triangleGain.gain.events[1].value, 0.0192, 1e-12);
+      closeTo(triangleGain.gain.events[1].time, 0.026, 1e-12);
+      closeTo(triangleGain.gain.events[2].value, 0.0001, 1e-12);
+      closeTo(triangleGain.gain.events[2].time, 0.468, 1e-9);
+      // Visual half still runs for Both.
+      const overlay = h.doc.getElementById('dsh-gg-run-cue');
+      assert.ok(overlay);
+      assert.equal(overlay.getAttribute('data-gg-animating'), 'true');
+      assert.equal(h.root.getAttribute('data-gg-cue-pulse'), 'running');
+      assert.equal(h.pending().length, 1);
+    } finally { h.engine.stop(); h.restore(); }
+  }
+});
+
+test('v2.2.6 cue threshold', 'hero active-to-done completion obeys default Minimum Run Duration 10s: pending-to-done and immediate/sub-threshold completions stay silent, while elapsed 10000ms fires Light Pulse', () => {
+  const realDate = sandbox.Date;
+  let fakeNow = 5_000_000;
+  sandbox.Date = { now: () => fakeNow };
+  const profile = { ...t.PROFILE_DEFAULTS, completionCue: 'pulse', chimeVolume: 60, minRunDuration: 10 };
+  const h = createCueHarness({ withHero: true, profile });
+  try {
+    const { engine, doc, root } = h;
+    engine.start();
+    const hero = doc.hero;
+    const setHero = (status, percent) => {
+      hero.setAttribute('data-status', status);
+      hero.setAttribute('aria-valuenow', String(percent));
+      h.mutate();
+    };
+    const assertNoCue = (label) => {
+      assert.equal(doc.getElementById('dsh-gg-run-cue'), null, `${label}: no visual overlay`);
+      assert.equal(root.getAttribute('data-gg-cue-pulse'), null, `${label}: no root rim`);
+      assert.equal(h.pending().length, 0, `${label}: no fallback timer`);
+    };
+    assert.equal(t.PROFILE_DEFAULTS.minRunDuration, 10, 'default threshold is 10 seconds');
+    h.log.length = 0;
+    // Baseline is pending; a pending -> done transition without an active run never cues.
+    setHero('done', 100);
+    assertNoCue('pending -> done without active run');
+    // Start a real run, then finish in the same millisecond: elapsed 0 < 10000.
+    setHero('active', 40);
+    h.log.length = 0;
+    setHero('done', 100);
+    assertNoCue('active -> done at elapsed 0ms');
+    // Another run finishing at 9999ms is still below the default threshold.
+    setHero('active', 20);
+    fakeNow += 9999;
+    h.log.length = 0;
+    setHero('done', 100);
+    assertNoCue('active -> done at elapsed 9999ms');
+    // A run reaching the 10000ms minimum fires the pulse on done.
+    setHero('active', 10);
+    fakeNow += 10000;
+    h.log.length = 0;
+    setHero('done', 100);
+    const overlay = doc.getElementById('dsh-gg-run-cue');
+    assert.ok(overlay, 'elapsed 10000ms fires completion overlay');
+    assert.equal(overlay.getAttribute('data-cue'), 'completion');
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'true');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), 'running');
+    assert.equal(h.pending().length, 1);
+    assert.equal(h.pending()[0].at, 1600);
+    // A completed run does not re-fire on repeated done observations.
+    h.log.length = 0;
+    setHero('done', 100);
+    assert.equal(h.pending().length, 1, 'no second cue timer from repeated done state');
+  } finally { h.engine.stop(); h.restore(); sandbox.Date = realDate; }
+});
+
 (async () => {
   let passed = 0; const failures = [];
   let currentGroup = '';

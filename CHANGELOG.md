@@ -2,6 +2,17 @@
 
 A plain record of what changed in each release of Get Glassed!. Newest first.
 
+## [2.2.6] — 2026-12-20
+
+- **Telemetry hover panels now match the glass.** The popovers for **Session statistics**, **Token usage** and **Context used** now draw from the shared popup surface tokens for a dense, tint-aware finish: smoked graphite, slate or brushed silver suited to the current look. No navy cast or ghosted content bleeds through, and with reduced transparency the panels fall back to solid opaque surfaces.
+- **Clearer context and usage breakdown.** The **Context used** progress track is now recessed neutral glass, while the three **System / Tools / Messages** segments and their legend swatches use stepped active gemstone accent tones that stay crisp in Dark and Light, with Neutral or Cool tints.
+- **Sibling surfaces follow the same bridge.** Other tooltip and menu surfaces built on those shared popup tokens now inherit the tint-aware treatment too.
+- **Accent selection restored.** Picking a gemstone from the Accent dropdown now commits the chosen accent again. The compact names-only menu had dropped the option key and value; the complete selectable entry is restored, so mouse, keyboard and custom hex selection all work as expected.
+- **Completion chimes recover from a blocked audio unlock.** If the browser leaves the first audio resume pending or rejects it, Get Glassed! now keeps its passive pointer/keyboard unlock armed until the audio context is actually running. Completion chimes and the Settings **Test** preview then play normally; the muted visual pulse still works independently.
+- **Timeline task meters stay inside their cards.** Multi-layer progress fills in Task Tree rows now stack within their own bounded pill instead of forming a horizontal chain that ran past the Timeline pane and off the screen. The main Progress bar is unchanged.
+- **Gallery refreshed.** All five README captures now show the final v2.2.6 interface, including Dark and Light homes with the Start workbench and both live Settings screens. Personal session values are not shown: model scope and usage figures are replaced with generic display labels.
+- **Bug fixes only.** No new features or settings were added, and saved configuration is unchanged.
+
 ## [2.2.5] — 2026-12-20
 
 - **Fixed fullscreen/maximized workbench bleed-through.** When the right workbench expands to cover the window in fullscreen or a maximized layout, the covered center chat pane no longer peeks out behind Start, Timeline or the other workbench views. Its header, transcript, dock and composer are hidden as one covered pane, so nothing bleeds through the glass that sits in front.
@@ -11,6 +22,7 @@ A plain record of what changed in each release of Get Glassed!. Newest first.
 - **Telemetry without a dark capsule.** The telemetry strip beneath the Unified Command Island now reads as borderless floating stats instead of sitting inside a dark box. The figures stay crisp and legible in both Dark and Light looks.
 - **Drop or paste a background.** The Background editor now accepts a local PNG, JPEG or WebP dropped straight onto it, plus a scoped clipboard paste of a supported image or HTTPS image link while you are in the editor. These routes reuse the same validation, error messages and on-device storage as the existing chooser and URL field, and the editor hint reflects the extra options. No new buttons, controls or settings were added.
 - **Small Start-page cleanup.** Hid a redundant decorative compass watermark that sat above the Start guide cards, using CSS only; the compass icon on the top Start tab is still there. The **More tools** icon now inherits the primary label ink through `currentColor`, just like Timeline, so it stays crisp in the Dark and Light tints, including reduced transparency. Start cards stay balanced whether the window is docked or maximized.
+- **Gallery capture refreshed.** The unified message block now shows the final Dark v2.2.5 look with borderless floating telemetry. Its model scope and usage values were replaced with generic display labels for the public gallery.
 - **Polish and reliability only.** Beyond the fullscreen workbench fix above, these are presentation and interaction refinements. No new controls or settings were added, saved configuration is unchanged, and verification remains maintenance-free through the existing test commands rather than a hardcoded check total.
 
 ## [2.2.4] — 2026-12-20

@@ -35,11 +35,11 @@ check('manifest/version/pill synchronized', () => {
   const semver = /^\d+\.\d+\.\d+$/;
   assert.match(pkg.version, semver);
   assert.match(schema.version, semver);
-  assert.equal(pkg.version, '2.2.5');
+  assert.equal(pkg.version, '2.2.6');
   assert.equal(schema.version, pkg.version);
-  assert.equal(api.GET_GLASSED_VERSION, '2.2.5');
+  assert.equal(api.GET_GLASSED_VERSION, '2.2.6');
   assert.match(api.GET_GLASSED_VERSION, semver);
-  assert.ok(client.includes('2.2.5'));
+  assert.ok(client.includes('2.2.6'));
 });
 check('all defaults, bounds, enums and serialization derive from one manifest', () => {
   assert.equal(Object.keys(t.PROFILE_DEFAULTS).length, schema.profileFields.length);
@@ -150,11 +150,11 @@ check('local header readers cover PNG/JPEG/WebP and reject before probe', () => 
   for (const token of ["chunk === 'VP8X'", "chunk === 'VP8 '", "chunk === 'VP8L'", "ascii(12, 4) === 'IHDR'", 'marker >= 0xc0', 'readImageHeaderDimensions(blob)']) assert.ok(runtime.includes(token), token);
 });
 check('schema is embedded once and runtime version is derived from it', () => {
-  assert.ok(client.includes('"version":"2.2.5"'));
+  assert.ok(client.includes('"version":"2.2.6"'));
   assert.ok(runtime.includes('const GET_GLASSED_VERSION = SCHEMA.version'));
 });
 check('v2.2.3 consolidated Settings disclosures, control order, COPY and background hierarchy', () => {
-  assert.equal(schema.version, '2.2.5');
+  assert.equal(schema.version, '2.2.6');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   assert.deepEqual(schema.profileFields.map((field) => field.key), [
@@ -356,7 +356,7 @@ check('v2.0.9 Cards pruning, legacy ignore and accessible Chime Sound listbox co
 });
 check('v2.2.3 Pulse-default and Nova chimes, chimeSound persistence, migration and playback contract', () => {
   const ids = ['pulse-courier', 'nova-blip', 'muted-chime', 'custom'];
-  assert.equal(schema.version, '2.2.5');
+  assert.equal(schema.version, '2.2.6');
   assert.equal(schema.defaults.chimeSound, 'pulse-courier');
   assert.equal(schema.chimeSounds.primary, 'pulse-courier');
   assert.deepEqual([...schema.chimeSounds.builtIn], ['pulse-courier', 'nova-blip']);
@@ -440,7 +440,7 @@ check('v2.2.3 Pulse-default and Nova chimes, chimeSound persistence, migration a
   }
 });
 check('v2.2.3 one shared GlassSelect powers Accent, Completion Cue, Chime Sound and Bar Style; audio/build preserved', () => {
-  assert.equal(schema.version, '2.2.5');
+  assert.equal(schema.version, '2.2.6');
   assert.ok(!runtime.includes("h('select'"));
   assert.ok(!runtime.includes("className: 'dsh-gg-select'"));
   assert.equal((runtime.match(/const GlassSelect = \(props\) =>/g) || []).length, 1);
@@ -489,7 +489,7 @@ check('v2.2.3 one shared GlassSelect powers Accent, Completion Cue, Chime Sound 
 });
 check('v2.1.4 reversible composer isolation from masked scrollBody contract', () => {
   assert.equal(typeof t.installComposerIsolation, 'function');
-  assert.equal(schema.version, '2.2.5');
+  assert.equal(schema.version, '2.2.6');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   for (const token of [
@@ -526,7 +526,7 @@ check('v2.1.4 reversible composer isolation from masked scrollBody contract', ()
   assert.ok(helper.includes('records.delete(seat)'));
 });
 check('v2.1.6 event-driven dock-aware composer clearance variable and teardown contract', () => {
-  assert.equal(schema.version, '2.2.5');
+  assert.equal(schema.version, '2.2.6');
   assert.equal(schema.profileFields.length, 16);
   assert.equal(schema.settings.version, 6);
   assert.equal(Math.ceil(172.14 + 10), 183);
@@ -565,7 +565,7 @@ check('v2.1.6 event-driven dock-aware composer clearance variable and teardown c
   assert.match(cssSource, /padding-bottom:\s*max\(var\(--dsh-gg-dock-clearance,\s*\d+px\),\s*\d+px\)\s*!important/);
 });
 check('v2.2.3 Facet/Off bar styles, legacy migrations, removed controls and retained isolation', () => {
-  assert.equal(schema.version, '2.2.5');
+  assert.equal(schema.version, '2.2.6');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   const fieldKeys = schema.profileFields.map((field) => field.key);
@@ -732,11 +732,12 @@ const hasCount = (cssNoComments.match(/:has\(/g) || []).length;
 const hashes = new Set([...cssNoComments.matchAll(/\.([A-Za-z0-9_-]{4,}_[A-Za-z0-9_]+)/g)].map((m) => m[1]));
 check('host selectors: raw CSS has zero literal hashes; all aliases resolve through one map', () => {
   assert.equal(unresolvedAliases(cssSource).length, 0);
-  assert.equal(Object.values(HOST_SELECTORS).reduce((n, g) => n + Object.keys(g).length, 0), 188);
+  assert.equal(Object.values(HOST_SELECTORS).reduce((n, g) => n + Object.keys(g).length, 0), 196);
+  assert.equal(Object.keys(HOST_SELECTORS.telemetry_popovers || {}).length, 8, 'eight shared telemetry/popover host aliases added');
   assert.equal(HOST_SELECTORS.start_guide.hero, 'p2k40q_hero', 'Start-guide watermark hero is distinct from the Start tab icon');
   const rawHashes = [...cssSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.([A-Za-z0-9_-]{4,}_[A-Za-z0-9_-]+)/g)].filter((m) => !m[1].includes('_GG_HOST_'));
   assert.equal(rawHashes.length, 0);
-  assert.equal(hashes.size, 160, 'hero alias expands to one additional unique host hash');
+  assert.equal(hashes.size, 166, 'v2.2.6 adds six unique telemetry-popover expanded host hashes');
 });
 check('zero theme CSS filter and zero positive backdrop-filter', () => {
   assert.equal((cssNoComments.match(/(?<![-\w])filter\s*:/g) || []).length, 0);
@@ -827,6 +828,13 @@ check('v2.2.4 native surface bridge uses tint-aware neutrals and opaque reduced 
     '--dsw-alias-bg-module-platform': 'rgba(var(--gg-neu-mid), .94)',
     '--dsw-alias-card-fill': 'rgba(var(--gg-neu-hi), .92)',
     '--dsw-alias-card-fill-hover': 'color-mix(in srgb, rgb(var(--gg-neu-hi)) 90%, #ffffff)',
+    '--dsw-menu-surface-fill': 'rgba(var(--gg-neu-hi), .985)',
+    '--dsw-specific-menu': 'rgba(var(--gg-neu-hi), .985)',
+    '--dsw-alias-hovercard-bg': 'rgba(var(--gg-neu-hi), .985)',
+    '--dsw-alias-toast-bg': 'rgba(var(--gg-neu-hi), .985)',
+    '--dsw-alias-tooltip-bg': 'rgba(var(--gg-neu-hi), .985)',
+    '--dsw-specific-tip': 'rgba(var(--gg-neu-hi), .985)',
+    '--dsw-alias-menu-group-header-fill': 'rgba(var(--gg-neu-hi), .985)',
   };
   const lightBridge = {
     '--dsw-alias-bg-layer-1': 'rgba(var(--gg-neu-mid), .94)',
@@ -837,11 +845,18 @@ check('v2.2.4 native surface bridge uses tint-aware neutrals and opaque reduced 
     '--dsw-alias-bg-module-platform': 'rgba(var(--gg-neu-mid), .94)',
     '--dsw-alias-card-fill': 'rgba(var(--gg-neu-hi), .94)',
     '--dsw-alias-card-fill-hover': 'color-mix(in srgb, rgb(var(--gg-neu-hi)) 85%, #ffffff)',
+    '--dsw-menu-surface-fill': 'rgba(var(--gg-neu-hi), .985)',
+    '--dsw-specific-menu': 'rgba(var(--gg-neu-hi), .985)',
+    '--dsw-alias-hovercard-bg': 'rgba(var(--gg-neu-hi), .985)',
+    '--dsw-alias-toast-bg': 'rgba(var(--gg-neu-hi), .985)',
+    '--dsw-alias-tooltip-bg': 'rgba(var(--gg-neu-hi), .985)',
+    '--dsw-specific-tip': 'rgba(var(--gg-neu-hi), .985)',
+    '--dsw-alias-menu-group-header-fill': 'rgba(var(--gg-neu-hi), .985)',
   };
   for (const [token, value] of Object.entries(darkBridge)) assert.ok(bridgeDark.includes(`${token}: ${value};`), 'dark bridge ' + token);
   for (const [token, value] of Object.entries(lightBridge)) assert.ok(bridgeLight.includes(`${token}: ${value};`), 'light bridge ' + token);
   const bridgeDeclarations = [...bridge.matchAll(/^\s+(--[a-z0-9-]+):/gm)].map((match) => match[1]);
-  assert.equal(bridgeDeclarations.length, 16, 'only eight shared tokens in each mode');
+  assert.equal(bridgeDeclarations.length, 30, 'fifteen shared tokens in each mode: eight surfaces + seven dense popup surfaces');
   assert.deepEqual([...new Set(bridgeDeclarations)].sort(), Object.keys(darkBridge).sort(),
     'bridge rebinds shared surface tokens only; semantic/badge/interaction colours untouched');
 
@@ -865,6 +880,13 @@ check('v2.2.4 native surface bridge uses tint-aware neutrals and opaque reduced 
     '--dsw-alias-bg-module-platform': 'rgb(var(--gg-neu-mid)) !important',
     '--dsw-alias-card-fill': 'rgb(var(--gg-neu-hi)) !important',
     '--dsw-alias-card-fill-hover': 'color-mix(in srgb, rgb(var(--gg-neu-hi)) 90%, #ffffff) !important',
+    '--dsw-menu-surface-fill': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-specific-menu': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-alias-hovercard-bg': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-alias-toast-bg': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-alias-tooltip-bg': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-specific-tip': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-alias-menu-group-header-fill': 'rgb(var(--gg-neu-hi)) !important',
   };
   const reducedLightTokens = {
     '--dsw-alias-bg-layer-1': 'rgb(var(--gg-neu-mid)) !important',
@@ -875,6 +897,13 @@ check('v2.2.4 native surface bridge uses tint-aware neutrals and opaque reduced 
     '--dsw-alias-bg-module-platform': 'rgb(var(--gg-neu-mid)) !important',
     '--dsw-alias-card-fill': 'rgb(var(--gg-neu-hi)) !important',
     '--dsw-alias-card-fill-hover': 'color-mix(in srgb, rgb(var(--gg-neu-hi)) 85%, #ffffff) !important',
+    '--dsw-menu-surface-fill': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-specific-menu': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-alias-hovercard-bg': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-alias-toast-bg': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-alias-tooltip-bg': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-specific-tip': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-alias-menu-group-header-fill': 'rgb(var(--gg-neu-hi)) !important',
   };
   for (const [token, value] of Object.entries(reducedDarkTokens)) assert.ok(reducedDark.includes(`${token}: ${value};`), 'reduced dark ' + token);
   for (const [token, value] of Object.entries(reducedLightTokens)) assert.ok(reducedLightTail.includes(`${token}: ${value};`), 'reduced light ' + token);
@@ -937,7 +966,7 @@ check('custom accent picker keeps native listeners after controlled-input replac
   assert.ok(!picker.includes('}, [selectedAccent]);'), 'stale selectedAccent-only dependency orphans the replacement swatch');
 });
 check('v2.2.4 hardening: Standard parity, visual-only reset, clean hex drafts and chime transaction seams', () => {
-  assert.equal(schema.version, '2.2.5');
+  assert.equal(schema.version, '2.2.6');
   assert.equal(schema.profileFields.length, 16);
   assert.deepEqual({ ...schema.glassDensityPresets.standard }, {
     glassDensity: 'standard', surfaceOpacity: 82, rimLight: 78, blur: 18, dim: 40,
@@ -960,6 +989,13 @@ check('v2.2.4 hardening: Standard parity, visual-only reset, clean hex drafts an
     '--dsw-alias-bg-module-platform': { light: 'rgba(163, 163, 163, 0.94)', dark: 'rgba(31, 31, 31, 0.94)' },
     '--dsw-alias-card-fill': { light: 'rgba(190, 190, 190, 0.94)', dark: 'rgba(46, 46, 46, 0.92)' },
     '--dsw-alias-card-fill-hover': { light: 'rgba(200, 200, 200, 0.94)', dark: 'rgba(67, 67, 67, 0.96)' },
+    '--dsw-menu-surface-fill': { light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)' },
+    '--dsw-specific-menu': { light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)' },
+    '--dsw-alias-hovercard-bg': { light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)' },
+    '--dsw-alias-toast-bg': { light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)' },
+    '--dsw-alias-tooltip-bg': { light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)' },
+    '--dsw-specific-tip': { light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)' },
+    '--dsw-alias-menu-group-header-fill': { light: 'rgba(190, 190, 190, 0.985)', dark: 'rgba(46, 46, 46, 0.985)' },
   };
   for (const [token, modes] of Object.entries(neutralWallpaper)) {
     assert.equal(t.WALLPAPER_TOKENS[token].dark, modes.dark, token + ' dark raw fallback');
@@ -971,7 +1007,8 @@ check('v2.2.4 hardening: Standard parity, visual-only reset, clean hex drafts an
   }
   for (const retiredRaw of ['rgba(24, 33, 47, 0.94)', 'rgba(18, 27, 40, 0.975)', 'rgba(30, 42, 59, 0.90)',
     'rgba(34, 46, 64, 0.90)', 'rgba(16, 24, 36, 0.975)', 'rgba(20, 30, 44, 0.94)', 'rgba(27, 38, 54, 0.94)',
-    'rgba(45, 59, 79, 0.96)']) {
+    'rgba(45, 59, 79, 0.96)', 'rgba(10, 17, 27, 0.92)', 'rgba(14, 22, 34, 0.92)', 'rgba(10, 16, 25, 0.94)',
+    'rgba(14, 22, 34, 0.96)', 'rgba(20, 30, 44, 0.9)', 'rgba(20, 30, 44, 0.84)']) {
     assert.ok(!runtime.includes(retiredRaw), 'navy raw wallpaper fallback removed: ' + retiredRaw);
   }
   // Host overrideTokens writes these maps inline on body; the builder must
@@ -990,6 +1027,13 @@ check('v2.2.4 hardening: Standard parity, visual-only reset, clean hex drafts an
     '--dsw-alias-bg-module-platform': { light: 'rgba(162, 173, 186, 0.94)', dark: 'rgba(25, 33, 45, 0.94)' },
     '--dsw-alias-card-fill': { light: 'rgba(186, 196, 206, 0.94)', dark: 'rgba(40, 48, 60, 0.92)' },
     '--dsw-alias-card-fill-hover': { light: 'rgba(196, 205, 213, 0.94)', dark: 'rgba(62, 69, 80, 0.96)' },
+    '--dsw-menu-surface-fill': { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' },
+    '--dsw-specific-menu': { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' },
+    '--dsw-alias-hovercard-bg': { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' },
+    '--dsw-alias-toast-bg': { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' },
+    '--dsw-alias-tooltip-bg': { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' },
+    '--dsw-specific-tip': { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' },
+    '--dsw-alias-menu-group-header-fill': { light: 'rgba(186, 196, 206, 0.985)', dark: 'rgba(40, 48, 60, 0.985)' },
   };
   for (const [token, modes] of Object.entries(coolSurfaces)) {
     assert.equal(coolWallpaper[token].light, modes.light, token + ' Cool light raw value');
@@ -1097,6 +1141,12 @@ check('v2.2.4 hardening: Standard parity, visual-only reset, clean hex drafts an
 });
 check('audio passive unlock, cancel era and preference sync present', () => {
   for (const token of ["addEventListener('pointerdown', unlock, { passive: true, capture: true })", 'audioEra += 1', 'syncAudioPreferences', 'syncPreferences: syncAudioPreferences']) assert.ok(runtime.includes(token), token);
+  const unlockSource = runtime.slice(runtime.indexOf('function armPassiveAudioUnlock()'), runtime.indexOf('function syncAudioPreferences()', runtime.indexOf('function armPassiveAudioUnlock()')));
+  assert.ok(unlockSource.includes('pending.then(finish, () => {});'), 'pending/rejected resume does not throw or unsubscribe');
+  assert.ok(unlockSource.includes("if (!active || context !== audioContext || context.state !== 'running') return;"), 'unlock completion requires a genuinely running context');
+  assert.ok(unlockSource.includes('prewarmChime();\n            if (audioGestureCleanup) { audioGestureCleanup(); audioGestureCleanup = null; }'),
+    'prewarm and listener disarm happen only in the running finish path');
+  assert.ok(!unlockSource.includes('pending.catch'), 'old fire-and-forget resume cleanup removed');
 });
 check('v2.2.5 workbench maximized probe and event-driven read-only observer lifecycle', () => {
   const panel = (attrs) => ({
@@ -1203,6 +1253,41 @@ check('v2.2.5 micro-polish: Start watermark hidden only, More-tools stroke inher
   assert.ok(/\.__GG_HOST_start_guide_entry_icon__ \{\s*color: var\(--dsw-alias-label-primary\) !important;/.test(rawNoComments),
     'icon inherits native primary label ink');
 });
+check('v2.2.6 telemetry popovers: shared dense tokens, alias-only materials and stepped accent tints', () => {
+  const rawCss = cssSource.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.deepEqual({ ...HOST_SELECTORS.telemetry_popovers }, {
+    panel: 'xXe6ja_panel', context_panel: 'A6Bq1a_panel', context_bar: 'A6Bq1a_bar',
+    context_segment: 'A6Bq1a_segment', context_swatch: 'A6Bq1a_swatch', context_system: 'A6Bq1a_colorSystem',
+    context_tools: 'A6Bq1a_colorTools', context_messages: 'A6Bq1a_colorMessages',
+  });
+  for (const resolved of ['.xXe6ja_panel', '.A6Bq1a_panel', '.A6Bq1a_bar', '.A6Bq1a_colorSystem', '.A6Bq1a_colorTools', '.A6Bq1a_colorMessages']) {
+    assert.ok(css.includes(resolved), 'expanded telemetry CSS resolves ' + resolved);
+  }
+  // Popup panels consume the tint-aware shared dense tokens above; local rules
+  // only supply mode-specific neutral rims, recessed track and meter tints.
+  assert.ok(rawCss.includes('--gg-popup-rim: color-mix(in srgb, rgb(var(--gg-neu-hi)) 78%, #ffffff);'), 'dark popup rim from tint-aware neutral hi');
+  assert.ok(rawCss.includes('--gg-popup-highlight: color-mix(in srgb, var(--gg-popup-rim) 32%, transparent);'));
+  assert.ok(rawCss.includes('--dsw-alias-border-l1: color-mix(in srgb, var(--gg-popup-rim) 22%, transparent);'));
+  assert.ok(rawCss.includes('--dsw-alias-border-l2: color-mix(in srgb, var(--gg-popup-rim) 36%, transparent);'));
+  assert.ok(rawCss.includes('--gg-popup-rim: color-mix(in srgb, rgb(var(--gg-neu-lo)) 78%, #000000);'), 'light popup rim from tint-aware neutral lo');
+  assert.ok(rawCss.includes('--gg-popup-highlight: color-mix(in srgb, rgb(var(--gg-neu-hi)) 56%, transparent);'));
+  assert.ok(rawCss.includes('--dsw-alias-border-l1: color-mix(in srgb, var(--gg-popup-rim) 28%, transparent);'));
+  assert.ok(rawCss.includes('--dsw-alias-border-l2: color-mix(in srgb, var(--gg-popup-rim) 46%, transparent);'));
+  assert.equal((rawCss.match(/\.__GG_HOST_telemetry_popovers_context_bar__ \{[^}]*background: rgba\(var\(--gg-neu-lo\), 0\.48\) !important;[^}]*background-image: none !important;/g) || []).length, 2,
+    'dark and light recessed context tracks use neutral lo .48 with no gradient');
+  for (const tint of [
+    "--meter-tint: color-mix(in srgb, var(--gg-accent-mid) 82%, #ffffff) !important;",
+    "--meter-tint: color-mix(in srgb, var(--gg-accent-light) 78%, #ffffff) !important;",
+    "--meter-tint: color-mix(in srgb, var(--gg-accent-light) 50%, #ffffff) !important;",
+    "--meter-tint: color-mix(in srgb, var(--gg-accent-mid) 65%, #000000) !important;",
+    "--meter-tint: color-mix(in srgb, var(--gg-accent-mid) 45%, #000000) !important;",
+    "--meter-tint: color-mix(in srgb, var(--gg-accent-mid) 28%, #000000) !important;",
+  ]) assert.ok(rawCss.includes(tint), 'telemetry meter tint formula: ' + tint);
+  for (const cls of ['context_system', 'context_tools', 'context_messages']) {
+    assert.equal((rawCss.match(new RegExp(`telemetry_popovers_${cls}__`, 'g')) || []).length, 2, cls + ' has one dark and one light tint provider');
+  }
+  assert.ok(!/telemetry_popovers[^{]*\{[^}]*--meter-tint\s*:/.test(rawCss.replace(/__GG_HOST_telemetry_popovers_context_(system|tools|messages)__/g, '')), 'meter tints only on native category providers');
+});
 check('v2.2.5 polish: gemstone-only accent options and scoped wallpaper drag/paste seams', () => {
   // Accent: gemstone name is the only visible option text; hue lives in
   // aria-label/title and remains in COPY for assistive/tooltip use.
@@ -1220,6 +1305,18 @@ check('v2.2.5 polish: gemstone-only accent options and scoped wallpaper drag/pas
     assert.equal(p.id, id);
     assert.equal(p.title, `${p.label} (${schema.accents.presets.includes(id) ? runtime.match(new RegExp(`'accent\\.note\\.${id}': '([^']+)'`))[1] : ''})`);
     assert.equal(p.ariaLabel, p.title);
+    // Regression: v2.2.5 once spread only presentation fields, dropping the
+    // selectable value/key/kind so every gemstone click committed undefined.
+    assert.equal(typeof t.accentSelectOption, 'function', '__test.accentSelectOption seam');
+    const entry = t.accentSelectOption(id);
+    assert.equal(entry.kind, 'option', id + ' is a picker option');
+    assert.equal(entry.key, id, id + ' keeps a stable React key');
+    assert.equal(entry.value, id, id + ' carries the preset id consumed by onChoose');
+    assert.equal(entry.id, id);
+    assert.equal(entry.label, p.label);
+    assert.equal(entry.title, p.title);
+    assert.equal(entry.ariaLabel, p.ariaLabel);
+    assert.equal(entry.note, null);
   }
   const genericNote = t.selectOptionPresentation({ label: 'Example', note: 'Hint', noteClass: 'example-note', title: 'Tip', ariaLabel: 'Example (Hint)' });
   assert.deepEqual({ ...genericNote }, { label: 'Example', note: 'Hint', noteClass: 'example-note', title: 'Tip', ariaLabel: 'Example (Hint)' });
@@ -1227,7 +1324,10 @@ check('v2.2.5 polish: gemstone-only accent options and scoped wallpaper drag/pas
     label: 'Plain', note: null, noteClass: null, title: null, ariaLabel: null,
   });
   const accentEntrySource = runtime.slice(runtime.indexOf('entries: ACCENT_PRESET_IDS.map'), runtime.indexOf('disabled: busy,', runtime.indexOf('entries: ACCENT_PRESET_IDS.map')));
-  assert.ok(accentEntrySource.includes('...accentOptionPresentation(id)'));
+  assert.ok(accentEntrySource.includes('...accentSelectOption(id)'));
+  assert.ok(accentEntrySource.includes('selected: selectedAccent === id'));
+  assert.ok(runtime.includes('onChoose: (entry) => { backdrop.setAccentPreset(entry.value); },'));
+  assert.ok(runtime.includes('return { kind: \'option\', key: id, value: id, ...accentOptionPresentation(id) };'));
   assert.ok(!accentEntrySource.includes('note:') && !accentEntrySource.includes('noteClass') && !accentEntrySource.includes('dsh-gg-accent-option-note'));
   for (const id of schema.accents.presets) assert.ok(runtime.includes(`'accent.note.${id}':`), id + ' hue COPY retained');
   const optionRenderer = runtime.slice(runtime.indexOf('const view = selectOptionPresentation(entry);'), runtime.indexOf("return h('div', {\n              className: rowClass,", runtime.indexOf('const view = selectOptionPresentation(entry);')));
