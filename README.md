@@ -4,7 +4,7 @@
 
 Get Glassed! adds glass surfaces, accent colors, optional wallpaper, progress-bar effects and completion sounds to DeepSeek Harness. It runs as a local plugin and never edits the harness itself.
 
-**Version 2.2.3** · **MIT License** · Built for DeepSeek Harness Desktop `0.3.0-rc.4`
+**Version 2.2.4** · **MIT License** · Built for DeepSeek Harness Desktop `0.3.0-rc.4`
 
 [Live Demo](https://slopzilla.github.io/Get-Glassed/) · [Gallery](#gallery) · [Features](#features) · [Install](#install) · [Developers](#developers)
 
@@ -94,6 +94,7 @@ Facet stays live while a bar is actually progressing from 1% to 99%. At 100% it 
 - **Zero live blur** — glass depth comes from transparency, gradients and shadows. The theme uses no CSS blur filters; wallpaper blur is prepared once rather than recalculated every frame.
 - **Lightweight Facet motion** — Facet's sweep animates only `transform` and `opacity`. At 100% it settles to a crisp static finish; Off shows a clean static gemstone fill.
 - **Smart motion pausing** — Facet's sweep pauses when hidden, offscreen or when reduced motion is requested. Paused, blocked and error states stay still, and Off never animates.
+- **Accessibility fixes** — reduced transparency is honored unconditionally with fully opaque fallbacks, and the orbital session indicator respects reduced motion instead of keeping its rotation.
 - **100% local** — settings, local wallpapers and custom sounds stay on your computer. No accounts, telemetry or cloud storage.
 - **Non-destructive** — disable **Get Glassed!** at any time to return to the stock look.
 ## Install
@@ -112,10 +113,11 @@ Get Glassed! is plain JavaScript and CSS with no runtime dependencies. Source li
 
 ```bash
 node scripts/build.cjs   # rebuild client.js
-npm test                 # run build & contract checks
+npm test                 # run verification and behavioral checks
+npm run pack:release     # create the release ZIP with screenshots included
 ```
 
-The test suite currently runs **35 checks**.
+The verification suite combines contract checks with executable behavioral checks. Run `npm test` for the current result. The release packager is a dependency-free Node script; it builds a deterministic ZIP under `artifacts/release-v<version>/` containing the plugin, tests, and the gallery screenshots the bundled README links to.
 
 ## License
 

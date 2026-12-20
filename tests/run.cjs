@@ -35,11 +35,11 @@ check('manifest/version/pill synchronized', () => {
   const semver = /^\d+\.\d+\.\d+$/;
   assert.match(pkg.version, semver);
   assert.match(schema.version, semver);
-  assert.equal(pkg.version, '2.2.3');
+  assert.equal(pkg.version, '2.2.4');
   assert.equal(schema.version, pkg.version);
-  assert.equal(api.GET_GLASSED_VERSION, '2.2.3');
+  assert.equal(api.GET_GLASSED_VERSION, '2.2.4');
   assert.match(api.GET_GLASSED_VERSION, semver);
-  assert.ok(client.includes('2.2.3'));
+  assert.ok(client.includes('2.2.4'));
 });
 check('all defaults, bounds, enums and serialization derive from one manifest', () => {
   assert.equal(Object.keys(t.PROFILE_DEFAULTS).length, schema.profileFields.length);
@@ -150,11 +150,11 @@ check('local header readers cover PNG/JPEG/WebP and reject before probe', () => 
   for (const token of ["chunk === 'VP8X'", "chunk === 'VP8 '", "chunk === 'VP8L'", "ascii(12, 4) === 'IHDR'", 'marker >= 0xc0', 'readImageHeaderDimensions(blob)']) assert.ok(runtime.includes(token), token);
 });
 check('schema is embedded once and runtime version is derived from it', () => {
-  assert.ok(client.includes('"version":"2.2.3"'));
+  assert.ok(client.includes('"version":"2.2.4"'));
   assert.ok(runtime.includes('const GET_GLASSED_VERSION = SCHEMA.version'));
 });
 check('v2.2.3 consolidated Settings disclosures, control order, COPY and background hierarchy', () => {
-  assert.equal(schema.version, '2.2.3');
+  assert.equal(schema.version, '2.2.4');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   assert.deepEqual(schema.profileFields.map((field) => field.key), [
@@ -355,7 +355,7 @@ check('v2.0.9 Cards pruning, legacy ignore and accessible Chime Sound listbox co
 });
 check('v2.2.3 Pulse-default and Nova chimes, chimeSound persistence, migration and playback contract', () => {
   const ids = ['pulse-courier', 'nova-blip', 'muted-chime', 'custom'];
-  assert.equal(schema.version, '2.2.3');
+  assert.equal(schema.version, '2.2.4');
   assert.equal(schema.defaults.chimeSound, 'pulse-courier');
   assert.equal(schema.chimeSounds.primary, 'pulse-courier');
   assert.deepEqual([...schema.chimeSounds.builtIn], ['pulse-courier', 'nova-blip']);
@@ -418,7 +418,6 @@ check('v2.2.3 Pulse-default and Nova chimes, chimeSound persistence, migration a
     'scheduleCustomChime(context, decodedChimeBuffer, volumePercent)', 'scheduleChime(context, volumePercent)',
     'prewarmChime()', 'builtinDecodeTasks.clear()', 'getChimeSound: () => settings.chimeSound',
     'chimeSound: CHIME_SOUND_IDS.includes(next.chimeSound)', "chimeSound: 'custom'", 'chimeSound: PRIMARY_CHIME_SOUND',
-    'chimeSound: defaults.chimeSound', '|| settings.chimeSound !== nextSettings.chimeSound',
     'function setChimeSound(input)', "chimeEffective === 'pulse-courier'", "key: 'nova-blip'", "key: 'pulse-courier'"]) {
     assert.ok(runtime.includes(token), token);
   }
@@ -440,7 +439,7 @@ check('v2.2.3 Pulse-default and Nova chimes, chimeSound persistence, migration a
   }
 });
 check('v2.2.3 one shared GlassSelect powers Accent, Completion Cue, Chime Sound and Bar Style; audio/build preserved', () => {
-  assert.equal(schema.version, '2.2.3');
+  assert.equal(schema.version, '2.2.4');
   assert.ok(!runtime.includes("h('select'"));
   assert.ok(!runtime.includes("className: 'dsh-gg-select'"));
   assert.equal((runtime.match(/const GlassSelect = \(props\) =>/g) || []).length, 1);
@@ -489,7 +488,7 @@ check('v2.2.3 one shared GlassSelect powers Accent, Completion Cue, Chime Sound 
 });
 check('v2.1.4 reversible composer isolation from masked scrollBody contract', () => {
   assert.equal(typeof t.installComposerIsolation, 'function');
-  assert.equal(schema.version, '2.2.3');
+  assert.equal(schema.version, '2.2.4');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   for (const token of [
@@ -526,7 +525,7 @@ check('v2.1.4 reversible composer isolation from masked scrollBody contract', ()
   assert.ok(helper.includes('records.delete(seat)'));
 });
 check('v2.1.6 event-driven dock-aware composer clearance variable and teardown contract', () => {
-  assert.equal(schema.version, '2.2.3');
+  assert.equal(schema.version, '2.2.4');
   assert.equal(schema.profileFields.length, 16);
   assert.equal(schema.settings.version, 6);
   assert.equal(Math.ceil(172.14 + 10), 183);
@@ -565,7 +564,7 @@ check('v2.1.6 event-driven dock-aware composer clearance variable and teardown c
   assert.match(cssSource, /padding-bottom:\s*max\(var\(--dsh-gg-dock-clearance,\s*\d+px\),\s*\d+px\)\s*!important/);
 });
 check('v2.2.3 Facet/Off bar styles, legacy migrations, removed controls and retained isolation', () => {
-  assert.equal(schema.version, '2.2.3');
+  assert.equal(schema.version, '2.2.4');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   const fieldKeys = schema.profileFields.map((field) => field.key);
@@ -777,7 +776,7 @@ check('bar/cue keyframes compositor-only and final Facet lineup', () => {
 });
 check('active-gate :has removed; remaining semantic :has reduced', () => {
   assert.ok(!css.includes('body:has(style[data-get-glass-active])'));
-  assert.ok(hasCount <= 100, 'remaining :has ' + hasCount);
+  assert.equal(hasCount, 80, 'v2.2.4 native bridge adds no :has selectors');
 });
 check('final winning reduced-motion/transparency layers are last', () => {
   const rm = css.lastIndexOf('@media (prefers-reduced-motion: reduce)');
@@ -787,7 +786,88 @@ check('final winning reduced-motion/transparency layers are last', () => {
   assert.ok(css.lastIndexOf('transition-duration: 0.001ms') > enhanced);
   assert.ok(css.lastIndexOf('@keyframes gg-orbital-spin') > enhanced);
   assert.ok(css.lastIndexOf('animation: none !important') > css.indexOf('@keyframes gg-orbital-spin'));
+  assert.match(cssSource, /@media \(prefers-reduced-motion: reduce\) \{\s*html:root body\.dsh-gg-active\.dsh-gg-active \.__GG_HOST_sidebar_sessionrow__ \[data-state="ongoing"\]::after \{\s*animation: none !important;\s*animation-play-state: paused !important;\s*will-change: auto !important;\s*\}\s*\}/,
+    'reduced-motion orbital override must also pin animation-play-state paused and release will-change');
   assert.ok(css.slice(rt).includes('var(--gg-bubble-solid)'));
+  const finalReduce = css.slice(rt);
+  assert.ok(finalReduce.includes('background: rgb(var(--gg-neu-lo)) !important;'),
+    'reduced-transparency reading pane uses a valid opaque rgb triplet fallback');
+  assert.ok(!finalReduce.includes('--gg-canvas'), 'reading pane must not resolve through old --gg-canvas alias');
+});
+check('v2.2.4 native surface bridge uses tint-aware neutrals and opaque reduced tokens only', () => {
+  const bridgeStart = cssSource.indexOf('v2.2.4 — native shared-surface token bridge.');
+  const reduceStart = cssSource.lastIndexOf('@media (prefers-reduced-transparency: reduce)');
+  assert.ok(bridgeStart > 0 && reduceStart > bridgeStart);
+  const rawBridge = cssSource.slice(bridgeStart, reduceStart);
+  const bridge = rawBridge.slice(rawBridge.indexOf('*/') + 2).replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!bridge.includes('!important'), 'normal bridge is low-specificity without important');
+  assert.ok(!bridge.includes(':has('), 'bridge adds no :has');
+  assert.ok(!/rgba?\(\s*\d/.test(bridge), 'bridge has no literal rgb/rgba navy or hard-coded colours');
+  const bridgeDarkStart = bridge.indexOf('body.dsh-gg-active[data-ds-dark-theme] {');
+  const bridgeLightStart = bridge.indexOf('body.dsh-gg-active:not([data-ds-dark-theme]) {');
+  assert.ok(bridgeDarkStart > 0 && bridgeLightStart > bridgeDarkStart);
+  const bridgeDark = bridge.slice(bridgeDarkStart, bridge.indexOf('\n}', bridgeDarkStart));
+  const bridgeLight = bridge.slice(bridgeLightStart);
+  const darkBridge = {
+    '--dsw-alias-bg-layer-1': 'rgba(var(--gg-neu-mid), .94)',
+    '--dsw-alias-bg-layer-2': 'rgba(var(--gg-neu-lo), .975)',
+    '--dsw-alias-bg-layer-3': 'rgba(var(--gg-neu-hi), .90)',
+    '--dsw-alias-bg-layer-4': 'rgba(var(--gg-neu-hi), .96)',
+    '--dsw-alias-bg-overlay': 'rgba(var(--gg-neu-lo), .975)',
+    '--dsw-alias-bg-module-platform': 'rgba(var(--gg-neu-mid), .94)',
+    '--dsw-alias-card-fill': 'rgba(var(--gg-neu-hi), .92)',
+    '--dsw-alias-card-fill-hover': 'color-mix(in srgb, rgb(var(--gg-neu-hi)) 90%, #ffffff)',
+  };
+  const lightBridge = {
+    '--dsw-alias-bg-layer-1': 'rgba(var(--gg-neu-mid), .94)',
+    '--dsw-alias-bg-layer-2': 'rgba(var(--gg-neu-hi), .97)',
+    '--dsw-alias-bg-layer-3': 'rgba(var(--gg-neu-hi), .94)',
+    '--dsw-alias-bg-layer-4': 'rgba(var(--gg-neu-lo), .88)',
+    '--dsw-alias-bg-overlay': 'rgba(var(--gg-neu-hi), .97)',
+    '--dsw-alias-bg-module-platform': 'rgba(var(--gg-neu-mid), .94)',
+    '--dsw-alias-card-fill': 'rgba(var(--gg-neu-hi), .94)',
+    '--dsw-alias-card-fill-hover': 'color-mix(in srgb, rgb(var(--gg-neu-hi)) 85%, #ffffff)',
+  };
+  for (const [token, value] of Object.entries(darkBridge)) assert.ok(bridgeDark.includes(`${token}: ${value};`), 'dark bridge ' + token);
+  for (const [token, value] of Object.entries(lightBridge)) assert.ok(bridgeLight.includes(`${token}: ${value};`), 'light bridge ' + token);
+  const bridgeDeclarations = [...bridge.matchAll(/^\s+(--[a-z0-9-]+):/gm)].map((match) => match[1]);
+  assert.equal(bridgeDeclarations.length, 16, 'only eight shared tokens in each mode');
+  assert.deepEqual([...new Set(bridgeDeclarations)].sort(), Object.keys(darkBridge).sort(),
+    'bridge rebinds shared surface tokens only; semantic/badge/interaction colours untouched');
+
+  const reduced = cssSource.slice(reduceStart);
+  assert.ok(!reduced.includes('data-gg-reading-protection'), 'OS reduced transparency is unconditional');
+  assert.ok(!reduced.includes(':has('), 'reduced bridge adds no :has');
+  for (const match of reduced.matchAll(/(?:-webkit-)?backdrop-filter\s*:\s*([^;}]+)/g)) {
+    assert.match(match[1].trim(), /^none(?: !important)?$/, 'reduced filters are none only');
+  }
+  const reducedDarkStart = reduced.lastIndexOf('body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] {');
+  const reducedLightStart = reduced.lastIndexOf('body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) {');
+  assert.ok(reducedDarkStart > 0 && reducedLightStart > reducedDarkStart);
+  const reducedDark = reduced.slice(reducedDarkStart, reduced.indexOf('\n  }', reducedDarkStart));
+  const reducedLightTail = reduced.slice(reducedLightStart);
+  const reducedDarkTokens = {
+    '--dsw-alias-bg-layer-1': 'rgb(var(--gg-neu-mid)) !important',
+    '--dsw-alias-bg-layer-2': 'rgb(var(--gg-neu-lo)) !important',
+    '--dsw-alias-bg-layer-3': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-alias-bg-layer-4': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-alias-bg-overlay': 'rgb(var(--gg-neu-lo)) !important',
+    '--dsw-alias-bg-module-platform': 'rgb(var(--gg-neu-mid)) !important',
+    '--dsw-alias-card-fill': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-alias-card-fill-hover': 'color-mix(in srgb, rgb(var(--gg-neu-hi)) 90%, #ffffff) !important',
+  };
+  const reducedLightTokens = {
+    '--dsw-alias-bg-layer-1': 'rgb(var(--gg-neu-mid)) !important',
+    '--dsw-alias-bg-layer-2': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-alias-bg-layer-3': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-alias-bg-layer-4': 'rgb(var(--gg-neu-lo)) !important',
+    '--dsw-alias-bg-overlay': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-alias-bg-module-platform': 'rgb(var(--gg-neu-mid)) !important',
+    '--dsw-alias-card-fill': 'rgb(var(--gg-neu-hi)) !important',
+    '--dsw-alias-card-fill-hover': 'color-mix(in srgb, rgb(var(--gg-neu-hi)) 85%, #ffffff) !important',
+  };
+  for (const [token, value] of Object.entries(reducedDarkTokens)) assert.ok(reducedDark.includes(`${token}: ${value};`), 'reduced dark ' + token);
+  for (const [token, value] of Object.entries(reducedLightTokens)) assert.ok(reducedLightTail.includes(`${token}: ${value};`), 'reduced light ' + token);
 });
 check('Light diff gutters have dedicated ink >=4.5:1 on modeled composite', () => {
   assert.ok(css.includes('--gg-diff-add-ink: #04201c') && css.includes('--gg-diff-del-ink: #340814'));
@@ -845,6 +925,165 @@ check('custom accent picker keeps native listeners after controlled-input replac
   assert.ok(picker.includes("input.addEventListener('blur', commitPicker)"));
   assert.ok(picker.includes('}, [selectedAccent, bg.customAccentHex]);'), 'native listeners rebind when a committed colour publishes a replacement input');
   assert.ok(!picker.includes('}, [selectedAccent]);'), 'stale selectedAccent-only dependency orphans the replacement swatch');
+});
+check('v2.2.4 hardening: Standard parity, visual-only reset, clean hex drafts and chime transaction seams', () => {
+  assert.equal(schema.version, '2.2.4');
+  assert.equal(schema.profileFields.length, 16);
+  assert.deepEqual({ ...schema.glassDensityPresets.standard }, {
+    glassDensity: 'standard', surfaceOpacity: 82, rimLight: 78, blur: 18, dim: 40,
+  });
+  assert.equal(schema.glassDensityPresets.standard.dim, schema.profileFields.find((field) => field.key === 'dim').default);
+  assert.deepEqual({ ...schema.glassDensityPresets.clear }, {
+    glassDensity: 'clear', surfaceOpacity: 70, rimLight: 60, blur: 10, dim: 16,
+  });
+  assert.deepEqual({ ...schema.glassDensityPresets.frosted }, {
+    glassDensity: 'frosted', surfaceOpacity: 94, rimLight: 88, blur: 28, dim: 36,
+  });
+  // Raw wallpaper override fallbacks are tint-neutral equal-channel graphite
+  // and brushed neutral, with explicit light/dark modes and role-intent alphas.
+  const neutralWallpaper = {
+    '--dsw-alias-bg-layer-1': { light: 'rgba(163, 163, 163, 0.94)', dark: 'rgba(31, 31, 31, 0.94)' },
+    '--dsw-alias-bg-layer-2': { light: 'rgba(190, 190, 190, 0.97)', dark: 'rgba(19, 19, 19, 0.975)' },
+    '--dsw-alias-bg-layer-3': { light: 'rgba(190, 190, 190, 0.94)', dark: 'rgba(46, 46, 46, 0.90)' },
+    '--dsw-alias-bg-layer-4': { light: 'rgba(145, 145, 145, 0.88)', dark: 'rgba(46, 46, 46, 0.96)' },
+    '--dsw-alias-bg-overlay': { light: 'rgba(190, 190, 190, 0.97)', dark: 'rgba(19, 19, 19, 0.975)' },
+    '--dsw-alias-bg-module-platform': { light: 'rgba(163, 163, 163, 0.94)', dark: 'rgba(31, 31, 31, 0.94)' },
+    '--dsw-alias-card-fill': { light: 'rgba(190, 190, 190, 0.94)', dark: 'rgba(46, 46, 46, 0.92)' },
+    '--dsw-alias-card-fill-hover': { light: 'rgba(200, 200, 200, 0.94)', dark: 'rgba(67, 67, 67, 0.96)' },
+  };
+  for (const [token, modes] of Object.entries(neutralWallpaper)) {
+    assert.equal(t.WALLPAPER_TOKENS[token].dark, modes.dark, token + ' dark raw fallback');
+    assert.equal(t.WALLPAPER_TOKENS[token].light, modes.light, token + ' light raw fallback');
+    for (const value of Object.values(modes)) {
+      const channels = value.match(/^rgba\((\d+), (\d+), (\d+), ([0-9.]+)\)$/);
+      assert.ok(channels && channels[1] === channels[2] && channels[2] === channels[3], token + ' equal-channel: ' + value);
+    }
+  }
+  for (const retiredRaw of ['rgba(24, 33, 47, 0.94)', 'rgba(18, 27, 40, 0.975)', 'rgba(30, 42, 59, 0.90)',
+    'rgba(34, 46, 64, 0.90)', 'rgba(16, 24, 36, 0.975)', 'rgba(20, 30, 44, 0.94)', 'rgba(27, 38, 54, 0.94)',
+    'rgba(45, 59, 79, 0.96)']) {
+    assert.ok(!runtime.includes(retiredRaw), 'navy raw wallpaper fallback removed: ' + retiredRaw);
+  }
+  // Host overrideTokens writes these maps inline on body; the builder must
+  // therefore emit the Cool ramp itself rather than relying on CSS inheritance.
+  assert.equal(t.wallpaperTokensForTint('neutral'), t.WALLPAPER_TOKENS);
+  assert.equal(t.wallpaperTokensForTint('unexpected'), t.WALLPAPER_TOKENS);
+  const coolWallpaper = t.wallpaperTokensForTint('cool');
+  assert.notEqual(coolWallpaper, t.WALLPAPER_TOKENS);
+  assert.deepEqual(Object.keys(coolWallpaper).sort(), Object.keys(t.WALLPAPER_TOKENS).sort(), 'Cool swaps only values, keeps complete token map');
+  const coolSurfaces = {
+    '--dsw-alias-bg-layer-1': { light: 'rgba(162, 173, 186, 0.94)', dark: 'rgba(25, 33, 45, 0.94)' },
+    '--dsw-alias-bg-layer-2': { light: 'rgba(186, 196, 206, 0.97)', dark: 'rgba(15, 21, 31, 0.975)' },
+    '--dsw-alias-bg-layer-3': { light: 'rgba(186, 196, 206, 0.94)', dark: 'rgba(40, 48, 60, 0.90)' },
+    '--dsw-alias-bg-layer-4': { light: 'rgba(146, 158, 172, 0.88)', dark: 'rgba(40, 48, 60, 0.96)' },
+    '--dsw-alias-bg-overlay': { light: 'rgba(186, 196, 206, 0.97)', dark: 'rgba(15, 21, 31, 0.975)' },
+    '--dsw-alias-bg-module-platform': { light: 'rgba(162, 173, 186, 0.94)', dark: 'rgba(25, 33, 45, 0.94)' },
+    '--dsw-alias-card-fill': { light: 'rgba(186, 196, 206, 0.94)', dark: 'rgba(40, 48, 60, 0.92)' },
+    '--dsw-alias-card-fill-hover': { light: 'rgba(196, 205, 213, 0.94)', dark: 'rgba(62, 69, 80, 0.96)' },
+  };
+  for (const [token, modes] of Object.entries(coolSurfaces)) {
+    assert.equal(coolWallpaper[token].light, modes.light, token + ' Cool light raw value');
+    assert.equal(coolWallpaper[token].dark, modes.dark, token + ' Cool dark raw value');
+    assert.equal(t.WALLPAPER_TOKENS[token].light, neutralWallpaper[token].light, 'neutral base untouched by Cool builder: ' + token);
+    assert.equal(t.WALLPAPER_TOKENS[token].dark, neutralWallpaper[token].dark, 'neutral base untouched by Cool builder: ' + token);
+  }
+  for (const token of Object.keys(t.WALLPAPER_TOKENS)) {
+    if (Object.hasOwn(coolSurfaces, token)) continue;
+    assert.equal(coolWallpaper[token].light, t.WALLPAPER_TOKENS[token].light, token + ' non-shared light mode preserved');
+    assert.equal(coolWallpaper[token].dark, t.WALLPAPER_TOKENS[token].dark, token + ' non-shared dark mode preserved');
+  }
+  assert.ok(t.WALLPAPER_TOKENS !== coolWallpaper);
+  const wallpaperSync = runtime.slice(runtime.indexOf('function syncWallpaperTokens(forceReplace)'), runtime.indexOf('// ---- IndexedDB', runtime.indexOf('function syncWallpaperTokens(forceReplace)')));
+  assert.ok(wallpaperSync.includes("const tint = currentProfile().tintCast === 'cool' ? 'cool' : 'neutral';"));
+  assert.ok(wallpaperSync.includes('wallpaperTokenDispose && !forceReplace && wallpaperTokenKey === tint'));
+  assert.ok(wallpaperSync.includes('ctx.theme.overrideTokens(BACKDROP_TOKENS_SOURCE, wallpaperTokensForTint(tint))'));
+  assert.ok(wallpaperSync.includes('wallpaperTokenKey = tint;'));
+  assert.ok(wallpaperSync.includes('wallpaperTokenKey = \'\';'));
+  const fresh = t.makeDefaultBackdropSettings();
+  for (const id of ['dark', 'light']) {
+    for (const key of ['glassDensity', 'surfaceOpacity', 'rimLight', 'blur', 'dim']) {
+      assert.equal(fresh.profiles[id][key], schema.glassDensityPresets.standard[key], 'fresh Standard parity: ' + key);
+    }
+  }
+  const visualKeys = ['glassDensity', 'surfaceOpacity', 'wallpaperOpacity', 'blur', 'dim', 'vignette', 'rimLight',
+    'readingProtection', 'barStyle', 'flowSpeed', 'heroGlow', 'tintCast', 'unifiedCommandIsland'];
+  const audioKeys = ['completionCue', 'chimeVolume', 'minRunDuration'];
+  const customized = {
+    ...fresh,
+    enabled: false,
+    accentPreset: 'custom',
+    customAccentHex: '#123456',
+    separateProfiles: false,
+    chimeSound: 'nova-blip',
+    hasCustom: true,
+    customChimeName: 'mine.wav',
+    kind: 'url',
+    url: 'https://example.com/wallpaper.webp',
+    profiles: {
+      dark: {
+        ...fresh.profiles.dark, glassDensity: 'frosted', surfaceOpacity: 94, blur: 28, dim: 16, vignette: 60, rimLight: 88,
+        readingProtection: true, barStyle: 'off', flowSpeed: 100, heroGlow: false, tintCast: 'cool', unifiedCommandIsland: false,
+        completionCue: 'off', chimeVolume: 73, minRunDuration: 23,
+      },
+      light: {
+        ...fresh.profiles.light, glassDensity: 'clear', surfaceOpacity: 70, blur: 10, dim: 16, vignette: 55, rimLight: 60,
+        readingProtection: true, barStyle: 'off', flowSpeed: 0, heroGlow: false, tintCast: 'cool', unifiedCommandIsland: false,
+        completionCue: 'chime', chimeVolume: 35, minRunDuration: 8,
+      },
+    },
+  };
+  const frozenInput = JSON.stringify(customized);
+  const reset = t.resetAppearanceSettings(customized);
+  assert.notEqual(reset, customized);
+  assert.equal(JSON.stringify(customized), frozenInput, 'reset helper is pure');
+  assert.equal(reset.enabled, false);
+  assert.equal(reset.kind, 'url');
+  assert.equal(reset.url, 'https://example.com/wallpaper.webp');
+  assert.equal(reset.accentPreset, 'sapphire');
+  assert.equal(reset.customAccentHex, '#38BDF8');
+  assert.equal(reset.separateProfiles, true);
+  for (const id of ['dark', 'light']) {
+    for (const key of visualKeys) assert.equal(reset.profiles[id][key], fresh.profiles[id][key], 'visual reset ' + id + '.' + key);
+    for (const key of audioKeys) assert.equal(reset.profiles[id][key], customized.profiles[id][key], 'audio/completion preserved ' + id + '.' + key);
+  }
+  for (const key of ['chimeSound', 'hasCustom', 'customChimeName']) {
+    assert.equal(reset[key], customized[key], 'top-level audio metadata preserved: ' + key);
+  }
+  const resetSource = runtime.slice(runtime.indexOf('function resetAppearance()'), runtime.indexOf('async function decodeChimeForValidation'));
+  assert.ok(resetSource.includes('const nextSettings = resetAppearanceSettings(settings);'));
+  assert.ok(!/chimeSound|customChimeName|hasCustom|completionCue|chimeVolume|minRunDuration|deleteStoredChime/.test(resetSource),
+    'Reset Appearance cannot alter audio/completion state or stored custom audio');
+  assert.deepEqual({ ...t.customHexEditorReset('#a1b2c3') }, { value: '#A1B2C3', error: false });
+  assert.deepEqual({ ...t.customHexEditorReset(' #a1b2c3 ') }, { value: '#A1B2C3', error: false });
+  assert.deepEqual({ ...t.customHexEditorReset(undefined) }, { value: '#38BDF8', error: false });
+  assert.deepEqual({ ...t.customHexInputState('not-a-colour') }, { normalized: null, error: true });
+  assert.deepEqual({ ...t.customHexInputState(' #a1b2c3 ') }, { normalized: '#A1B2C3', error: false });
+  const hexEffectStart = runtime.indexOf('const cancelPendingHexCommit = () => {');
+  const hexEditor = runtime.slice(hexEffectStart, runtime.indexOf('// Disabled state: the theme stylesheet', hexEffectStart));
+  assert.ok(hexEditor.includes('const resetState = customHexEditorReset(bg.customAccentHex);'));
+  assert.ok(hexEditor.includes('hexInputRef.current.value = resetState.value;'));
+  assert.ok(hexEditor.includes('}, [selectedAccent, busy, bg.customAccentHex]);'));
+  assert.ok(!runtime.includes('hexDraft') && !runtime.includes('setHexDraft'));
+  for (const seam of ['persistChimeReplacement', 'persistChimeRemoval', 'resetAppearanceSettings', 'customHexEditorReset',
+    'customHexInputState', 'readStoredChime', 'writeStoredChime', 'deleteStoredChime']) {
+    assert.equal(typeof t[seam], 'function', '__test.' + seam);
+  }
+  // Real Cordis contexts are proxies and may throw on unknown property reads.
+  // Chime-store injection must be guarded and shape-checked with an IDB fallback.
+  const injection = runtime.slice(runtime.indexOf('let chimeStore = null;'), runtime.indexOf("if (!chimeStore) {", runtime.indexOf('let chimeStore = null;')));
+  assert.ok(injection.includes('const injected = ctx ? ctx.chimeStore : null;'));
+  assert.ok(injection.includes('} catch (_) { chimeStore = null; }'));
+  assert.ok(injection.includes("typeof injected.read === 'function'"));
+  assert.ok(injection.includes("typeof injected.write === 'function' && typeof injected.remove === 'function'"));
+  assert.ok(runtime.includes('chimeStore = { read: readStoredChime, write: writeStoredChime, remove: deleteStoredChime };'));
+  const replacement = runtime.slice(runtime.indexOf('async function persistChimeReplacement'), runtime.indexOf('async function persistChimeRemoval'));
+  assert.ok(replacement.includes('previous = await store.read()'));
+  assert.ok(replacement.includes('await store.write(record)'));
+  assert.ok(replacement.includes('commitSettings() === true'));
+  assert.ok(replacement.includes('await store.write(previous)'));
+  assert.ok(replacement.includes('await store.remove()'));
+  const removal = runtime.slice(runtime.indexOf('async function persistChimeRemoval'), runtime.indexOf('const BACKDROP_ERROR'));
+  assert.ok(removal.indexOf('commitSettings() === true') < removal.indexOf('await store.remove()'), 'settings commit precedes audio deletion');
 });
 check('audio passive unlock, cancel era and preference sync present', () => {
   for (const token of ["addEventListener('pointerdown', unlock, { passive: true, capture: true })", 'audioEra += 1', 'syncAudioPreferences', 'syncPreferences: syncAudioPreferences']) assert.ok(runtime.includes(token), token);

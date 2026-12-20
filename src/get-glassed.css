@@ -1787,67 +1787,9 @@ body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) [data-shortcut-
   }
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  html body.dsh-gg-active {
-    --dsw-menu-backdrop-filter: none !important;
-    --dsw-mask-blur: none !important;
-  }
-
-  body.dsh-gg-active .__GG_HOST_sidebar_root__:not(.__GG_HOST_sidebar_collapsed__)::before {
-    background: var(--gg-sidebar-solid) !important;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  body.dsh-gg-active .__GG_HOST_chat_root_2__ {
-    background: var(--gg-canvas);
-  }
-
-  body.dsh-gg-active .__GG_HOST_chat_header__:not(.__GG_HOST_chat_headerblank__),
-  body.dsh-gg-active .__GG_HOST_chat_root_4__,
-  body.dsh-gg-active [class*="_0b_jRq_bubble"],
-  body.dsh-gg-active .__GG_HOST_timeline_tools_panel__,
-  body.dsh-gg-active .__GG_HOST_timeline_tools_dialog__,
-  html[data-windows-titlebar] body.dsh-gg-active .__GG_HOST_shell_frame_2__::before {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  body.dsh-gg-active .__GG_HOST_chat_card__ {
-    background: var(--gg-composer-solid) !important;
-    border-color: var(--gg-glass-border) !important;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  body.dsh-gg-active .__GG_HOST_chat_card__::before {
-    display: none;
-  }
-
-  body.dsh-gg-active .__GG_HOST_chat_root_4__ {
-    background: var(--gg-assistant-solid) !important;
-  }
-
-  body.dsh-gg-active .__GG_HOST_timeline_tools_panel__ {
-    background: var(--gg-panel-solid) !important;
-  }
-
-  body.dsh-gg-active .__GG_HOST_timeline_tools_dialog__ {
-    background: var(--gg-dialog-solid) !important;
-  }
-
-  body.dsh-gg-active .__GG_HOST_chat_header__:not(.__GG_HOST_chat_headerblank__) {
-    background: var(--gg-header-solid) !important;
-  }
-
-  body.dsh-gg-active [class*="_0b_jRq_bubble"] {
-    background: var(--gg-bubble-solid) !important;
-  }
-
-  html[data-windows-titlebar] body.dsh-gg-active .__GG_HOST_shell_frame_2__::before {
-    background: var(--gg-titlebar-solid) !important;
-  }
-}
+/* prefers-reduced-transparency: reduce is consolidated at the end of this
+   stylesheet so its opaque text-surface fallback cannot be overridden by later
+   theme/material layers or by Reading Protection being off. */
 
 /* --------------------------------------------------------------------------
    9. Runtime harmony: panes, active accent, scrollbars and optional toggles
@@ -1969,11 +1911,11 @@ body.dsh-gg-active ::-webkit-scrollbar-button {
   height: 0;
 }
 
-/* Reading Protection = off. The default (on, or attr absent) keeps the strong
-   fills and opaque reduced-transparency fallbacks declared above. Turning it
-   off thins composer, panes, dialogs, assistant bubbles, artifact glass and
-   code surfaces so more of the wallpaper reads through; text stays deep slate
-   or smoke-white per palette. */
+/* Reading Protection = off thins composer, panes, dialogs, assistant bubbles,
+   artifact glass and code surfaces in normal rendering so more wallpaper
+   reads through; text stays deep slate or smoke-white per palette. It never
+   weakens the OS reduced-transparency fallback, which is unconditional and
+   consolidated at the end of the stylesheet. */
 html[data-gg-reading-protection="off"] body.dsh-gg-active {
   --gg-alpha-struct: clamp(0.16, calc(var(--gg-surf) * 0.62), 0.68);
   --gg-alpha-strong: clamp(0.16, calc(var(--gg-surf) * 1.1016), 0.74);
@@ -1996,31 +1938,6 @@ html[data-gg-reading-protection="off"][data-gg-backdrop="active"] body[data-ds-d
 html[data-gg-reading-protection="off"] body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) [data-shortcut-modal="settings"],
 html[data-gg-reading-protection="off"][data-gg-backdrop="active"] body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) [data-shortcut-modal="settings"] {
   background: rgba(188, 197, 207, 0.86) !important;
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  /* The OS opaque fallback is preserved while Reading Protection is on. If
-     the user explicitly turns it off, the solid fallbacks become thin glass
-     for the text-bearing surfaces only. */
-  html[data-gg-reading-protection="off"] body.dsh-gg-active .__GG_HOST_chat_card__ {
-    background: color-mix(in srgb, var(--gg-composer-solid) 70%, transparent) !important;
-  }
-
-  html[data-gg-reading-protection="off"] body.dsh-gg-active .__GG_HOST_chat_root_4__ {
-    background: color-mix(in srgb, var(--gg-assistant-solid) 70%, transparent) !important;
-  }
-
-  html[data-gg-reading-protection="off"] body.dsh-gg-active .__GG_HOST_timeline_tools_panel__ {
-    background: color-mix(in srgb, var(--gg-panel-solid) 70%, transparent) !important;
-  }
-
-  html[data-gg-reading-protection="off"] body.dsh-gg-active .__GG_HOST_timeline_tools_dialog__ {
-    background: color-mix(in srgb, var(--gg-dialog-solid) 70%, transparent) !important;
-  }
-
-  html[data-gg-reading-protection="off"] body.dsh-gg-active .__GG_HOST_chat_header__:not(.__GG_HOST_chat_headerblank__) {
-    background: color-mix(in srgb, var(--gg-header-solid) 74%, transparent) !important;
-  }
 }
 
 /* Hover-only card actions are now the permanent fine-pointer behavior:
@@ -4390,6 +4307,13 @@ html:not([data-gg-page-hidden="true"]) body.dsh-gg-active:not(.dsh-gg-paused) ._
   animation-play-state: running !important;
   will-change: transform !important;
 }
+@media (prefers-reduced-motion: reduce) {
+  html:root body.dsh-gg-active.dsh-gg-active .__GG_HOST_sidebar_sessionrow__ [data-state="ongoing"]::after {
+    animation: none !important;
+    animation-play-state: paused !important;
+    will-change: auto !important;
+  }
+}
 @keyframes gg-orbital-spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
@@ -6727,4 +6651,127 @@ html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh
   html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row[data-setting="chimeSound"] { gap:6px !important; }
   html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row[data-setting="chimeSound"] > .dsh-gg-select-picker { flex-basis:96px !important; }
   html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row[data-setting="chimeSound"] > .dsh-gg-chime-test { padding-inline:10px !important; min-width:48px !important; }
+}
+
+/* ======================================================================
+   v2.2.4 — native shared-surface token bridge.
+   Native DSH Appearance tiles/buttons and Trajectory panes consume shared
+   --dsw-alias-bg-* tokens. While wallpaper is active the host override layer
+   previously painted those as navy. Rebind only those shared background
+   tokens on the active themed body, from the runtime tint-aware neutral RGB
+   ramp: Neutral becomes true equal-channel graphite/brushed silver, Cool
+   keeps only its subtle blue-grey slate. Semantic icon/badge colors and
+   selected/hover/focus interaction tokens are deliberately untouched.
+   Low-specificity declarations: no extra :has, selectors or !important.
+   ====================================================================== */
+html[data-gg-bar-style]:root body.dsh-gg-active[data-ds-dark-theme] {
+  --dsw-alias-bg-layer-1: rgba(var(--gg-neu-mid), .94);
+  --dsw-alias-bg-layer-2: rgba(var(--gg-neu-lo), .975);
+  --dsw-alias-bg-layer-3: rgba(var(--gg-neu-hi), .90);
+  --dsw-alias-bg-layer-4: rgba(var(--gg-neu-hi), .96);
+  --dsw-alias-bg-overlay: rgba(var(--gg-neu-lo), .975);
+  --dsw-alias-bg-module-platform: rgba(var(--gg-neu-mid), .94);
+  --dsw-alias-card-fill: rgba(var(--gg-neu-hi), .92);
+  --dsw-alias-card-fill-hover: color-mix(in srgb, rgb(var(--gg-neu-hi)) 90%, #ffffff);
+}
+html[data-gg-bar-style]:root body.dsh-gg-active:not([data-ds-dark-theme]) {
+  --dsw-alias-bg-layer-1: rgba(var(--gg-neu-mid), .94);
+  --dsw-alias-bg-layer-2: rgba(var(--gg-neu-hi), .97);
+  --dsw-alias-bg-layer-3: rgba(var(--gg-neu-hi), .94);
+  --dsw-alias-bg-layer-4: rgba(var(--gg-neu-lo), .88);
+  --dsw-alias-bg-overlay: rgba(var(--gg-neu-hi), .97);
+  --dsw-alias-bg-module-platform: rgba(var(--gg-neu-mid), .94);
+  --dsw-alias-card-fill: rgba(var(--gg-neu-hi), .94);
+  --dsw-alias-card-fill-hover: color-mix(in srgb, rgb(var(--gg-neu-hi)) 85%, #ffffff);
+}
+
+/* ======================================================================
+   v2.2.4 — OS accessibility preferences are unconditional.
+   Reduced transparency is consolidated here, after every normal and
+   wallpaper/material layer, so opaque text surfaces always win regardless
+   of Reading Protection="off", density presets, Surface Opacity, background
+   blur/dim or other runtime profile variables. Solid tokens are fixed
+   palette colours, never alpha-mixed with --gg-surf/--gg-alpha-*.
+   ====================================================================== */
+@media (prefers-reduced-transparency: reduce) {
+  html body.dsh-gg-active {
+    --dsw-menu-backdrop-filter: none !important;
+    --dsw-mask-blur: none !important;
+  }
+
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_sidebar_root__:not(.__GG_HOST_sidebar_collapsed__)::before {
+    background: var(--gg-sidebar-solid) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_chat_root_2__ {
+    background: rgb(var(--gg-neu-lo)) !important;
+  }
+
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_chat_header__:not(.__GG_HOST_chat_headerblank__),
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_chat_root_4__,
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active [class*="_0b_jRq_bubble"],
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_timeline_tools_panel__,
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_timeline_tools_dialog__ {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_chat_card__ {
+    background: var(--gg-composer-solid) !important;
+    border-color: var(--gg-glass-border) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_chat_card__::before {
+    display: none;
+  }
+
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_chat_root_4__ {
+    background: var(--gg-assistant-solid) !important;
+  }
+
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_timeline_tools_panel__ {
+    background: var(--gg-panel-solid) !important;
+  }
+
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_timeline_tools_dialog__ {
+    background: var(--gg-dialog-solid) !important;
+  }
+
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_chat_header__:not(.__GG_HOST_chat_headerblank__) {
+    background: var(--gg-header-solid) !important;
+  }
+
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active [class*="_0b_jRq_bubble"] {
+    background: var(--gg-bubble-solid) !important;
+  }
+
+  /* Native Appearance tiles/module buttons and Trajectory viewport, toolbar,
+     search, plot, history and split/table surfaces consume these shared
+     tokens. Under OS reduced transparency they resolve to solid opaque
+     palette RGB values, never alpha or tinted navy. Higher specificity than
+     the normal bridge above; semantic icons/badges remain untouched. */
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] {
+    --dsw-alias-bg-layer-1: rgb(var(--gg-neu-mid)) !important;
+    --dsw-alias-bg-layer-2: rgb(var(--gg-neu-lo)) !important;
+    --dsw-alias-bg-layer-3: rgb(var(--gg-neu-hi)) !important;
+    --dsw-alias-bg-layer-4: rgb(var(--gg-neu-hi)) !important;
+    --dsw-alias-bg-overlay: rgb(var(--gg-neu-lo)) !important;
+    --dsw-alias-bg-module-platform: rgb(var(--gg-neu-mid)) !important;
+    --dsw-alias-card-fill: rgb(var(--gg-neu-hi)) !important;
+    --dsw-alias-card-fill-hover: color-mix(in srgb, rgb(var(--gg-neu-hi)) 90%, #ffffff) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) {
+    --dsw-alias-bg-layer-1: rgb(var(--gg-neu-mid)) !important;
+    --dsw-alias-bg-layer-2: rgb(var(--gg-neu-hi)) !important;
+    --dsw-alias-bg-layer-3: rgb(var(--gg-neu-hi)) !important;
+    --dsw-alias-bg-layer-4: rgb(var(--gg-neu-lo)) !important;
+    --dsw-alias-bg-overlay: rgb(var(--gg-neu-hi)) !important;
+    --dsw-alias-bg-module-platform: rgb(var(--gg-neu-mid)) !important;
+    --dsw-alias-card-fill: rgb(var(--gg-neu-hi)) !important;
+    --dsw-alias-card-fill-hover: color-mix(in srgb, rgb(var(--gg-neu-hi)) 85%, #ffffff) !important;
+  }
 }

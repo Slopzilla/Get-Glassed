@@ -65,7 +65,7 @@ const PROFILE_FIELDS = [
 
 const schema = {
   name: '@local/get-glassed',
-  version: '2.2.3',
+  version: '2.2.4',
   localeNamespace: 'getGlassed',
   tokenSource: '@local/dsh-get-glassed/tokens',
   backdropTokenSource: '@local/dsh-get-glassed/backdrop-tokens',
@@ -95,7 +95,7 @@ const schema = {
   },
   glassDensityPresets: {
     clear: { glassDensity: 'clear', surfaceOpacity: 70, rimLight: 60, blur: 10, dim: 16 },
-    standard: { glassDensity: 'standard', surfaceOpacity: 82, rimLight: 78, blur: 18, dim: 24 },
+    standard: { glassDensity: 'standard', surfaceOpacity: 82, rimLight: 78, blur: 18, dim: 40 },
     frosted: { glassDensity: 'frosted', surfaceOpacity: 94, rimLight: 88, blur: 28, dim: 36 },
   },
   legacyDensitySurfaces: { clear: 30, standard: 58, frosted: 82 },

@@ -1,7 +1,7 @@
 {
   "name": "@local/get-glassed",
   "displayName": "Get Glassed!",
-  "version": "2.2.3",
+  "version": "2.2.4",
   "private": true,
   "description": "A calm, tactile glass theme for DeepSeek Harness with gemstone accents, wallpapers, four-section Settings, unified dropdowns and three-control Progress Bars — Facet/Off bar style, Motion Speed and Active Bar Glow — with glass-native Facet motion, custom accents and local completion chimes.",
   "license": "MIT",
@@ -39,7 +39,8 @@
   },
   "scripts": {
     "build": "node ./scripts/build.cjs",
-    "test": "node ./tests/run.cjs"
+    "test": "node ./tests/run.cjs && node ./tests/behavior.cjs",
+    "pack:release": "node ./scripts/package-release.cjs"
   },
   "dsh": {
     "bundle": {

@@ -2,6 +2,19 @@
 
 A plain record of what changed in each release of Get Glassed!. Newest first.
 
+## [2.2.4] — 2026-12-20
+
+- **Reduced transparency now works unconditionally.** When the system asks for less transparency, the glass falls back to its solid surfaces straight away, without depending on another appearance setting. The running-session orbital indicator now also respects reduced motion and holds still when motion is reduced.
+- **More native Settings and Trajectory surfaces now match the glass.** The Appearance Light and System cards, Font size pill, Edit shortcuts and Import controls in Settings, along with Trajectory's toolbar, waterfall, search and event surfaces, now use Get Glassed!'s neutral token bridge: smoked graphite in Dark, Cool slate where the Cool tint applies, and brushed silver in Light. Semantic badges and timeline colors keep their meaning, and reduced-transparency fallbacks stay fully opaque.
+- **Safer custom chime changes.** Replacing or removing a custom sound is now transactional. If saving the change fails partway, the previous stored sound and sound preference are restored instead of leaving a half-applied setting behind.
+- **Standard density matches the Dim default.** Choosing the Standard preset now keeps Dim at **40%**, the same balanced value fresh installs already use, instead of dropping it back to 24%.
+- **Stale custom Accent errors cleaned up.** An old invalid custom hex message no longer lingers after the value is corrected or the Accent selection moves on.
+- **Reset Appearance Defaults is appearance-only for audio.** It no longer changes your completion alert, chime volume, minimum duration, chosen sound or custom audio. Those audio choices stay exactly as you set them.
+- **Executable behavioral checks added.** Alongside the existing contract checks, a new behavioral harness exercises real helpers and failure paths. `npm test` runs both the verification and behavioral checks.
+- **Accurate docs and current Progress Lab labels.** The README developer notes now describe the real build, test and packaging commands without a stale hardcoded check total, Progress Lab and version labels are updated, and the four-section Settings wording remains current. The existing Gallery WebP files were **not** refreshed during this local pass, so the two Settings gallery images still show the older interface; recapturing them from the final v2.2.4 Electron build remains pending.
+- **Release packaging hardened.** Added a dependency-free release packager, `npm run pack:release` (or `node scripts/package-release.cjs`). It builds a deterministic sorted ZIP under `artifacts/release-v<version>/get-glassed-v<version>.zip` containing the installable plugin, tests, and the `docs/screenshots/v2` gallery files, so relative README images resolve inside the extracted archive. It reports the archive path, contents, size and SHA-256.
+- **No new features or settings.** This is an accessibility, reliability, documentation and packaging polish release. Saved settings stay schema v6 with the same 16 fields and keys and the same fresh defaults.
+
 ## [2.2.3] — 2026-12-20
 
 ### Settings and controls

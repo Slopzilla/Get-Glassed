@@ -289,6 +289,38 @@ window.__ModuleLoader__.load({
     function readStoredChime() { return chimeDbRequest('readonly', (store) => store.get(CHIME_DB_KEY)); }
     function writeStoredChime(record) { return chimeDbRequest('readwrite', (store) => store.put(record, CHIME_DB_KEY)); }
     function deleteStoredChime() { return chimeDbRequest('readwrite', (store) => store.delete(CHIME_DB_KEY)); }
+    // Transactional persistence helpers for the custom chime. Settings remain
+    // the commit point: a replacement stages the previous IndexedDB record and
+    // restores it if the settings write fails; removal writes settings before
+    // deleting audio so a failed write never discards the saved sound.
+    async function persistChimeReplacement(store, record, commitSettings) {
+      let previous;
+      try { previous = await store.read(); } catch (_) {
+        return { ok: false, stage: 'read', rollback: 'none', hadPrevious: false };
+      }
+      const hadPrevious = previous !== undefined && previous !== null;
+      try { await store.write(record); } catch (_) {
+        return { ok: false, stage: 'write', rollback: 'none', hadPrevious };
+      }
+      let committed = false;
+      try { committed = commitSettings() === true; } catch (_) { committed = false; }
+      if (committed) return { ok: true, stage: 'committed', rollback: 'none', hadPrevious };
+      let rollback = 'none';
+      if (hadPrevious) {
+        try { await store.write(previous); rollback = 'restored'; } catch (_) { rollback = 'failed'; }
+      } else {
+        try { await store.remove(); rollback = 'removed'; } catch (_) { rollback = 'failed'; }
+      }
+      return { ok: false, stage: 'settings', rollback, hadPrevious };
+    }
+    async function persistChimeRemoval(store, commitSettings) {
+      let committed = false;
+      try { committed = commitSettings() === true; } catch (_) { committed = false; }
+      if (!committed) return { ok: false, stage: 'settings', deleted: false };
+      let deleted = true;
+      try { await store.remove(); } catch (_) { deleted = false; }
+      return { ok: true, stage: 'committed', deleted };
+    }
     const BACKDROP_ERROR = Object.freeze({
       BAD_TYPE: 'background.badType',
       BAD_SIZE: 'background.badSize',
@@ -330,28 +362,28 @@ window.__ModuleLoader__.load({
         light: 'rgba(247, 249, 252, 0.58)', dark: 'rgba(8, 12, 19, 0.30)',
       }),
       '--dsw-alias-bg-layer-1': Object.freeze({
-        light: 'rgba(251, 252, 254, 0.90)', dark: 'rgba(24, 33, 47, 0.94)',
+        light: 'rgba(163, 163, 163, 0.94)', dark: 'rgba(31, 31, 31, 0.94)',
       }),
       '--dsw-alias-bg-layer-2': Object.freeze({
-        light: 'rgba(248, 250, 253, 0.97)', dark: 'rgba(18, 27, 40, 0.975)',
+        light: 'rgba(190, 190, 190, 0.97)', dark: 'rgba(19, 19, 19, 0.975)',
       }),
       '--dsw-alias-bg-layer-3': Object.freeze({
-        light: 'rgba(250, 252, 254, 0.88)', dark: 'rgba(30, 42, 59, 0.90)',
+        light: 'rgba(190, 190, 190, 0.94)', dark: 'rgba(46, 46, 46, 0.90)',
       }),
       '--dsw-alias-bg-layer-4': Object.freeze({
-        light: 'rgba(228, 235, 244, 0.88)', dark: 'rgba(34, 46, 64, 0.90)',
+        light: 'rgba(145, 145, 145, 0.88)', dark: 'rgba(46, 46, 46, 0.96)',
       }),
       '--dsw-alias-bg-overlay': Object.freeze({
-        light: 'rgba(248, 250, 253, 0.97)', dark: 'rgba(16, 24, 36, 0.975)',
+        light: 'rgba(190, 190, 190, 0.97)', dark: 'rgba(19, 19, 19, 0.975)',
       }),
       '--dsw-alias-bg-module-platform': Object.freeze({
-        light: 'rgba(248, 251, 253, 0.92)', dark: 'rgba(20, 30, 44, 0.94)',
+        light: 'rgba(163, 163, 163, 0.94)', dark: 'rgba(31, 31, 31, 0.94)',
       }),
       '--dsw-alias-card-fill': Object.freeze({
-        light: 'rgba(252, 253, 255, 0.88)', dark: 'rgba(27, 38, 54, 0.94)',
+        light: 'rgba(190, 190, 190, 0.94)', dark: 'rgba(46, 46, 46, 0.92)',
       }),
       '--dsw-alias-card-fill-hover': Object.freeze({
-        light: 'rgba(255, 255, 255, 0.94)', dark: 'rgba(45, 59, 79, 0.96)',
+        light: 'rgba(200, 200, 200, 0.94)', dark: 'rgba(67, 67, 67, 0.96)',
       }),
       '--dsw-alias-card-tile-fill': Object.freeze({
         light: 'rgba(255, 255, 255, 0.52)', dark: 'rgba(255, 255, 255, 0.10)',
@@ -423,6 +455,29 @@ window.__ModuleLoader__.load({
         light: 'rgba(255, 255, 255, 0.72)', dark: 'rgba(9, 15, 25, 0.72)',
       }),
     });
+    // Host theme.overrideTokens() applies WALLPAPER_TOKENS as inline body
+    // custom properties, so the raw fallback itself must carry the active tint.
+    // WALLPAPER_TOKENS stays the neutral base; Cool swaps only the eight shared
+    // native surfaces to the same tint-aware RGB ramps the CSS bridge consumes.
+    const COOL_WALLPAPER_SURFACES = Object.freeze({
+      '--dsw-alias-bg-layer-1': Object.freeze({ light: 'rgba(162, 173, 186, 0.94)', dark: 'rgba(25, 33, 45, 0.94)' }),
+      '--dsw-alias-bg-layer-2': Object.freeze({ light: 'rgba(186, 196, 206, 0.97)', dark: 'rgba(15, 21, 31, 0.975)' }),
+      '--dsw-alias-bg-layer-3': Object.freeze({ light: 'rgba(186, 196, 206, 0.94)', dark: 'rgba(40, 48, 60, 0.90)' }),
+      '--dsw-alias-bg-layer-4': Object.freeze({ light: 'rgba(146, 158, 172, 0.88)', dark: 'rgba(40, 48, 60, 0.96)' }),
+      '--dsw-alias-bg-overlay': Object.freeze({ light: 'rgba(186, 196, 206, 0.97)', dark: 'rgba(15, 21, 31, 0.975)' }),
+      '--dsw-alias-bg-module-platform': Object.freeze({ light: 'rgba(162, 173, 186, 0.94)', dark: 'rgba(25, 33, 45, 0.94)' }),
+      '--dsw-alias-card-fill': Object.freeze({ light: 'rgba(186, 196, 206, 0.94)', dark: 'rgba(40, 48, 60, 0.92)' }),
+      '--dsw-alias-card-fill-hover': Object.freeze({ light: 'rgba(196, 205, 213, 0.94)', dark: 'rgba(62, 69, 80, 0.96)' }),
+    });
+    function wallpaperTokensForTint(tint) {
+      if (tint !== 'cool') return WALLPAPER_TOKENS;
+      return Object.freeze(Object.fromEntries(Object.entries(WALLPAPER_TOKENS).map(([name, modes]) => [
+        name,
+        COOL_WALLPAPER_SURFACES[name]
+          ? Object.freeze({ light: COOL_WALLPAPER_SURFACES[name].light, dark: COOL_WALLPAPER_SURFACES[name].dark })
+          : modes,
+      ])));
+    }
     const MOTION_SELECTOR = '.timeline-progress';
 
     const COPY = {
@@ -557,6 +612,31 @@ window.__ModuleLoader__.load({
     function makeDefaultBackdropSettings() {
       return { ...BACKDROP_DEFAULTS, profiles: makeDefaultProfiles() };
     }
+    // Reset Appearance restores visual/profile appearance only. Completion,
+    // volume, duration, preferred chime and custom-chime metadata/audio stay
+    // exactly as they were.
+    function resetAppearanceSettings(settings) {
+      const defaults = makeDefaultBackdropSettings();
+      const preserved = ['completionCue', 'chimeVolume', 'minRunDuration'];
+      const profiles = {};
+      for (const id of PROFILE_IDS) {
+        const current = settings && settings.profiles && settings.profiles[id];
+        const profile = { ...defaults.profiles[id] };
+        if (current && typeof current === 'object') {
+          for (const key of preserved) {
+            if (Object.prototype.hasOwnProperty.call(current, key)) profile[key] = current[key];
+          }
+        }
+        profiles[id] = profile;
+      }
+      return {
+        ...settings,
+        accentPreset: defaults.accentPreset,
+        customAccentHex: defaults.customAccentHex,
+        separateProfiles: defaults.separateProfiles,
+        profiles,
+      };
+    }
 
     function clampInteger(value, min, max) {
       return Math.min(max, Math.max(min, Math.round(value)));
@@ -580,6 +660,19 @@ window.__ModuleLoader__.load({
       const trimmed = value.trim();
       if (!/^#[0-9a-fA-F]{6}$/.test(trimmed)) return null;
       return `#${trimmed.slice(1).toUpperCase()}`;
+    }
+    // Pure state helpers shared by the custom hex editor and behavior tests.
+    // A remount/entry/busy transition always restores the valid persisted hex
+    // and clears any stale draft error; draft input only reports validity.
+    function customHexEditorReset(persistedHex) {
+      return {
+        value: normalizeHexColor(persistedHex) || DEFAULT_CUSTOM_ACCENT_HEX,
+        error: false,
+      };
+    }
+    function customHexInputState(raw) {
+      const normalized = normalizeHexColor(raw == null ? '' : String(raw));
+      return { normalized, error: normalized === null };
     }
 
     function decodeBase64Text(encoded) {
@@ -2445,6 +2538,7 @@ window.__ModuleLoader__.load({
       let backdropRenderKey = '';
       let wallpaperTokenDispose = null;
       let wallpaperTokenApplying = false;
+      let wallpaperTokenKey = '';
       let glassTokenDispose = null;
       let glassTokenApplying = false;
       let motionCleanup = null;
@@ -2455,8 +2549,23 @@ window.__ModuleLoader__.load({
       // persisted and never published. Cleared by the next real publish.
       let accentPreview = null;
       let customChimeBlob = null;
+      let customChimeUnavailable = false;
       let chimeBusy = false;
       let chimeError = null;
+      // Production Cordis contexts are proxies that may throw on unknown
+      // property reads. Only accept an explicitly shaped test store; every
+      // real context falls back to the built-in IndexedDB helpers.
+      let chimeStore = null;
+      try {
+        const injected = ctx ? ctx.chimeStore : null;
+        if (injected && typeof injected.read === 'function'
+          && typeof injected.write === 'function' && typeof injected.remove === 'function') {
+          chimeStore = injected;
+        }
+      } catch (_) { chimeStore = null; }
+      if (!chimeStore) {
+        chimeStore = { read: readStoredChime, write: writeStoredChime, remove: deleteStoredChime };
+      }
 
       function makeSnapshot() {
         const resolvedPalette = resolvedProfileId();
@@ -2474,6 +2583,7 @@ window.__ModuleLoader__.load({
           customAccentHex: settings.customAccentHex,
           customChimeName: settings.customChimeName,
           hasCustom: settings.hasCustom,
+          customChimeUnavailable,
           chimeSound: settings.chimeSound,
           chimeBusy,
           chimeError,
@@ -3008,6 +3118,7 @@ window.__ModuleLoader__.load({
         if (!shouldApply) {
           const release = wallpaperTokenDispose;
           wallpaperTokenDispose = null;
+          wallpaperTokenKey = '';
           if (!release) return;
           wallpaperTokenApplying = true;
           try {
@@ -3017,11 +3128,13 @@ window.__ModuleLoader__.load({
           }
           return;
         }
-        if (wallpaperTokenDispose && !forceReplace) return;
+        const tint = currentProfile().tintCast === 'cool' ? 'cool' : 'neutral';
+        if (wallpaperTokenDispose && !forceReplace && wallpaperTokenKey === tint) return;
         wallpaperTokenApplying = true;
         try {
           const release = wallpaperTokenDispose;
           wallpaperTokenDispose = null;
+          wallpaperTokenKey = '';
           if (release) {
             try {
               release();
@@ -3029,10 +3142,12 @@ window.__ModuleLoader__.load({
           }
           if (!mounted || disposed || settings.enabled !== true || !active
             || typeof active.displayUrl !== 'string') return;
-          const nextDispose = ctx.theme.overrideTokens(BACKDROP_TOKENS_SOURCE, WALLPAPER_TOKENS);
+          const nextDispose = ctx.theme.overrideTokens(BACKDROP_TOKENS_SOURCE, wallpaperTokensForTint(tint));
           wallpaperTokenDispose = typeof nextDispose === 'function' ? nextDispose : () => {};
+          wallpaperTokenKey = tint;
         } catch (_) {
           wallpaperTokenDispose = null;
+          wallpaperTokenKey = '';
         } finally {
           wallpaperTokenApplying = false;
         }
@@ -3894,19 +4009,11 @@ window.__ModuleLoader__.load({
 
       function resetAppearance() {
         if (!canAct()) return false;
-        const defaults = makeDefaultBackdropSettings();
-        // Master enable is intentionally left as-is; see README/contract.
-        const nextSettings = {
-          ...settings,
-          accentPreset: defaults.accentPreset,
-          customAccentHex: defaults.customAccentHex,
-          chimeSound: defaults.chimeSound,
-          separateProfiles: defaults.separateProfiles,
-          profiles: defaults.profiles,
-        };
+        // Master enable and every audio/completion preference are intentionally
+        // left untouched; only visual/profile appearance is reset.
+        const nextSettings = resetAppearanceSettings(settings);
         const changed = settings.accentPreset !== nextSettings.accentPreset
           || settings.customAccentHex !== nextSettings.customAccentHex
-          || settings.chimeSound !== nextSettings.chimeSound
           || settings.separateProfiles !== nextSettings.separateProfiles
           || !profilesEqual(settings.profiles, nextSettings.profiles);
         return commitAppearance(nextSettings, changed);
@@ -3973,19 +4080,22 @@ window.__ModuleLoader__.load({
           const rawName = typeof file.name === 'string' ? file.name.trim() : '';
           const name = (rawName || 'Custom Chime').slice(0, CHIME_MAX_NAME_LENGTH);
           const record = { blob: file, name, type: file.type, updatedAt: Date.now() };
-          try { await writeStoredChime(record); } catch (_) {
+          const nextSettings = { ...settings, hasCustom: true, customChimeName: name, chimeSound: 'custom' };
+          let persisted;
+          try {
+            persisted = await persistChimeReplacement(chimeStore, record, () => {
+              if (!mounted || disposed) return false;
+              return writeBackdropSettings(nextSettings);
+            });
+          } catch (_) { persisted = { ok: false, stage: 'write', rollback: 'none', hadPrevious: false }; }
+          if (!persisted.ok) {
             if (!mounted || disposed) return false;
             chimeError = CHIME_ERROR.SAVE_FAILED; chimeBusy = false; publish(); return false;
           }
           if (!mounted || disposed) return false;
-          const nextSettings = { ...settings, hasCustom: true, customChimeName: name, chimeSound: 'custom' };
-          if (!writeBackdropSettings(nextSettings)) {
-            try { await deleteStoredChime(); } catch (_) {}
-            if (!mounted || disposed) return false;
-            chimeError = CHIME_ERROR.SAVE_FAILED; chimeBusy = false; publish(); return false;
-          }
           settings = nextSettings;
           customChimeBlob = file;
+          customChimeUnavailable = false;
           chimeError = null;
           chimeBusy = false;
           publish();
@@ -4000,34 +4110,61 @@ window.__ModuleLoader__.load({
         if (!mounted || disposed || chimeBusy) return false;
         chimeBusy = true;
         publish();
-        let deleted = true;
-        try { await deleteStoredChime(); } catch (_) { deleted = false; }
-        if (!mounted || disposed) return false;
         const nextSettings = { ...settings, hasCustom: false, customChimeName: '', chimeSound: PRIMARY_CHIME_SOUND };
-        if (!writeBackdropSettings(nextSettings)) {
-          chimeBusy = false; chimeError = CHIME_ERROR.SAVE_FAILED; publish(); return false;
+        let removed;
+        try {
+          removed = await persistChimeRemoval(chimeStore, () => {
+            if (!mounted || disposed) return false;
+            return writeBackdropSettings(nextSettings);
+          });
+        } catch (_) { removed = { ok: false, stage: 'settings', deleted: false }; }
+        if (!removed.ok) {
+          if (mounted && !disposed) {
+            chimeBusy = false; chimeError = CHIME_ERROR.SAVE_FAILED; publish();
+          }
+          return false;
         }
+        if (!mounted || disposed) return false;
         settings = nextSettings;
         customChimeBlob = null;
-        chimeError = deleted ? null : CHIME_ERROR.SAVE_FAILED;
+        customChimeUnavailable = false;
+        chimeError = removed.deleted ? null : CHIME_ERROR.SAVE_FAILED;
         chimeBusy = false;
         publish();
         return true;
       }
 
       async function initializeChime() {
-        if (!mounted || disposed || !settings.hasCustom) { customChimeBlob = null; return; }
+        if (!mounted || disposed || !settings.hasCustom) {
+          customChimeBlob = null;
+          customChimeUnavailable = false;
+          return;
+        }
         try {
-          const record = await readStoredChime();
+          const record = await chimeStore.read();
           if (!mounted || disposed) return;
           if (!record || typeof Blob === 'undefined' || !(record.blob instanceof Blob)
             || validateChimeFile(record.blob) !== null) {
+            // The store answered but no usable audio exists. Reconcile the
+            // stale metadata so the menu cannot offer an unplayable custom
+            // entry. If the preferred sound was custom, fall back to Pulse
+            // with the existing load-failed explanation.
             customChimeBlob = null;
-            chimeError = settings.chimeSound === 'custom' ? CHIME_ERROR.LOAD_FAILED : null;
-            if (chimeError) publish();
+            customChimeUnavailable = true;
+            const wantedCustom = settings.chimeSound === 'custom';
+            const nextSettings = {
+              ...settings, hasCustom: false, customChimeName: '',
+              chimeSound: wantedCustom ? PRIMARY_CHIME_SOUND : settings.chimeSound,
+            };
+            try { writeBackdropSettings(nextSettings); } catch (_) {}
+            if (!mounted || disposed) return;
+            settings = nextSettings;
+            chimeError = wantedCustom ? CHIME_ERROR.LOAD_FAILED : null;
+            publish();
             return;
           }
           customChimeBlob = record.blob;
+          customChimeUnavailable = false;
           if (typeof record.name === 'string' && record.name && record.name !== settings.customChimeName) {
             const nextSettings = { ...settings, customChimeName: record.name.slice(0, CHIME_MAX_NAME_LENGTH) };
             if (writeBackdropSettings(nextSettings)) settings = nextSettings;
@@ -4037,8 +4174,12 @@ window.__ModuleLoader__.load({
         } catch (_) {
           if (!mounted || disposed) return;
           customChimeBlob = null;
+          // A read failure may be transient. Keep the metadata so Remove is
+          // available and a later reload can recover, but do not offer the
+          // unavailable entry in the menu during this session.
+          customChimeUnavailable = true;
           chimeError = settings.chimeSound === 'custom' ? CHIME_ERROR.LOAD_FAILED : null;
-          if (chimeError) publish();
+          publish();
         }
       }
 
@@ -4100,6 +4241,7 @@ window.__ModuleLoader__.load({
         chimeBusy = false;
         chimeError = null;
         customChimeBlob = null;
+        customChimeUnavailable = false;
         settings = makeDefaultBackdropSettings();
         void initialize();
         void initializeChime();
@@ -4116,6 +4258,7 @@ window.__ModuleLoader__.load({
         busy = null;
         appearanceError = null;
         customChimeBlob = null;
+        customChimeUnavailable = false;
         chimeBusy = false;
         chimeError = null;
         stopMotionAndCues();
@@ -4300,7 +4443,6 @@ window.__ModuleLoader__.load({
           pickerContextRef.current = { active, busy, persisted: bg.customAccentHex };
           const [urlDraft, setUrlDraft] = React.useState('');
           const [openMenu, setOpenMenu] = React.useState(null);
-          const [, setHexDraft] = React.useState(bg.customAccentHex);
           const [hexError, setHexError] = React.useState(false);
           const cancelPendingHexCommit = () => {
             if (hexTimerRef.current !== null) {
@@ -4315,16 +4457,17 @@ window.__ModuleLoader__.load({
             setOpenMenu((current) => (current === 'chimeSound' ? null : current));
           }, [bg.hasCustom, bg.customChimeName, bg.chimeSound]);
           React.useEffect(() => {
-            // A persisted change (native picker, reset, another profile sync or
-            // a completed debounce) is the source of truth for the editable
-            // draft; cancel any stale pending text commit first.
+            // A persisted change, entering/leaving Custom or a busy transition
+            // resets the editable text to the current valid persisted colour.
+            // Cancel stale pending commits and clear any obsolete draft error
+            // when the custom editor is remounted or disabled.
             cancelPendingHexCommit();
-            setHexDraft(bg.customAccentHex);
-            setHexError(false);
+            const resetState = customHexEditorReset(bg.customAccentHex);
+            setHexError(resetState.error);
             try {
-              if (hexInputRef.current) hexInputRef.current.value = bg.customAccentHex;
+              if (hexInputRef.current) hexInputRef.current.value = resetState.value;
             } catch (_) {}
-          }, [bg.customAccentHex]);
+          }, [selectedAccent, busy, bg.customAccentHex]);
           React.useEffect(() => () => { cancelPendingHexCommit(); }, []);
           // M4 native color picker: React only renders the controlled node.
           // Native input/change/blur listeners are owned here so continuous
@@ -4420,7 +4563,6 @@ window.__ModuleLoader__.load({
               if (normalized === null) return;
               const applied = backdrop.setCustomAccentHex(normalized);
               if (applied) {
-                setHexDraft(normalized);
                 setHexError(false);
                 try { if (hexInputRef.current) hexInputRef.current.value = normalized; } catch (_) {}
               } else {
@@ -4558,18 +4700,13 @@ window.__ModuleLoader__.load({
             if (busy) return;
             const raw = event && event.target ? String(event.target.value) : '';
             cancelPendingHexCommit();
-            setHexDraft(raw);
-            const normalized = normalizeHexColor(raw);
-            if (normalized === null) {
-              setHexError(true);
-              return;
-            }
-            setHexError(false);
+            const { normalized, error: invalidHex } = customHexInputState(raw);
+            setHexError(invalidHex);
+            if (normalized === null) return;
             hexTimerRef.current = setTimeout(() => {
               hexTimerRef.current = null;
               const applied = backdrop.setCustomAccentHex(normalized);
               if (applied) {
-                setHexDraft(normalized);
                 try { if (hexInputRef.current) hexInputRef.current.value = normalized; } catch (_) {}
               }
             }, 180);
@@ -4579,15 +4716,11 @@ window.__ModuleLoader__.load({
             if (busy) return false;
             cancelPendingHexCommit();
             const raw = rawValue == null ? '' : String(rawValue);
-            const normalized = normalizeHexColor(raw);
-            if (normalized === null) {
-              setHexError(true);
-              return false;
-            }
-            setHexError(false);
+            const { normalized, error: invalidHex } = customHexInputState(raw);
+            setHexError(invalidHex);
+            if (normalized === null) return false;
             const applied = backdrop.setCustomAccentHex(normalized);
             if (applied) {
-              setHexDraft(normalized);
               try { if (hexInputRef.current) hexInputRef.current.value = normalized; } catch (_) {}
             }
             return applied;
@@ -5164,7 +5297,7 @@ window.__ModuleLoader__.load({
             ? bg.customChimeName.slice(0, 40)
             : t('cues.chimeCustomFallback');
           const chimeStoredPreference = CHIME_SOUND_IDS.includes(bg.chimeSound) ? bg.chimeSound : PRIMARY_CHIME_SOUND;
-          const chimeEffective = chimeStoredPreference === 'custom' && !chimeHasCustom
+          const chimeEffective = chimeStoredPreference === 'custom' && (!chimeHasCustom || bg.customChimeUnavailable === true)
             ? PRIMARY_CHIME_SOUND
             : chimeStoredPreference;
           const chimeNovaLabel = t('cues.chimeNova');
@@ -5181,7 +5314,7 @@ window.__ModuleLoader__.load({
             { kind: 'option', key: 'pulse-courier', value: 'pulse-courier', label: chimePulseLabel, selected: chimeEffective === 'pulse-courier' },
             { kind: 'option', key: 'nova-blip', value: 'nova-blip', label: chimeNovaLabel, selected: chimeEffective === 'nova-blip' },
           ];
-          if (chimeHasCustom) {
+          if (chimeHasCustom && bg.customChimeUnavailable !== true) {
             chimeEntries.push({ kind: 'option', key: 'custom', value: 'custom', label: chimeCustomName, selected: chimeEffective === 'custom' });
           }
           chimeEntries.push({ kind: 'divider', key: 'divider' });
@@ -5447,10 +5580,12 @@ window.__ModuleLoader__.load({
       GET_GLASSED_VERSION,
       // Internal, non-enumerable-style test hooks (no UI, no host injection).
       __test: {
-        SCHEMA, PROFILE_DEFAULTS, NUMERIC_PROFILE_RANGES, GLASS_DENSITY_PRESETS,
+        SCHEMA, PROFILE_DEFAULTS, NUMERIC_PROFILE_RANGES, GLASS_DENSITY_PRESETS, WALLPAPER_TOKENS, wallpaperTokensForTint,
         makeDefaultBackdropSettings, sanitizeProfile, sanitizeBackdropSettings,
-        serializeProfile, readBackdropSettings, writeBackdropSettings,
-        normalizeHexColor, validateBackdropUrl, preserveCorruptBackdrop,
+        serializeProfile, readBackdropSettings, writeBackdropSettings, resetAppearanceSettings,
+        normalizeHexColor, customHexEditorReset, customHexInputState, validateBackdropUrl, preserveCorruptBackdrop,
+        persistChimeReplacement, persistChimeRemoval,
+        readStoredChime, writeStoredChime, deleteStoredChime,
         createBackdropController, createCueEngine, readHeroState, installComposerIsolation,
         validateChimeFile, CHIME_ERROR, CHIME_MAX_BYTES, CHIME_MIME_TYPES,
         CHIME_DB_NAME, CHIME_DB_STORE, CHIME_DB_KEY, CHIME_MAX_PLAY_SECONDS,
