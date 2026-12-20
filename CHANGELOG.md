@@ -2,6 +2,47 @@
 
 A plain record of what changed in each release of Get Glassed!. Newest first.
 
+## [2.2.3] — 2026-12-20
+
+### Settings and controls
+- Reorganized Get Glassed! Settings into four clear sections: **Background**, **Glass & Surface**, **Progress Bars**, and **Completion Alerts**. The Dark/Light theme cards, Accent selector, and Reset Appearance Defaults footer are unchanged.
+- Merged Glass Tuning and Cards & Surface into **Glass & Surface**. Its controls run from top to bottom: Density, Glass Tint, Surface Opacity, Edge Vignette, a subtle divider, Unified Command Island, and Reading Protection.
+- Simplified visible control names: **Glass Density** became **Density**, **Glass Tint Cast** became **Glass Tint**, **Hero Bar Glow** became **Active Bar Glow**, **Completion Cue** became **Completion Alert**, **Run Cues** became **Completion Alerts**, and **Minimum Run Duration** became **Minimum Duration**.
+- Moved **Reading Protection** beside Unified Command Island in Glass & Surface and made it start **off** for fresh installs and Reset, keeping the clearer, glassier look by default. Turning it on still adds denser backing behind text. Its saved preference key is unchanged.
+- Cleaned up **Background**: the preview banner carries Reset at its top-right with no helper paragraph, the stray Image link label is gone, the image row reads Choose image with PNG, JPEG, WebP · max 12 MB, the URL field reads Paste image URL..., and Blur and Dim follow in order.
+- Placed a compact **Test** button directly beside **Chime Sound** and removed the separate Test Cue row. It still previews the selected alert and sound immediately.
+- These were naming and layout changes only: existing settings, defaults, behavior, and persisted configuration field names remain compatible.
+
+### Menus and appearance
+- Unified all four custom Settings dropdowns — Accent, Bar Style, Completion Alert, and Chime Sound — on one shared GlassSelect control and one dense, raised glass surface. Open menus no longer let sliders or switches bleed through, and all use the same selected-row rim, check mark, focus, and keyboard behavior.
+- Removed the obsolete per-menu dropdown styling and dormant legacy rules.
+- **Removed Light Silver Tone.** Light mode permanently keeps the balanced middle silver tone — the previous 50% setting — that matches the native Light chrome. Older saved tone values are silently ignored without resetting any other preference, and the slider, readout, Mist/Deep Pewter labels, and runtime tone calculation are gone.
+- Kept the Light-mode titlebar flat and opaque beneath the native minimize, maximize, and close controls. Edge Vignette is clipped below the caption strip, so raising Edge Vignette or changing Surface Opacity no longer produces a mismatched grey box in Light mode, including with the Cool tint.
+- Fixed the active **Chat** tab. It had inherited the boxed pill used by the separate Timeline/Reports pane tabs; Chat now stays plain, equal typography with Trajectory and uses a thin accent underline like the other main-view tabs.
+- Fixed the **custom accent color picker**. The first pick worked, but committing it caused React to replace the native color input without rebinding its native listeners, so later picks were ignored. Listeners now rebind whenever the persisted color changes; repeated picks update the preview, swatch, hex field, theme accent, and saved value correctly.
+
+### Progress Bars
+- Streamlined Progress Bars from five controls to three: **Bar Style**, **Motion Speed**, and **Active Bar Glow**.
+- **Bar Style** now offers **Facet** (default) or **Off**. Facet sends crisp, crystal-like angled light sweeps through the active fill. Off keeps a clean, static accent gemstone fill with no motion.
+- Rebuilt Facet from a clean slate. It moves continuously only while genuinely progressing from 1% through 99%; at 100% it settles to a crisp static finish. Starting, paused, blocked, and error states are static too, and Off never animates.
+- Removed the other bar styles, including Tracer, Bevel, Mercury, Caustic, Arc Surge, Velocity Stream, and the earlier experimental looks. Removed Bar Animation Mode, the 100% Completion Sweep toggle and effect, their runtime code, obsolete variables, and unused keyframes.
+- **Motion Speed** still runs from Slow to Brisk and scales Facet's active sweep. **Active Bar Glow** remains a quiet static gemstone halo around active progress bars; the halo itself does not move.
+- Saved settings migrate safely: Bar Animation Mode Off becomes **Bar Style: Off**; removed or retired styles fall back to **Facet**; obsolete mode and completion-sweep keys are dropped while every other preference is preserved.
+- The final stylesheet uses compositor-only bar motion and no theme CSS filters or positive backdrop filters.
+
+### Completion alerts
+- Upgraded the existing **Light Pulse** visual cue without adding any settings, toggles, sliders, dropdown choices, or host DOM manipulation.
+- A high-contrast **3 px accent ribbon** now tops a **48 px** multi-stop light curtain that extends down past the caption strip. Light mode uses saturated deep accent colors at high opacity so it remains visible on brushed silver; Dark mode uses a bright accent core and softer luminous wash. Approval cues keep their separate amber look.
+- Added a synchronized **Command Island rim echo**: a static accent border with subtle inset highlights on the bottom unified composer island, animated in opacity only alongside the top pulse.
+- The normal one-shot cue lasts **1.4 seconds**, expanding from center and holding a brief crest before fading. It animates only opacity, transform, and scale; reduced motion replaces the sweep with a brief roughly **650 ms** opacity fade. Runtime clears the shared running state on completion, fallback timeout, retrigger, and teardown, returning idle compositor hints to auto.
+- Fixed a cascade bug that had pinned the new overlay at opacity zero, and updated contract checks so an !important idle declaration cannot break the running animation again.
+
+### Docs, demo, and release
+- Rebuilt the local **Progress Lab** as a single-bar v2.2.3 Facet showcase with an Off comparison, gemstone accent choices, speed control, pause/resume, and replay.
+- Updated README, package and locale metadata, runtime version reporting, and release documentation to **2.2.3** and the final control names.
+- Rebuilt client.js and expanded the contract suite to **36 checks**, covering the shared dropdown contract, final keyframes and compositor-only motion, the three-control Progress Bars, migration and saved setting behavior, the global titlebar/glass tuning cleanup, cue lifecycle and cascade, and custom-picker listener rebinding. Embedded Pulse and Nova audio contracts remain intact.
+- Version metadata is now **2.2.3**. Existing user settings, including Reading Protection and saved custom accent colors, remain compatible.
+
 ## [2.2.2] — 2026-12-20
 
 - Made **Pulse** the default completion sound and put it first in the Chime Sound menu, ahead of **Nova**.

@@ -34,17 +34,9 @@ const PROFILE_FIELDS = [
     // Specular Rim Light is retired from tuning; keep the stored value safe.
     key: 'rimLight', kind: 'integer', default: 78, min: 0, max: 100, densityTuned: true, legacy: true,
   },
+  { key: 'readingProtection', kind: 'boolean', default: false, ui: { group: 'cards', control: 'switch', label: 'cards.readingProtection' } },
   {
-    key: 'silverTone', kind: 'integer', default: 50, min: 0, max: 100,
-    ui: { group: 'tuning', control: 'slider', label: 'tuning.silverTone', format: 'percent', lightOnly: true },
-  },
-  { key: 'readingProtection', kind: 'boolean', default: true, ui: { group: 'tuning', control: 'switch', label: 'tuning.readingProtection' } },
-  {
-    key: 'barMode', kind: 'enum', default: 'all', allowed: ['all', 'active', 'off'],
-    ui: { group: 'progress', control: 'segmented', label: 'progress.barMode', optionPrefix: 'barMode.' },
-  },
-  {
-    key: 'barStyle', kind: 'enum', default: 'cut-prism', allowed: ['cut-prism', 'optical-scanner', 'edge-lit', 'arc-surge', 'velocity-stream'],
+    key: 'barStyle', kind: 'enum', default: 'cut-prism', allowed: ['cut-prism', 'off'],
     ui: { group: 'progress', control: 'select', label: 'progress.barStyle', optionPrefix: 'barStyle.' },
   },
   {
@@ -52,7 +44,6 @@ const PROFILE_FIELDS = [
     ui: { group: 'progress', control: 'slider', label: 'progress.flowSpeed', format: 'speed' },
   },
   { key: 'heroGlow', kind: 'boolean', default: true, ui: { group: 'progress', control: 'switch', label: 'progress.heroGlow' } },
-  { key: 'completionSweep', kind: 'boolean', default: true, ui: { group: 'progress', control: 'switch', label: 'progress.completionSweep' } },
   {
     key: 'completionCue', kind: 'enum', default: 'both', allowed: ['off', 'pulse', 'chime', 'both'],
     ui: { group: 'cues', control: 'select', label: 'cues.completion' },
@@ -74,7 +65,7 @@ const PROFILE_FIELDS = [
 
 const schema = {
   name: '@local/get-glassed',
-  version: '2.2.2',
+  version: '2.2.3',
   localeNamespace: 'getGlassed',
   tokenSource: '@local/dsh-get-glassed/tokens',
   backdropTokenSource: '@local/dsh-get-glassed/backdrop-tokens',
@@ -118,19 +109,21 @@ const schema = {
   },
   appearance: {
     cssProperties: ['--gg-surface-opacity', '--gg-background-opacity', '--gg-background-dim', '--gg-vignette',
-      '--gg-silver-tone', '--gg-motion-duration', '--gg-motion-slow',
-      '--gg-bar-active-duration', '--gg-bar-idle-duration', '--gg-bar-done-duration',
-      '--gg-bar-error-duration', '--gg-bar-paused-duration', '--gg-accent-1', '--gg-accent-2',
+      '--gg-motion-duration', '--gg-motion-slow',
+      '--gg-bar-active-duration', '--gg-accent-1', '--gg-accent-2',
       '--gg-accent-3', '--gg-accent-rgb', '--gg-accent-raw', '--gg-accent-focus', '--gg-accent-ink'],
     datasetKeys: ['ggEnabled', 'ggPalette', 'ggAccent', 'ggReadingProtection',
-      'ggFlow', 'ggBarMode', 'ggBarStyle', 'ggMotionSpeed', 'ggHeroGlow',
-      'ggCompletionSweep', 'ggTint', 'ggCommandIsland'],
+      'ggBarStyle', 'ggMotionSpeed', 'ggHeroGlow', 'ggTint', 'ggCommandIsland'],
   },
   motion: {
     durationSlowSeconds: 4.5, durationBriskSeconds: 2.0,
     barBaseSeconds: { active: 2.4, idle: 3.2, done: 8.0, error: 2.8, paused: 3.2 },
   },
-  legacyBarStyles: { 'charged-rail': 'cut-prism' },
+  legacyBarStyles: {
+    'charged-rail': 'cut-prism', 'arc-surge': 'cut-prism', 'velocity-stream': 'cut-prism',
+    mercury: 'cut-prism', caustic: 'cut-prism', 'optical-scanner': 'cut-prism', 'edge-lit': 'cut-prism',
+  },
+  legacyBarModes: { off: 'off' },
   legacyTintCasts: { warm: 'neutral' },
 };
 

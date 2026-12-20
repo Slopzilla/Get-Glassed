@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#070b14">
-  <title>Progress Lab — Get Glassed!</title>
-  <meta name="description" content="An interactive live simulation of the five Get Glassed! progress-bar effects for DeepSeek Harness.">
+  <title>Progress Lab v2.2.3 — Facet | Get Glassed!</title>
+  <meta name="description" content="Progress Lab v2.2.3: watch Facet, one glass-native optical progress-bar effect from Get Glassed!, then switch to Off for a static gemstone comparison.">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="demo.css">
   <script src="demo.js" defer></script>
 </head>
-<body data-accent="ruby">
-  <a class="skip-link" href="#all-styles">Skip to the progress bars</a>
+<body data-accent="ruby" data-mode="facet">
+  <a class="skip-link" href="#showcase">Skip to the showcase</a>
   <div class="ambient" aria-hidden="true">
     <span class="orb-a"></span>
     <span class="orb-b"></span>
@@ -33,21 +33,28 @@
     </header>
 
     <section class="hero glass" aria-labelledby="hero-title">
-      <p class="eyebrow">Live interactive simulation</p>
+      <p class="eyebrow">Live interactive showcase · v2.2.3</p>
       <h1 id="hero-title">Progress bars,<br><span>with a pulse.</span></h1>
-      <p class="lede">Five optical effects, one native progress value. Watch the stock <strong>Get Glassed!</strong> bar styles run right here—then try another gemstone accent or slow the motion down.</p>
+      <p class="lede">One glass-native <strong>Facet</strong> optical effect, shown live. Crystal-cut light facets sweep the fill as it climbs from 0% to 99%, then lock into a crisp, opaque gemstone at 100%. Switch to <strong>Off</strong> for a clean static gemstone fill with no motion at all.</p>
       <div class="hero-actions">
         <button class="btn primary" id="playToggle" type="button" aria-pressed="false">
           <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>
           <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.25a.8.8 0 0 1 1.2-.69l8.2 5.05a.8.8 0 0 1 0 1.36l-8.2 5.05A.8.8 0 0 1 4 12.33V2.25Z"/></svg>
           <span id="playLabel">Pause motion</span>
         </button>
-        <a class="btn" href="#all-styles">Explore the five styles <span aria-hidden="true">↓</span></a>
+        <a class="btn" href="#showcase">See the showcase <span aria-hidden="true">↓</span></a>
         <span class="hero-note"><i aria-hidden="true"></i> Simulated in your browser · no filters</span>
       </div>
     </section>
 
-    <section class="controls glass" aria-label="Preview controls">
+    <section class="controls glass" aria-label="Showcase controls">
+      <div class="control-group">
+        <span class="control-label" id="effect-label">Effect</span>
+        <div class="mode-switch" role="group" aria-labelledby="effect-label">
+          <button class="mode-btn" type="button" data-mode="facet" aria-pressed="true">Facet</button>
+          <button class="mode-btn" type="button" data-mode="off" aria-pressed="false">Off</button>
+        </div>
+      </div>
       <div class="control-group">
         <span class="control-label" id="accent-label">Gemstone accent</span>
         <div class="swatches" role="group" aria-labelledby="accent-label">
@@ -66,100 +73,51 @@
       <span class="controls-foot" id="speedHelp">Slower ← → Brisk</span>
     </section>
 
-    <section class="lineup" id="all-styles" aria-labelledby="styles-title">
+    <section class="showcase" id="showcase" aria-labelledby="showcase-heading">
       <header class="section-head">
         <div>
-          <p class="eyebrow">The line-up</p>
-          <h2 id="styles-title">Five ways to finish.</h2>
+          <p class="eyebrow">The showcase</p>
+          <h2 id="showcase-heading">One bar. Two views.</h2>
         </div>
-        <p>Each bar is a live CSS simulation. Watch it climb, reach 100%, then settle into its quiet completed state before the next run.</p>
+        <p>Facet shows the full optical effect. Off shows the same gemstone fill with every effect layer turned off, so you can see exactly what the facets add.</p>
       </header>
 
-      <div class="style-list">
-        <article class="style-card glass" data-style="cut-prism" data-state="active">
-          <header class="style-head">
-            <div>
-              <div class="style-title"><span class="style-index">01</span><h3>Cut Prism</h3></div>
-              <p class="style-tag">Machined crystal facets chase the fill, then leave a cool glint at completion.</p>
-            </div>
-            <span class="status"><i aria-hidden="true"></i><span data-status>Running</span></span>
-          </header>
-          <div class="bar-wrap">
-            <div class="bar" data-style="cut-prism" data-state="active" role="progressbar" aria-label="Cut Prism simulated progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="28">
-              <div class="fill"><span class="fx fx1"></span><span class="fx fx2"></span></div>
-            </div>
-            <div class="bar-meta"><span class="state-note">Faceted light sweeps · quiet prism glint when done</span><span class="value"><strong data-value>28</strong><small>%</small></span></div>
+      <article class="stage glass" data-style="cut-prism" data-mode="facet" data-state="idle" aria-labelledby="stageTitle">
+        <header class="stage-head">
+          <div class="stage-copy">
+            <p class="stage-kicker" id="stageKicker">Optical effect · live</p>
+            <h3 class="stage-title" id="stageTitle">Facet</h3>
+            <p class="stage-desc" id="stageDesc">Crystal-cut light facets sweep the fill while it climbs. At 100% the motion stops and the full gemstone stays crisp and opaque.</p>
           </div>
-        </article>
+          <div class="stage-aside">
+            <span class="status" role="status"><i aria-hidden="true"></i><span data-status>Running</span></span>
+            <button class="btn replay" id="replayBtn" type="button">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 6.1A5.6 5.6 0 1 0 13.6 9"/><path d="M13.4 2.8v3.6H9.8"/></svg>
+              <span>Replay</span>
+            </button>
+          </div>
+        </header>
 
-        <article class="style-card glass" data-style="optical-scanner" data-state="active">
-          <header class="style-head">
-            <div>
-              <div class="style-title"><span class="style-index">02</span><h3>Optical Scanner</h3></div>
-              <p class="style-tag">A bright photon tip rides the leading edge while a soft light packet travels behind it.</p>
-            </div>
-            <span class="status"><i aria-hidden="true"></i><span data-status>Running</span></span>
-          </header>
-          <div class="bar-wrap">
-            <div class="bar" data-style="optical-scanner" data-state="active" role="progressbar" aria-label="Optical Scanner simulated progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="28">
-              <div class="fill"><span class="fx fx1"></span><span class="fx fx2"></span></div>
-            </div>
-            <div class="bar-meta"><span class="state-note">Photon tip follows the fill · light packet in motion</span><span class="value"><strong data-value>28</strong><small>%</small></span></div>
+        <div class="bar-wrap">
+          <div class="bar" data-style="cut-prism" data-mode="facet" data-state="idle" role="progressbar" aria-label="Facet simulated progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="fill"><span class="fx fx1"></span><span class="fx fx2"></span></div>
           </div>
-        </article>
+          <div class="bar-meta">
+            <span class="state-note" id="stateNote">Ready · motion starts as the fill leaves zero</span>
+            <span class="value"><strong data-value>0</strong><small>%</small></span>
+          </div>
+        </div>
 
-        <article class="style-card glass" data-style="edge-lit" data-state="active">
-          <header class="style-head">
-            <div>
-              <div class="style-title"><span class="style-index">03</span><h3>Edge-Lit</h3></div>
-              <p class="style-tag">Illuminated bevels, a breathing top rim and a warm leading flare with a gentle authority.</p>
-            </div>
-            <span class="status"><i aria-hidden="true"></i><span data-status>Running</span></span>
-          </header>
-          <div class="bar-wrap">
-            <div class="bar" data-style="edge-lit" data-state="active" role="progressbar" aria-label="Edge-Lit simulated progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="28">
-              <div class="fill"><span class="fx fx1"></span><span class="fx fx2"></span></div>
-            </div>
-            <div class="bar-meta"><span class="state-note">Breathing top rim · luminous flare leads the way</span><span class="value"><strong data-value>28</strong><small>%</small></span></div>
-          </div>
-        </article>
-
-        <article class="style-card glass" data-style="arc-surge" data-state="active">
-          <header class="style-head">
-            <div>
-              <div class="style-title"><span class="style-index">04</span><h3>Arc Surge</h3></div>
-              <p class="style-tag">A jagged electric train cracks across the bar with micro-sparks jumping at the tip.</p>
-            </div>
-            <span class="status"><i aria-hidden="true"></i><span data-status>Running</span></span>
-          </header>
-          <div class="bar-wrap">
-            <div class="bar" data-style="arc-surge" data-state="active" role="progressbar" aria-label="Arc Surge simulated progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="28">
-              <div class="fill"><span class="fx fx1"></span><span class="fx fx2"></span></div>
-            </div>
-            <div class="bar-meta"><span class="state-note">Jagged energy train · snapping sparks · calm hairline done</span><span class="value"><strong data-value>28</strong><small>%</small></span></div>
-          </div>
-        </article>
-
-        <article class="style-card glass" data-style="velocity-stream" data-state="active">
-          <header class="style-head">
-            <div>
-              <div class="style-title"><span class="style-index">05</span><h3>Velocity Stream</h3></div>
-              <p class="style-tag">Seamless speed chevrons stream toward the finish beneath a bright comet flare.</p>
-            </div>
-            <span class="status"><i aria-hidden="true"></i><span data-status>Running</span></span>
-          </header>
-          <div class="bar-wrap">
-            <div class="bar" data-style="velocity-stream" data-state="active" role="progressbar" aria-label="Velocity Stream simulated progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="28">
-              <div class="fill"><span class="fx fx1"></span><span class="fx fx2"></span></div>
-            </div>
-            <div class="bar-meta"><span class="state-note">24px chevron stream · white-hot comet · quiet afterglow</span><span class="value"><strong data-value>28</strong><small>%</small></span></div>
-          </div>
-        </article>
-      </div>
+        <footer class="stage-foot">
+          <div class="fact"><span class="fact-label">Effect</span><span class="fact-value" data-effect-fact>Facet · crystal-cut optical sweep</span></div>
+          <div class="fact"><span class="fact-label">Motion</span><span class="fact-value" data-motion-fact>Live crystal facets while the fill climbs from 1% to 99%</span></div>
+          <div class="fact"><span class="fact-label">Finish</span><span class="fact-value">Static, crisp and opaque at 100%</span></div>
+        </footer>
+      </article>
     </section>
 
     <footer class="page-foot">
-      <span>Interactive simulation of Get Glassed! v2.2.2 progress effects. Not a screenshot or a live harness session.</span>
+      <span>Interactive simulation of Get Glassed! v2.2.3: one Facet optical progress effect, with an Off static comparison. Not a screenshot or a live harness session.</span>
       <span><a href="https://github.com/Slopzilla/Get-Glassed#readme">README</a> · <a href="https://github.com/Slopzilla/Get-Glassed/blob/main/LICENSE">MIT</a> · © 2026 Slopzilla</span>
     </footer>
   </main>

@@ -11,7 +11,7 @@
 
    M3 runtime handoff (all consumed below with safe fallbacks):
      --gg-surface-opacity 0..1 · --gg-background-dim 0..1
-     --gg-vignette 0..0.6 · --gg-silver-tone 0..1 · --gg-motion-duration / --gg-motion-slow
+     --gg-vignette 0..0.6 · --gg-motion-duration / --gg-motion-slow
      --gg-bar-*-duration · --gg-accent-1/2/3 + --gg-accent-rgb · html[data-gg-*] attrs.
    ========================================================================== */
 
@@ -203,18 +203,17 @@ body[data-ds-dark-theme]:has(style[data-get-glass-active]) {
 }
 
 body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) {
-  /* Runtime-driven brushed-silver hierarchy. Tone 0 -> Mist (light cool
-     silver), 0.5 -> native baseline midpoint, 1 -> Deep Pewter (deeper cool
-     slate). Every endpoint stays at or below the #EAEEF3 surface ceiling. */
-  --gg-silver-t: var(--gg-silver-tone, 0.5);
+  /* Permanent Light brushed-silver hierarchy at the native-baseline 50%
+     midpoint. Palette endpoints are fixed constants; no runtime tone ramp.
+     Every resolved surface stays at or below the #EAEEF3 ceiling. */
   --gg-silver-mist: #BCC7D3;
   --gg-silver-pewter: #8793A1;
-  --gg-silver-canvas: color-mix(in srgb, var(--gg-silver-mist), var(--gg-silver-pewter) calc(var(--gg-silver-t) * 100%));
-  --gg-silver-shell: color-mix(in srgb, #AEBBC8, #768392 calc(var(--gg-silver-t) * 100%));
-  --gg-silver-header: color-mix(in srgb, #B7C3CF, #99A6B4 calc(var(--gg-silver-t) * 100%));
-  --gg-silver-card: color-mix(in srgb, #C1CBD4, #B3BDC8 calc(var(--gg-silver-t) * 100%));
+  --gg-silver-canvas: color-mix(in srgb, var(--gg-silver-mist), var(--gg-silver-pewter) 50%);
+  --gg-silver-shell: color-mix(in srgb, #AEBBC8, #768392 50%);
+  --gg-silver-header: color-mix(in srgb, #B7C3CF, #99A6B4 50%);
+  --gg-silver-card: color-mix(in srgb, #C1CBD4, #B3BDC8 50%);
   --gg-silver-composer: color-mix(in srgb, var(--gg-silver-card) 86%, var(--gg-silver-shell));
-  --gg-silver-code: color-mix(in srgb, #A7B3C1, #838F9B calc(var(--gg-silver-t) * 100%));
+  --gg-silver-code: color-mix(in srgb, #A7B3C1, #838F9B 50%);
   --gg-silver-code-head: color-mix(in srgb, var(--gg-silver-code) 82%, #64748B);
   --gg-side-silver-a: color-mix(in srgb, var(--gg-silver-shell) 82%, var(--gg-silver-card));
   --gg-side-silver-b: color-mix(in srgb, var(--gg-silver-shell) 94%, var(--gg-silver-canvas));
@@ -426,7 +425,7 @@ html:has(body[data-ds-dark-theme] style[data-get-glass-active]) {
 }
 
 html:has(body:not([data-ds-dark-theme]) style[data-get-glass-active]) {
-  background-color: color-mix(in srgb, #BCC7D3, #8793A1 calc(var(--gg-silver-tone, 0.5) * 100%));
+  background-color: color-mix(in srgb, #BCC7D3, #8793A1 50%);
 }
 
 body.dsh-gg-active {
@@ -504,12 +503,9 @@ html[data-windows-titlebar] body[data-ds-dark-theme]:has(style[data-get-glass-ac
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
 }
 
-/* Light: Windows composites a slight dark scrim over the page under its
-   native caption buttons (live tone-50 measurement: raw #A7B5C2 resolves to
-   about #9EA9B8). Paint the exposed themed span at that resolved
-   tone and keep the raw tuned silver only beneath the native 138px hit
-   region. The native scrim then resolves both sides to the same neutral:
-   zero lighter block, vertical step, or separate tile at any silver tone. */
+/* Light caption fallback: keep the exposed strip and the 138px native hit
+   region on the permanent 50% palette values. The final resolved caption
+   layer later in this file replaces this with one flat opaque colour. */
 html[data-windows-titlebar] body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) .__GG_HOST_shell_frame_2__::before {
   background: linear-gradient(90deg,
     color-mix(in srgb, var(--gg-silver-header) 94%, #05070a) 0,
@@ -621,9 +617,6 @@ body.dsh-gg-active .__GG_HOST_sidebar_newsession__ {
   overflow: visible !important;
   z-index: 30;
 }
-.dsh-gg-accent-select-wrap.dsh-gg-accent-open {
-  z-index: 120;
-}
 
 body.dsh-gg-active .__GG_HOST_sidebar_panelentryactive__,
 body.dsh-gg-active .__GG_HOST_sidebar_sessionrow__.__GG_HOST_sidebar_selected__ {
@@ -727,655 +720,187 @@ body.dsh-gg-active .__GG_HOST_chat_primary__:active:not(:disabled) {
 }
 
 /* --------------------------------------------------------------------------
-   4b. Progress bars: five optical styles over native host geometry.
-       .timeline-progress remains the host's measured capsule. Static wells,
-       semantic fills and contrast live below; M6 motion lives in the next
-       block and animates only compositor transforms/opacity on pseudo layers.
+   4b. Progress bars v2.2.3 — clean slate: Facet (cut-prism) + static Off.
+       Track geometry, heights and native widths are owned by the host.
+       Facet uses exactly three keyframes: facet-start, facet-beam, facet-glint.
+       All animation is transform/opacity on pseudo-elements only.
+       Non-segmented: native span is the fill. Segmented: native [data-part=done]
+       is the ONLY painted completed/active slice; active remainder, pending,
+       plain native combined span are recessed transparent. Blocked remains
+       amber striped. Completed/Off/paused/error are static.
    -------------------------------------------------------------------------- */
-
 body.dsh-gg-active .timeline-progress {
-  position: relative;
-  isolation: isolate;
-  contain: layout paint style;
-  box-sizing: border-box;
-  height: 7px;
-  overflow: hidden;
-  border: 1px solid var(--gg-progress-border) !important;
-  border-radius: 999px;
-  background-color: var(--gg-progress-track) !important;
-  background-image: none !important;
-  box-shadow: var(--gg-progress-shadow) !important;
-  animation: none !important;
-  will-change: auto !important;
+  position:relative;isolation:isolate;contain:layout paint style;box-sizing:border-box;height:7px;overflow:hidden;
+  border:1px solid var(--gg-progress-border) !important;border-radius:999px;
+  background-color:var(--gg-progress-track) !important;background-image:none !important;
+  box-shadow:var(--gg-progress-shadow) !important;animation:none !important;will-change:auto !important;
 }
+body.dsh-gg-active :is(.timeline-overall,.timeline-overview,.timeline-dock) .timeline-progress {height:12px;border-radius:999px}
+body.dsh-gg-active .timeline-task .timeline-progress {height:5px;border-radius:999px}
+body.dsh-gg-active .timeline-overall .timeline-progress[data-status="active"] {box-shadow:var(--gg-progress-shadow),0 0 16px -5px var(--gg-progress-glow) !important}
+html[data-gg-hero-glow="off"] body.dsh-gg-active .timeline-overall .timeline-progress[data-status="active"] {box-shadow:var(--gg-progress-shadow) !important}
 
-body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress {
-  height: 12px;
-  border-radius: 999px;
-}
-
-body.dsh-gg-active .timeline-task .timeline-progress {
-  height: 5px;
-  border-radius: 999px;
-}
-
-/* Hero-only light: a soft accent halo around the main overall capsule. It is
-   a static shadow (never transitioned or animated) and the runtime's
-   data-gg-hero-glow="off" switch removes it completely. */
-body.dsh-gg-active .timeline-overall .timeline-progress[data-status="active"] {
-  box-shadow: var(--gg-progress-shadow), 0 0 16px -5px var(--gg-progress-glow) !important;
-}
-
-html[data-gg-hero-glow="off"] body.dsh-gg-active .timeline-overall .timeline-progress[data-status="active"] {
-  box-shadow: var(--gg-progress-shadow) !important;
-}
-
-/* Pending, retired, stopped, cancelled and unknown states stay recessed and
-   neutral: a quiet slate share with no motion, glow or layer hint. */
+/* Recessed neutral track remainder and transparent native fallback span. */
 body.dsh-gg-active .timeline-progress:not([data-segmented]) > span {
-  background-color: color-mix(in srgb, var(--dsw-alias-label-secondary) 26%, transparent) !important;
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, transparent 52%, rgba(0, 0, 0, 0.12) 100%) !important;
-  background-repeat: no-repeat;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  animation: none !important;
-  will-change: auto !important;
+  background-color:color-mix(in srgb,var(--dsw-alias-label-secondary) 26%,transparent) !important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.10) 0%,transparent 52%,rgba(0,0,0,.12) 100%) !important;
+  background-repeat:no-repeat;box-shadow:inset 0 1px 0 rgba(255,255,255,.12);animation:none !important;will-change:auto !important;
+}
+body.dsh-gg-active .timeline-progress[data-segmented] > :is([data-part="pending"],[data-part="active"],span:not([data-part])) {
+  border:0 !important;background:transparent !important;background-color:transparent !important;background-image:none !important;
+  box-shadow:none !important;outline:none !important;animation:none !important;will-change:auto !important;
+}
+body.dsh-gg-active .timeline-progress[data-segmented] > :is([data-part="pending"],[data-part="active"],span:not([data-part]))::before,
+body.dsh-gg-active .timeline-progress[data-segmented] > :is([data-part="pending"],[data-part="active"],span:not([data-part]))::after {
+  content:none !important;display:none !important;opacity:0 !important;animation:none !important;will-change:auto !important;
 }
 
-body.dsh-gg-active .timeline-progress[data-segmented] > [data-part="pending"] {
-  background-color: transparent !important;
-  background-image: none !important;
-  box-shadow: none !important;
-  animation: none !important;
-  will-change: auto !important;
-}
-
-/* Done is denser and opaque in the selected gemstone palette: luminous jewel
-   in Dark, deeper frosted jewel in Light. Never a fixed teal. Static in every
-   case, including segmented dock shares. */
+/* Completed and Off static gemstone fill. Semantic warning/error stay solid. */
 body.dsh-gg-active .timeline-progress:not([data-segmented])[data-status="done"] > span,
 body.dsh-gg-active .timeline-progress[data-segmented] > [data-part="done"] {
-  position: relative;
-  overflow: hidden;
-  background-color: var(--gg-progress-done-fill, var(--gg-status-done)) !important;
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, transparent 42%, rgba(0, 0, 0, 0.14) 100%) !important;
-  background-repeat: no-repeat;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 1px rgba(3, 8, 15, 0.22);
-  animation: none !important;
-  will-change: auto !important;
+  position:relative;overflow:hidden;border-radius:0 999px 999px 0;
+  background-color:var(--gg-progress-done-fill,var(--gg-status-done)) !important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.035) 44%,rgba(0,0,0,.14) 100%) !important;
+  background-repeat:no-repeat;box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 1px rgba(3,8,15,.22);animation:none !important;will-change:auto !important;
 }
-
-/* Paused / waiting / awaiting / blocked warning shares: muted amber, solid,
-   still. #D97706 in Dark and #B45309 in Light. */
-body.dsh-gg-active .timeline-progress:not([data-segmented]):is([data-status="paused"], [data-status="waiting"], [data-status="awaiting"], [data-status="blocked"]) > span,
-body.dsh-gg-active .timeline-progress[data-segmented]:is([data-status="paused"], [data-status="waiting"], [data-status="awaiting"], [data-status="blocked"]) > [data-part="active"] {
-  position: relative;
-  overflow: hidden;
-  background-color: var(--gg-status-paused) !important;
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, transparent 48%, rgba(0, 0, 0, 0.16) 100%) !important;
-  background-repeat: no-repeat;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 1px rgba(26, 14, 2, 0.24);
-  animation: none !important;
-  will-change: auto !important;
+body.dsh-gg-active .timeline-progress:not([data-segmented]):is([data-status="paused"],[data-status="waiting"],[data-status="awaiting"],[data-status="blocked"]) > span {
+  position:relative;overflow:hidden;background-color:var(--gg-status-paused) !important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.18) 0%,transparent 48%,rgba(0,0,0,.16) 100%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 1px rgba(26,14,2,.24);animation:none !important;will-change:auto !important;
 }
-
-/* Error / failed shares: muted coral, solid and still.
-   #E11D48 in Dark and #BE123C in Light. */
-body.dsh-gg-active .timeline-progress:not([data-segmented]):is([data-status="error"], [data-status="failed"]) > span,
-body.dsh-gg-active .timeline-progress[data-segmented]:is([data-status="error"], [data-status="failed"]) > [data-part="active"] {
-  position: relative;
-  overflow: hidden;
-  background-color: var(--gg-status-error) !important;
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, transparent 48%, rgba(0, 0, 0, 0.18) 100%) !important;
-  background-repeat: no-repeat;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 1px rgba(30, 4, 12, 0.24);
-  animation: none !important;
-  will-change: auto !important;
+body.dsh-gg-active .timeline-progress:not([data-segmented]):is([data-status="error"],[data-status="failed"]) > span {
+  position:relative;overflow:hidden;background-color:var(--gg-status-error) !important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.20) 0%,transparent 48%,rgba(0,0,0,.18) 100%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 1px rgba(30,4,12,.24);animation:none !important;will-change:auto !important;
 }
-
-/* If a segmented bar reports an already-finished parent, any remaining active
-   share settles to the same static selected-gemstone Done fill. */
-body.dsh-gg-active .timeline-progress[data-segmented][data-status="done"] > [data-part="active"] {
-  position: relative;
-  overflow: hidden;
-  background-color: var(--gg-progress-done-fill, var(--gg-status-done)) !important;
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, transparent 42%, rgba(0, 0, 0, 0.14) 100%) !important;
-  background-repeat: no-repeat;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 1px rgba(3, 8, 15, 0.22);
-  animation: none !important;
-  will-change: auto !important;
-}
-
-/* Pending / retired / stopped / cancelled segmented parents never light an
-   active share: it stays recessed neutral alongside the pending track. */
-body.dsh-gg-active .timeline-progress[data-segmented]:is([data-status="pending"], [data-status="retired"], [data-status="stopped"], [data-status="cancelled"], [data-status="canceled"]) > [data-part="active"] {
-  background-color: color-mix(in srgb, var(--dsw-alias-label-secondary) 26%, transparent) !important;
-  background-image: none !important;
-  box-shadow: none !important;
-  animation: none !important;
-  will-change: auto !important;
-}
-
-/* A blocked segment inside any bar is always the muted-amber warning share. */
 body.dsh-gg-active .timeline-progress[data-segmented] > [data-part="blocked"] {
-  background-color: var(--gg-status-paused) !important;
-  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0 3px, transparent 3px 6px) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  animation: none !important;
-  will-change: auto !important;
+  background-color:var(--gg-status-paused) !important;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 3px,transparent 3px 6px) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);animation:none !important;will-change:auto !important;
 }
 
-/* Active bar fill is a slightly translucent accent-tinted accent-tinted glass share, never a
-   finished opaque fill. Deep/mid/light follow the runtime's accent triple.
-   Only the host's native width is used — the theme never stretches a bar. */
-body.dsh-gg-active .timeline-progress:not([data-segmented])[data-status="active"] > span,
-body.dsh-gg-active .timeline-progress[data-status="active"][data-segmented] > [data-part="active"],
-body.dsh-gg-active .timeline-progress[data-segmented]:not([data-status]) > [data-part="active"] {
-  position: relative;
-  overflow: hidden;
-  background-color: color-mix(in srgb, var(--gg-accent-mid) 70%, transparent) !important;
+/* Active partial fill: luminous gemstone glass on native running share only. */
+body.dsh-gg-active .timeline-progress:not([data-segmented])[data-status="active"] > span:not([style*="width: 0%"]):not([style*="width: 0px"]):not([style*="width: 100%"]):not([style*="width: 100px"]),
+body.dsh-gg-active .timeline-progress[data-segmented][data-status="active"] > [data-part="done"]:not([style*="width: 0%"]):not([style*="width: 0px"]):not([style*="width: 100%"]):not([style*="width: 100px"]) {
+  position:relative !important;overflow:hidden !important;box-sizing:border-box !important;border:0 !important;border-radius:999px !important;
+  background-color:color-mix(in srgb,var(--gg-accent-mid) 70%,transparent) !important;
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 38%, transparent 58%, rgba(2, 10, 20, 0.16) 100%),
-    linear-gradient(100deg,
-      color-mix(in srgb, var(--gg-accent-deep) 80%, transparent) 0%,
-      color-mix(in srgb, var(--gg-accent-mid) 68%, transparent) 46%,
-      color-mix(in srgb, var(--gg-accent-light) 60%, transparent) 100%) !important;
-  background-size: 100% 100% !important;
-  background-repeat: no-repeat;
-  background-position: center !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -1px 1px rgba(2, 24, 44, 0.22) !important;
-  animation: none !important;
-  will-change: auto !important;
+    linear-gradient(180deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.06) 38%,transparent 58%,rgba(2,10,20,.16) 100%),
+    linear-gradient(100deg,color-mix(in srgb,var(--gg-accent-deep) 82%,transparent) 0%,color-mix(in srgb,var(--gg-accent-mid) 70%,transparent) 46%,color-mix(in srgb,var(--gg-accent-light) 64%,transparent) 100%) !important;
+  background-size:100% 100% !important;background-repeat:no-repeat !important;background-position:center !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.44),inset -2px 0 0 rgba(255,255,255,.94),inset -3px 0 0 var(--gg-accent-light),inset 0 -1px 1px rgba(2,24,44,.24) !important;
+  animation:none !important;will-change:auto !important;
+}
+/* A parent still marked active at exactly 100% settles immediately to the
+   opaque completed gemstone fill; no beam/glint is generated or running. */
+body.dsh-gg-active .timeline-progress:not([data-segmented])[data-status="active"] > span:is([style*="width: 100%"], [style*="width: 100px"]),
+body.dsh-gg-active .timeline-progress[data-segmented][data-status="active"] > [data-part="done"]:is([style*="width: 100%"], [style*="width: 100px"]) {
+  background-color:var(--gg-progress-done-fill,var(--gg-status-done)) !important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.035) 44%,rgba(0,0,0,.14) 100%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 1px rgba(3,8,15,.22) !important;animation:none !important;will-change:auto !important;
 }
 
-/* --------------------------------------------------------------------------
-   v2.2.0 · Five selectable optical bar styles (pure light-and-metal optics).
-   Root: html[data-gg-bar-style="cut-prism|optical-scanner|edge-lit"]
-   Every running layer is a compositor-only ::before/::after on the track or
-   active share. Keyframes touch ONLY transform: translate3d(...) and opacity.
-   Never animated: background-position, width, height, box-shadow or filter.
-   Track containers remain contain:layout paint style; pseudos are clipped by
-   the host-measured capsule/share, so native widths are never changed.
-
-   Pause/gating: data-gg-motion="visible" (IntersectionObserver),
-   body.dsh-gg-paused (blur/hidden), html[data-gg-page-hidden="true"],
-   prefers-reduced-motion:no-preference. All animations are declared paused
-   with will-change:auto; only running rules grant play-state/will-change.
-   Modes: active + zero-progress motion run in all|active; Done/Paused/Error
-   ambience only in "all"; "off" runs nothing. Only hero/overview + bottom
-   .timeline-dock participate; .timeline-task rows are permanently static.
-   Durations come from runtime Motion Speed variables (already speed-scaled):
-   --gg-bar-active-duration, --gg-bar-idle-duration, --gg-bar-done-duration,
-   --gg-bar-paused-duration, --gg-bar-error-duration.
-   -------------------------------------------------------------------------- */
-
-/* ===== 1. Cut Prism (default) =============================================
-   Idle: a razor-thin angled specular glint slides across the empty crystal
-   track. Active: the track glint vanishes; two opposing angled facet bands
-   cross the filled glass on offset durations, ending in a beveled leading tip.
-   Done: an infrequent low-opacity prism glint every ~8s. */
-html[data-gg-bar-style="cut-prism"]:is([data-gg-bar-mode="all"], [data-gg-bar-mode="active"]):not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"]:has(> span[style*="width: 0%"]), .timeline-progress[data-status="starting"], .timeline-progress[data-status="indeterminate"])::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  top: 1px !important;
-  bottom: 1px !important;
-  left: 0 !important;
-  z-index: 2;
-  width: 34% !important;
-  pointer-events: none !important;
-  border-radius: 999px;
-  background-image: linear-gradient(104deg, transparent 0%, rgba(var(--gg-a-rgb), 0.10) 20%, var(--gg-accent-light) 44%, rgba(255, 255, 255, 0.90) 50%, var(--gg-accent-light) 56%, rgba(var(--gg-a-rgb), 0.10) 80%, transparent 100%);
-  -webkit-clip-path: polygon(26% 0, 100% 0, 74% 100%, 0 100%);
-  clip-path: polygon(26% 0, 100% 0, 74% 100%, 0 100%);
-  opacity: 0;
-  transform: translate3d(-140%, 0, 0);
-  animation: dsh-gg-cut-idle var(--gg-bar-idle-duration, 3.2s) cubic-bezier(0.45, 0.05, 0.35, 1) infinite !important;
-  animation-play-state: paused !important;
-  will-change: auto !important;
+/* ── Facet (cut-prism): crystal beam on running partial fill ────────────── */
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-progress:is([data-status="starting"],[data-status="indeterminate"])::before,
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-progress:not([data-segmented])[data-status="active"]:is(:has(> span[style*="width: 0%"]),:has(> span[style*="width: 0px"]))::before,
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-progress[data-segmented][data-status="active"]:has(> [data-part="done"]:is([style*="width: 0%"], [style*="width: 0px"]))::before {
+  content:"" !important;display:block !important;position:absolute !important;top:1px !important;bottom:1px !important;left:0 !important;z-index:2;width:max(46px,32%) !important;pointer-events:none !important;
+  background-image:linear-gradient(104deg,transparent 0,rgba(var(--gg-a-rgb),.10) 18%,var(--gg-accent-light) 40%,rgba(255,255,255,.96) 50%,var(--gg-accent-light) 60%,rgba(var(--gg-a-rgb),.10) 82%,transparent 100%);
+  clip-path:polygon(28% 0,100% 0,72% 100%,0 100%);opacity:0;transform:translate3d(-140%,0,0);
+  animation-name:dsh-gg-facet-start !important;animation-duration:calc(var(--gg-bar-active-duration,2.4s) * .9) !important;animation-timing-function:cubic-bezier(.42,.04,.30,1) !important;animation-iteration-count:infinite !important;animation-direction:normal !important;
+}
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-progress:not([data-segmented])[data-status="active"] > span:not([style*="width: 0%"]):not([style*="width: 0px"]):not([style*="width: 100%"]):not([style*="width: 100px"])::before,
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-progress[data-segmented][data-status="active"] > [data-part="done"]:not([style*="width: 0%"]):not([style*="width: 0px"]):not([style*="width: 100%"]):not([style*="width: 100px"])::before {
+  content:"" !important;display:block !important;position:absolute !important;top:-30% !important;bottom:-30% !important;left:0 !important;z-index:1;width:max(72px,66%) !important;pointer-events:none !important;
+  background-image:linear-gradient(104deg,transparent 0,color-mix(in srgb,var(--gg-accent-deep,#0284C7) 74%,transparent) 11%,var(--gg-accent-light) 25%,rgba(255,255,255,.98) 39%,#ffffff 45%,var(--gg-accent-light) 53%,color-mix(in srgb,var(--gg-accent-mid) 68%,transparent) 64%,rgba(255,255,255,.46) 73%,transparent 87%);
+  clip-path:polygon(24% 0,100% 0,76% 100%,0 100%);opacity:0;transform:translate3d(-140%,0,0);
+  animation-name:dsh-gg-facet-beam !important;animation-duration:calc(var(--gg-bar-active-duration,2.4s) * 1.04) !important;animation-timing-function:cubic-bezier(.36,.03,.27,1) !important;animation-iteration-count:infinite !important;animation-direction:normal !important;
+}
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-progress:not([data-segmented])[data-status="active"] > span:not([style*="width: 0%"]):not([style*="width: 0px"]):not([style*="width: 100%"]):not([style*="width: 100px"])::after,
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-progress[data-segmented][data-status="active"] > [data-part="done"]:not([style*="width: 0%"]):not([style*="width: 0px"]):not([style*="width: 100%"]):not([style*="width: 100px"])::after {
+  content:"" !important;display:block !important;position:absolute !important;top:-18% !important;bottom:-18% !important;left:0 !important;z-index:2;width:max(34px,32%) !important;pointer-events:none !important;
+  background-image:linear-gradient(78deg,transparent 0,rgba(255,255,255,.24) 16%,var(--gg-accent-light) 35%,rgba(255,255,255,.98) 51%,var(--gg-accent-light) 63%,rgba(var(--gg-a-rgb),.30) 82%,transparent 100%);
+  clip-path:polygon(0 0,72% 0,100% 100%,28% 100%);opacity:0;transform:translate3d(-150%,0,0);
+  animation-name:dsh-gg-facet-glint !important;animation-duration:calc(var(--gg-bar-active-duration,2.4s) * 1.42) !important;animation-timing-function:cubic-bezier(.32,.03,.25,1) !important;animation-iteration-count:infinite !important;animation-direction:normal !important;animation-delay:calc(var(--gg-bar-active-duration,2.4s) * -.34) !important;
+}
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-progress:not([data-segmented])[data-status="active"] > span::before,
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-progress[data-segmented][data-status="active"] > [data-part="done"]::before {
+  box-shadow:inset 0 0 0 0 transparent;
+}
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-progress:is([data-status="done"],[data-status="paused"],[data-status="waiting"],[data-status="awaiting"],[data-status="blocked"],[data-status="error"],[data-status="failed"]) :is(span,[data-part])::before,
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-progress:is([data-status="done"],[data-status="paused"],[data-status="waiting"],[data-status="awaiting"],[data-status="blocked"],[data-status="error"],[data-status="failed"]) :is(span,[data-part])::after,
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-progress[data-status="done"]::before,
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-progress[data-status="done"]::after,
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-progress:not([data-status])::before,
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-progress:not([data-status]) :is(span,[data-part])::before,
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-progress:not([data-status]) :is(span,[data-part])::after {
+  content:none !important;display:none !important;opacity:0 !important;animation:none !important;will-change:auto !important;
 }
 
-/* Positive running fill: idle track glint is explicitly extinguished. */
-html[data-gg-bar-style="cut-prism"] body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress:not([data-segmented])[data-status="active"]:not(:has(> span[style*="width: 0%"])):not(:has(> span[style*="width: 0px"]))::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  inset: 0 !important;
-  pointer-events: none !important;
-  opacity: 0 !important;
-  animation: none !important;
-  will-change: auto !important;
-}
-
-html[data-gg-bar-style="cut-prism"]:is([data-gg-bar-mode="all"], [data-gg-bar-mode="active"]):not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"] > span, .timeline-progress[data-status="active"][data-segmented] > [data-part="active"], .timeline-progress[data-segmented]:not([data-status]) > [data-part="active"])::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  top: -30% !important;
-  bottom: -30% !important;
-  left: -72% !important;
-  z-index: 1;
-  width: 72% !important;
-  height: var(--gg-composer-isolated-height, auto) !important;
-  pointer-events: none !important;
-  background-image: linear-gradient(102deg, transparent 0%, rgba(var(--gg-a-rgb), 0.18) 20%, rgba(255, 255, 255, 0.56) 43%, var(--gg-accent-light) 52%, rgba(255, 255, 255, 0.30) 62%, transparent 84%);
-  -webkit-clip-path: polygon(32% 0, 100% 0, 68% 100%, 0 100%);
-  clip-path: polygon(32% 0, 100% 0, 68% 100%, 0 100%);
-  opacity: 0;
-  transform: translate3d(-120%, 0, 0);
-  animation: dsh-gg-cut-facet var(--gg-bar-active-duration, 2.4s) cubic-bezier(0.38, 0.04, 0.32, 1) infinite !important;
-  animation-play-state: paused !important;
-  will-change: auto !important;
-}
-
-html[data-gg-bar-style="cut-prism"]:is([data-gg-bar-mode="all"], [data-gg-bar-mode="active"]):not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"] > span, .timeline-progress[data-status="active"][data-segmented] > [data-part="active"], .timeline-progress[data-segmented]:not([data-status]) > [data-part="active"])::after {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  top: -30% !important;
-  bottom: -30% !important;
-  left: -66% !important;
-  z-index: 1;
-  width: 66% !important;
-  height: auto !important;
-  pointer-events: none !important;
-  background-image: linear-gradient(78deg, transparent 0%, rgba(255, 255, 255, 0.22) 20%, var(--gg-accent-light) 42%, rgba(255, 255, 255, 0.48) 53%, rgba(var(--gg-a-rgb), 0.22) 76%, transparent 88%);
-  -webkit-clip-path: polygon(0 0, 68% 0, 100% 100%, 32% 100%);
-  clip-path: polygon(0 0, 68% 0, 100% 100%, 32% 100%);
-  opacity: 0;
-  transform: translate3d(-120%, 0, 0);
-  animation: dsh-gg-cut-facet calc(var(--gg-bar-active-duration, 2.4s) * 1.34) cubic-bezier(0.34, 0.05, 0.30, 1) infinite !important;
-  animation-delay: calc(var(--gg-bar-active-duration, 2.4s) * -0.52) !important;
-  animation-play-state: paused !important;
-  will-change: auto !important;
-}
-
-/* Leading vertical tip bevel on active Cut Prism shares (static rim, no motion). */
-html[data-gg-bar-style="cut-prism"] body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"] > span, .timeline-progress[data-status="active"][data-segmented] > [data-part="active"]) {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.44),
-    inset -2px 0 0 color-mix(in srgb, var(--gg-accent-light) 72%, #ffffff),
-    inset -4px 0 0 rgba(var(--gg-a-rgb), 0.36),
-    inset 0 -1px 1px rgba(2, 24, 44, 0.24) !important;
-}
-
-html[data-gg-bar-mode="all"][data-gg-bar-style="cut-prism"]:not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-status="done"][data-gg-motion="visible"]::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  top: 1px !important;
-  bottom: 1px !important;
-  left: 0 !important;
-  z-index: 2;
-  width: 34% !important;
-  pointer-events: none !important;
-  background-image: linear-gradient(104deg, transparent 0%, rgba(255, 255, 255, 0.10) 22%, color-mix(in srgb, var(--gg-progress-done-fill) 45%, #ffffff) 44%, rgba(255, 255, 255, 0.72) 50%, color-mix(in srgb, var(--gg-progress-done-fill) 45%, #ffffff) 56%, rgba(255, 255, 255, 0.10) 78%, transparent 100%);
-  -webkit-clip-path: polygon(26% 0, 100% 0, 74% 100%, 0 100%);
-  clip-path: polygon(26% 0, 100% 0, 74% 100%, 0 100%);
-  opacity: 0;
-  transform: translate3d(-140%, 0, 0);
-  animation: dsh-gg-cut-done var(--gg-bar-done-duration, 8s) cubic-bezier(0.42, 0.02, 0.36, 1) infinite !important;
-  animation-play-state: paused !important;
-  will-change: auto !important;
-}
-
-/* ===== 2. Optical Scanner =================================================
-   Idle: a narrow optical beam sweeps the full track back and forth. Active:
-   a bright leading-tip scanner cell stays pinned to the leading edge while a
-   secondary pulse propagates left -> right through the filled share. Done:
-   a restrained top hairline breathes opacity slowly. */
-html[data-gg-bar-style="optical-scanner"]:is([data-gg-bar-mode="all"], [data-gg-bar-mode="active"]):not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"]:has(> span[style*="width: 0%"]), .timeline-progress[data-status="starting"], .timeline-progress[data-status="indeterminate"])::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  top: 15% !important;
-  bottom: 15% !important;
-  left: 0 !important;
-  z-index: 2;
-  width: 27% !important;
-  pointer-events: none !important;
-  border-radius: 999px;
-  background-image: linear-gradient(90deg, transparent 0%, rgba(var(--gg-a-rgb), 0.22) 16%, var(--gg-accent-light) 38%, rgba(255, 255, 255, 0.94) 50%, var(--gg-accent-light) 62%, rgba(var(--gg-a-rgb), 0.22) 84%, transparent 100%);
-  opacity: 0;
-  transform: translate3d(-115%, 0, 0);
-  animation: dsh-gg-scan-idle var(--gg-bar-idle-duration, 3.2s) cubic-bezier(0.42, 0.0, 0.30, 1) infinite alternate !important;
-  animation-play-state: paused !important;
-  will-change: auto !important;
-}
-
-html[data-gg-bar-style="optical-scanner"]:is([data-gg-bar-mode="all"], [data-gg-bar-mode="active"]):not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"] > span, .timeline-progress[data-status="active"][data-segmented] > [data-part="active"], .timeline-progress[data-segmented]:not([data-status]) > [data-part="active"])::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  top: -1px !important;
-  right: 0 !important;
-  bottom: -1px !important;
-  left: auto !important;
-  z-index: 2;
-  width: 15px !important;
-  height: auto !important;
-  pointer-events: none !important;
-  border-radius: 999px;
-  background-image: radial-gradient(ellipse 95% 120% at 72% 50%, rgba(255, 255, 255, 0.96) 0%, var(--gg-accent-light) 30%, rgba(var(--gg-a-rgb), 0.62) 56%, rgba(var(--gg-a-rgb), 0) 82%);
-  opacity: 0.82;
-  transform: translate3d(-28%, 0, 0);
-  animation: dsh-gg-scan-tip var(--gg-bar-active-duration, 2.4s) ease-in-out infinite alternate !important;
-  animation-play-state: paused !important;
-  will-change: auto !important;
-}
-
-html[data-gg-bar-style="optical-scanner"]:is([data-gg-bar-mode="all"], [data-gg-bar-mode="active"]):not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"] > span, .timeline-progress[data-status="active"][data-segmented] > [data-part="active"], .timeline-progress[data-segmented]:not([data-status]) > [data-part="active"])::after {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  top: 0 !important;
-  bottom: 0 !important;
-  left: -24% !important;
-  z-index: 1;
-  width: 24% !important;
-  height: auto !important;
-  pointer-events: none !important;
-  background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.12) 18%, rgba(255, 255, 255, 0.58) 44%, var(--gg-accent-light) 56%, rgba(var(--gg-a-rgb), 0.26) 78%, transparent 100%);
-  opacity: 0;
-  transform: translate3d(-25%, 0, 0);
-  animation: dsh-gg-scan-pulse calc(var(--gg-bar-active-duration, 2.4s) * 0.90) cubic-bezier(0.35, 0.0, 0.30, 1) infinite !important;
-  animation-play-state: paused !important;
-  will-change: auto !important;
-}
-
-html[data-gg-bar-mode="all"][data-gg-bar-style="optical-scanner"]:not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-status="done"][data-gg-motion="visible"]::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  top: 1px !important;
-  left: 3% !important;
-  z-index: 2;
-  width: 94% !important;
-  height: 1.5px !important;
-  pointer-events: none !important;
-  border-radius: 999px;
-  background-image: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--gg-progress-done-fill) 38%, #ffffff) 14%, rgba(255, 255, 255, 0.64) 50%, color-mix(in srgb, var(--gg-progress-done-fill) 38%, #ffffff) 86%, transparent 100%);
-  opacity: 0.18;
-  transform: translate3d(0, 0, 0);
-  animation: dsh-gg-scan-done var(--gg-bar-done-duration, 8s) ease-in-out infinite alternate !important;
-  animation-play-state: paused !important;
-  will-change: auto !important;
-}
-
-/* ===== 4. Edge-Lit ========================================================
-   Idle: a tight 1px specular bead runs along the top and bottom bevel edges,
-   keeping the centre calm. Active: the top rim is illuminated and a soft
-   flare slides with the leading edge toward the tip. Done: a uniform soft
-   top rim with a quiet opacity shimmer. */
-html[data-gg-bar-style="edge-lit"]:is([data-gg-bar-mode="all"], [data-gg-bar-mode="active"]):not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"]:has(> span[style*="width: 0%"]), .timeline-progress[data-status="starting"], .timeline-progress[data-status="indeterminate"])::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  top: 0 !important;
-  bottom: 0 !important;
-  left: 0 !important;
-  z-index: 2;
-  width: 25% !important;
-  pointer-events: none !important;
-  border-radius: 999px;
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0, rgba(255, 255, 255, 0.92) 1px, transparent 1px, transparent calc(100% - 1px), rgba(var(--gg-a-rgb), 0.72) calc(100% - 1px), rgba(var(--gg-a-rgb), 0.72) 100%),
-    linear-gradient(90deg, transparent 0%, var(--gg-accent-light) 30%, rgba(255, 255, 255, 0.86) 50%, var(--gg-accent-light) 70%, transparent 100%);
-  opacity: 0;
-  transform: translate3d(-120%, 0, 0);
-  animation: dsh-gg-edge-idle var(--gg-bar-idle-duration, 3.2s) cubic-bezier(0.40, 0.0, 0.30, 1) infinite alternate !important;
-  animation-play-state: paused !important;
-  will-change: auto !important;
-}
-
-html[data-gg-bar-style="edge-lit"] body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"] > span, .timeline-progress[data-status="active"][data-segmented] > [data-part="active"]) {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.82),
-    inset 0 2px 1px -1px rgba(var(--gg-a-rgb), 0.56),
-    inset 0 -1px 1px rgba(2, 24, 44, 0.24) !important;
-}
-
-html[data-gg-bar-style="edge-lit"]:is([data-gg-bar-mode="all"], [data-gg-bar-mode="active"]):not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"] > span, .timeline-progress[data-status="active"][data-segmented] > [data-part="active"], .timeline-progress[data-segmented]:not([data-status]) > [data-part="active"])::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  top: 0 !important;
-  right: 0 !important;
-  left: 0 !important;
-  z-index: 2;
-  height: 1px !important;
-  pointer-events: none !important;
-  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.86) 34%, var(--gg-accent-light) 68%, rgba(255, 255, 255, 0.96) 100%);
-  opacity: 0.86;
-  transform: translate3d(0, 0, 0);
-  animation: dsh-gg-edge-rim var(--gg-bar-active-duration, 2.4s) ease-in-out infinite alternate !important;
-  animation-play-state: paused !important;
-  will-change: auto !important;
-}
-
-html[data-gg-bar-style="edge-lit"]:is([data-gg-bar-mode="all"], [data-gg-bar-mode="active"]):not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"] > span, .timeline-progress[data-status="active"][data-segmented] > [data-part="active"], .timeline-progress[data-segmented]:not([data-status]) > [data-part="active"])::after {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  top: -1px !important;
-  bottom: -1px !important;
-  left: -30% !important;
-  z-index: 1;
-  width: 30% !important;
-  height: auto !important;
-  pointer-events: none !important;
-  background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.14) 20%, rgba(255, 255, 255, 0.62) 46%, var(--gg-accent-light) 76%, rgba(var(--gg-a-rgb), 0.56) 100%);
-  -webkit-clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%);
-  clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%);
-  opacity: 0;
-  transform: translate3d(-25%, 0, 0);
-  animation: dsh-gg-edge-flare calc(var(--gg-bar-active-duration, 2.4s) * 0.92) cubic-bezier(0.36, 0.03, 0.30, 1) infinite !important;
-  animation-play-state: paused !important;
-  will-change: auto !important;
-}
-
-html[data-gg-bar-mode="all"][data-gg-bar-style="edge-lit"]:not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-status="done"][data-gg-motion="visible"]::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  top: 1px !important;
-  left: 2% !important;
-  z-index: 2;
-  width: 96% !important;
-  height: 2px !important;
-  pointer-events: none !important;
-  border-radius: 999px;
-  background-image: linear-gradient(90deg, transparent 0%, var(--gg-progress-done-fill) 8%, rgba(255, 255, 255, 0.40) 50%, var(--gg-progress-done-fill) 92%, transparent 100%);
-  opacity: 0.28;
-  transform: translate3d(0, 0, 0);
-  animation: dsh-gg-edge-done var(--gg-bar-done-duration, 8s) ease-in-out infinite alternate !important;
-  animation-play-state: paused !important;
-  will-change: auto !important;
-}
-
-/* ===== Shared Paused / Error ambience (all five styles, tracked only) ===== */
-html[data-gg-bar-mode="all"]:not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"]:not([data-segmented]):is([data-status="paused"], [data-status="waiting"], [data-status="awaiting"], [data-status="blocked"]) > span::before,
-html[data-gg-bar-mode="all"]:not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"][data-segmented]:is([data-status="paused"], [data-status="waiting"], [data-status="awaiting"], [data-status="blocked"]) > [data-part="active"]::before,
-html[data-gg-bar-mode="all"]:not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"][data-status="paused"]::before,
-html[data-gg-bar-mode="all"]:not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"][data-status="waiting"]::before,
-html[data-gg-bar-mode="all"]:not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"][data-status="awaiting"]::before,
-html[data-gg-bar-mode="all"]:not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"][data-status="blocked"][data-segmented]:not([data-status="active"])::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  inset: 0 !important;
-  z-index: 3;
-  pointer-events: none !important;
-  border-radius: inherit;
-  background-image: radial-gradient(ellipse 76% 210% at 50% 55%, rgba(255, 229, 184, 0.0) 15%, rgba(255, 225, 172, 0.34) 52%, rgba(255, 213, 148, 0.0) 88%);
-  opacity: 0;
-  transform: translate3d(0, 0, 0);
-  animation: dsh-gg-state-breathe var(--gg-bar-paused-duration, 3.2s) ease-in-out infinite alternate !important;
-  animation-play-state: paused !important;
-  will-change: auto !important;
-}
-
-html[data-gg-bar-mode="all"]:not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"]:not([data-segmented]):is([data-status="error"], [data-status="failed"]) > span::before,
-html[data-gg-bar-mode="all"]:not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"][data-segmented]:is([data-status="error"], [data-status="failed"]) > [data-part="active"]::before,
-html[data-gg-bar-mode="all"]:not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"]:is([data-status="error"], [data-status="failed"])::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  top: 0 !important;
-  bottom: 0 !important;
-  left: -18% !important;
-  right: -18% !important;
-  z-index: 3;
-  pointer-events: none !important;
-  border-radius: inherit;
-  background-image: linear-gradient(104deg, transparent 0%, transparent 24%, rgba(255, 222, 230, 0.10) 36%, rgba(255, 224, 232, 0.46) 50%, rgba(255, 222, 230, 0.10) 64%, transparent 76%, transparent 100%);
-  opacity: 0;
-  transform: translate3d(-16%, 0, 0);
-  animation: dsh-gg-state-error var(--gg-bar-error-duration, 2.8s) ease-in-out infinite !important;
-  animation-play-state: paused !important;
-  will-change: auto !important;
-}
-
-/* ===== Keyframes: strictly transform:translate3d + opacity ================ */
-@keyframes dsh-gg-cut-idle {
-  0% { opacity: 0; transform: translate3d(-140%, 0, 0); }
-  14% { opacity: 0.72; }
-  82% { opacity: 0.68; }
-  100% { opacity: 0; transform: translate3d(310%, 0, 0); }
-}
-@keyframes dsh-gg-cut-facet {
-  0% { opacity: 0; transform: translate3d(-120%, 0, 0); }
-  12% { opacity: 0.72; }
-  42% { opacity: 0.92; }
-  72% { opacity: 0.52; }
-  100% { opacity: 0; transform: translate3d(330%, 0, 0); }
-}
-@keyframes dsh-gg-cut-done {
-  0% { opacity: 0; transform: translate3d(-140%, 0, 0); }
-  16% { opacity: 0.12; }
-  30% { opacity: 0.34; transform: translate3d(10%, 0, 0); }
-  42% { opacity: 0.24; transform: translate3d(120%, 0, 0); }
-  62% { opacity: 0.11; transform: translate3d(230%, 0, 0); }
-  78% { opacity: 0; transform: translate3d(310%, 0, 0); }
-  100% { opacity: 0; transform: translate3d(310%, 0, 0); }
-}
-@keyframes dsh-gg-scan-idle {
-  0% { opacity: 0; transform: translate3d(-115%, 0, 0); }
-  12% { opacity: 0.74; }
-  82% { opacity: 0.72; }
-  100% { opacity: 0; transform: translate3d(370%, 0, 0); }
-}
-@keyframes dsh-gg-scan-tip {
-  0% { opacity: 0.62; transform: translate3d(-32%, 0, 0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-@keyframes dsh-gg-scan-pulse {
-  0% { opacity: 0; transform: translate3d(-25%, 0, 0); }
-  14% { opacity: 0.62; }
-  54% { opacity: 0.46; }
-  100% { opacity: 0; transform: translate3d(455%, 0, 0); }
-}
-@keyframes dsh-gg-scan-done {
-  0% { opacity: 0.16; transform: translate3d(0, 0, 0); }
-  100% { opacity: 0.56; transform: translate3d(0, 0, 0); }
-}
-@keyframes dsh-gg-edge-idle {
-  0% { opacity: 0; transform: translate3d(-120%, 0, 0); }
-  15% { opacity: 0.78; }
-  80% { opacity: 0.70; }
-  100% { opacity: 0; transform: translate3d(390%, 0, 0); }
-}
-@keyframes dsh-gg-edge-rim {
-  0% { opacity: 0.68; transform: translate3d(0, 0, 0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-@keyframes dsh-gg-edge-flare {
-  0% { opacity: 0; transform: translate3d(-25%, 0, 0); }
-  18% { opacity: 0.66; }
-  58% { opacity: 0.88; }
-  100% { opacity: 0; transform: translate3d(320%, 0, 0); }
-}
-@keyframes dsh-gg-edge-done {
-  0% { opacity: 0.24; transform: translate3d(0, 0, 0); }
-  100% { opacity: 0.58; transform: translate3d(0, 0, 0); }
-}
-@keyframes dsh-gg-state-breathe {
-  from { opacity: 0.06; transform: translate3d(0, 0, 0); }
-  to { opacity: 0.58; transform: translate3d(0, 0, 0); }
-}
-@keyframes dsh-gg-state-error {
-  0% { opacity: 0; transform: translate3d(-16%, 0, 0); }
-  34% { opacity: 0.36; }
-  58% { opacity: 0.58; }
-  100% { opacity: 0; transform: translate3d(16%, 0, 0); }
-}
-
-/* ===== Running gates: only visible, focused, allowed-mode capsules tick == */
-@media (prefers-reduced-motion: no-preference) {
-  html:is([data-gg-bar-mode="all"], [data-gg-bar-mode="active"]):not([data-gg-flow="off"]):not([data-gg-page-hidden="true"]) body:not(.dsh-gg-paused):has(style[data-get-glass-active]) :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"]:is([data-status="active"], [data-status="starting"], [data-status="indeterminate"], [data-segmented]:not([data-status]))::before,
-  html:is([data-gg-bar-mode="all"], [data-gg-bar-mode="active"]):not([data-gg-flow="off"]):not([data-gg-page-hidden="true"]) body:not(.dsh-gg-paused):has(style[data-get-glass-active]) :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"]:is([data-status="active"], [data-status="starting"], [data-status="indeterminate"], [data-segmented]:not([data-status]))::after,
-  html:is([data-gg-bar-mode="all"], [data-gg-bar-mode="active"]):not([data-gg-flow="off"]):not([data-gg-page-hidden="true"]) body:not(.dsh-gg-paused):has(style[data-get-glass-active]) :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"]:is([data-status="active"], [data-segmented]:not([data-status])) > span::before,
-  html:is([data-gg-bar-mode="all"], [data-gg-bar-mode="active"]):not([data-gg-flow="off"]):not([data-gg-page-hidden="true"]) body:not(.dsh-gg-paused):has(style[data-get-glass-active]) :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"]:is([data-status="active"], [data-segmented]:not([data-status])) > span::after,
-  html:is([data-gg-bar-mode="all"], [data-gg-bar-mode="active"]):not([data-gg-flow="off"]):not([data-gg-page-hidden="true"]) body:not(.dsh-gg-paused):has(style[data-get-glass-active]) :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"]:is([data-status="active"], [data-segmented]:not([data-status])) > [data-part="active"]::before,
-  html:is([data-gg-bar-mode="all"], [data-gg-bar-mode="active"]):not([data-gg-flow="off"]):not([data-gg-page-hidden="true"]) body:not(.dsh-gg-paused):has(style[data-get-glass-active]) :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"]:is([data-status="active"], [data-segmented]:not([data-status])) > [data-part="active"]::after {
-    animation-play-state: running !important;
-    will-change: transform, opacity !important;
-  }
-
-  html[data-gg-bar-mode="all"]:not([data-gg-flow="off"]):not([data-gg-page-hidden="true"]) body:not(.dsh-gg-paused):has(style[data-get-glass-active]) :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"]:is([data-status="done"], [data-status="paused"], [data-status="waiting"], [data-status="awaiting"], [data-status="blocked"], [data-status="error"], [data-status="failed"])::before,
-  html[data-gg-bar-mode="all"]:not([data-gg-flow="off"]):not([data-gg-page-hidden="true"]) body:not(.dsh-gg-paused):has(style[data-get-glass-active]) :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"]:is([data-status="paused"], [data-status="waiting"], [data-status="awaiting"], [data-status="blocked"], [data-status="error"], [data-status="failed"]) > span::before,
-  html[data-gg-bar-mode="all"]:not([data-gg-flow="off"]):not([data-gg-page-hidden="true"]) body:not(.dsh-gg-paused):has(style[data-get-glass-active]) :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-motion="visible"]:is([data-status="paused"], [data-status="waiting"], [data-status="awaiting"], [data-status="blocked"], [data-status="error"], [data-status="failed"]) > [data-part="active"]::before {
-    animation-play-state: running !important;
-    will-change: transform, opacity !important;
-  }
-}
-
-/* Off / compatibility flow=off: semantic glass fills remain, zero motion. */
-html[data-gg-bar-mode="off"] body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress::before,
-html[data-gg-bar-mode="off"] body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress > span::before,
-html[data-gg-bar-mode="off"] body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress > [data-part]::before,
-html[data-gg-bar-mode="off"] body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress > span::after,
-html[data-gg-bar-mode="off"] body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress > [data-part]::after,
-html[data-gg-flow="off"] body.dsh-gg-active .timeline-progress::before,
-html[data-gg-flow="off"] body.dsh-gg-active .timeline-progress > span::before,
-html[data-gg-flow="off"] body.dsh-gg-active .timeline-progress > [data-part]::before,
-html[data-gg-flow="off"] body.dsh-gg-active .timeline-progress > span::after,
-html[data-gg-flow="off"] body.dsh-gg-active .timeline-progress > [data-part]::after {
-  animation: none !important;
-  will-change: auto !important;
-}
-
-/* Mini task rows are permanently static in every style and every status.
-   Deliberately high specificity so no style/scanner/filament rule can ever
-   win over this kill switch on nested task bars. */
-html[data-gg-bar-style] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress::before,
-html[data-gg-bar-style] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress::after,
-html[data-gg-bar-style] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress > span::before,
-html[data-gg-bar-style] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress > span::after,
-html[data-gg-bar-style] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress > [data-part]::before,
-html[data-gg-bar-style] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress > [data-part]::after {
-  animation: none !important;
-  opacity: 0 !important;
-  will-change: auto !important;
-}
-
-/* Host travelling pseudos stay suppressed; our higher-specificity active
-   facet/pulse/scanner pseudos above override this only where intended. */
+/* Default motion state is frozen; the visible, focused, running gates below
+   are intentionally more specific than the base optical declarations. */
+body.dsh-gg-active .timeline-progress::before,
+body.dsh-gg-active .timeline-progress > span::before,
 body.dsh-gg-active .timeline-progress > span::after,
-body.dsh-gg-active .timeline-progress > .timeline-progress-highlight::after,
-body.dsh-gg-active .timeline-progress > .timeline-progress-highlight::before {
-  content: none !important;
-  display: none !important;
-  animation: none !important;
+body.dsh-gg-active .timeline-progress > [data-part]::before,
+body.dsh-gg-active .timeline-progress > [data-part]::after {animation-play-state:paused !important;will-change:auto !important}
+
+@keyframes dsh-gg-facet-start {
+  0% {opacity:0;transform:translate3d(-140%,0,0)}
+  15% {opacity:.86}
+  48% {opacity:.52}
+  82% {opacity:.72}
+  100% {opacity:0;transform:translate3d(320%,0,0)}
+}
+@keyframes dsh-gg-facet-beam {
+  0% {opacity:0;transform:translate3d(-140%,0,0)}
+  10% {opacity:.72}
+  32% {opacity:.98}
+  55% {opacity:.86}
+  78% {opacity:.46}
+  100% {opacity:0;transform:translate3d(260%,0,0)}
+}
+@keyframes dsh-gg-facet-glint {
+  0% {opacity:0;transform:translate3d(-150%,0,0)}
+  12% {opacity:.94}
+  39% {opacity:.74}
+  68% {opacity:.44}
+  100% {opacity:0;transform:translate3d(420%,0,0)}
+}
+
+/* Running gates: only visible tracked hero/overview/dock capsules with an
+   actual active state tick. No bar-mode, flow-mode or sweep attribute input. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-gg-bar-style="cut-prism"]:not([data-gg-page-hidden="true"]):has(body.dsh-gg-active:not(.dsh-gg-paused) style[data-get-glass-active]) body.dsh-gg-active:not(.dsh-gg-paused) :is(.timeline-overall,.timeline-overview,.timeline-dock) .timeline-progress[data-gg-motion="visible"][data-status="starting"]::before,
+  html[data-gg-bar-style="cut-prism"]:not([data-gg-page-hidden="true"]):has(body.dsh-gg-active:not(.dsh-gg-paused) style[data-get-glass-active]) body.dsh-gg-active:not(.dsh-gg-paused) :is(.timeline-overall,.timeline-overview,.timeline-dock) .timeline-progress[data-gg-motion="visible"][data-status="indeterminate"]::before,
+  html[data-gg-bar-style="cut-prism"]:not([data-gg-page-hidden="true"]):has(body.dsh-gg-active:not(.dsh-gg-paused) style[data-get-glass-active]) body.dsh-gg-active:not(.dsh-gg-paused) :is(.timeline-overall,.timeline-overview,.timeline-dock) .timeline-progress[data-gg-motion="visible"][data-status="active"]:not([data-segmented]):is(:has(> span[style*="width: 0%"]),:has(> span[style*="width: 0px"]))::before,
+  html[data-gg-bar-style="cut-prism"]:not([data-gg-page-hidden="true"]):has(body.dsh-gg-active:not(.dsh-gg-paused) style[data-get-glass-active]) body.dsh-gg-active:not(.dsh-gg-paused) :is(.timeline-overall,.timeline-overview,.timeline-dock) .timeline-progress[data-gg-motion="visible"][data-status="active"][data-segmented]:has(> [data-part="done"]:is([style*="width: 0%"], [style*="width: 0px"]))::before,
+  html[data-gg-bar-style="cut-prism"]:not([data-gg-page-hidden="true"]):has(body.dsh-gg-active:not(.dsh-gg-paused) style[data-get-glass-active]) body.dsh-gg-active:not(.dsh-gg-paused) :is(.timeline-overall,.timeline-overview,.timeline-dock) .timeline-progress[data-gg-motion="visible"][data-status="active"]:not([data-segmented]):not(:has(> span:is([style*="width: 0%"], [style*="width: 0px"], [style*="width: 100%"], [style*="width: 100px"]))) > span:is(:not([style*="width: 100%"]):not([style*="width: 100px"]))::before,
+  html[data-gg-bar-style="cut-prism"]:not([data-gg-page-hidden="true"]):has(body.dsh-gg-active:not(.dsh-gg-paused) style[data-get-glass-active]) body.dsh-gg-active:not(.dsh-gg-paused) :is(.timeline-overall,.timeline-overview,.timeline-dock) .timeline-progress[data-gg-motion="visible"][data-status="active"]:not([data-segmented]):not(:has(> span:is([style*="width: 0%"], [style*="width: 0px"], [style*="width: 100%"], [style*="width: 100px"]))) > span:is(:not([style*="width: 100%"]):not([style*="width: 100px"]))::after,
+  html[data-gg-bar-style="cut-prism"]:not([data-gg-page-hidden="true"]):has(body.dsh-gg-active:not(.dsh-gg-paused) style[data-get-glass-active]) body.dsh-gg-active:not(.dsh-gg-paused) :is(.timeline-overall,.timeline-overview,.timeline-dock) .timeline-progress[data-gg-motion="visible"][data-status="active"][data-segmented]:not(:has(> [data-part="done"]:is([style*="width: 0%"], [style*="width: 0px"], [style*="width: 100%"], [style*="width: 100px"]))) > [data-part="done"]:is(:not([style*="width: 100%"]):not([style*="width: 100px"]))::before,
+  html[data-gg-bar-style="cut-prism"]:not([data-gg-page-hidden="true"]):has(body.dsh-gg-active:not(.dsh-gg-paused) style[data-get-glass-active]) body.dsh-gg-active:not(.dsh-gg-paused) :is(.timeline-overall,.timeline-overview,.timeline-dock) .timeline-progress[data-gg-motion="visible"][data-status="active"][data-segmented]:not(:has(> [data-part="done"]:is([style*="width: 0%"], [style*="width: 0px"], [style*="width: 100%"], [style*="width: 100px"]))) > [data-part="done"]:is(:not([style*="width: 100%"]):not([style*="width: 100px"]))::after {
+    animation-play-state:running !important;will-change:transform,opacity !important;
+  }
+}
+
+/* Mini task rows are always static; off/static style never generates loops. */
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress.timeline-progress::before,
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress.timeline-progress::after,
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress.timeline-progress > span::before,
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress.timeline-progress > span::after,
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress.timeline-progress > [data-part]::before,
+html[data-gg-bar-style="cut-prism"] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress.timeline-progress > [data-part]::after {
+  content:none !important;display:none !important;animation:none !important;opacity:0 !important;will-change:auto !important;
+}
+html[data-gg-bar-style="off"] body.dsh-gg-active .timeline-progress::before,
+html[data-gg-bar-style="off"] body.dsh-gg-active .timeline-progress::after,
+html[data-gg-bar-style="off"] body.dsh-gg-active .timeline-progress > span::before,
+html[data-gg-bar-style="off"] body.dsh-gg-active .timeline-progress > span::after,
+html[data-gg-bar-style="off"] body.dsh-gg-active .timeline-progress > [data-part]::before,
+html[data-gg-bar-style="off"] body.dsh-gg-active .timeline-progress > [data-part]::after {
+  content:none !important;display:none !important;animation:none !important;opacity:0 !important;will-change:auto !important;
+}
+body.dsh-gg-active .timeline-progress[data-segmented][data-status="active"] > [data-part="done"]:not([style*="width: 0%"]):not([style*="width: 0px"]):not([style*="width: 100%"]):not([style*="width: 100px"]) {
+  border-radius:0 999px 999px 0 !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -1709,10 +1234,6 @@ body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) [data-shortcut-
   min-width: 0;
 }
 
-.dsh-gg-backdrop-copy {
-  min-width: 0;
-}
-
 .dsh-gg-backdrop-title {
   margin: 0;
   color: var(--dsw-alias-label-primary);
@@ -1721,14 +1242,6 @@ body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) [data-shortcut-
   font-weight: 600;
   line-height: 20px;
   letter-spacing: 0.01em;
-}
-
-.dsh-gg-backdrop-note {
-  margin: 2px 0 0;
-  color: var(--dsw-alias-label-secondary);
-  font-family: inherit;
-  font-size: 12px;
-  line-height: 18px;
 }
 
 .dsh-gg-reset,
@@ -3125,54 +2638,8 @@ body.dsh-gg-active .timeline-markdown td:last-child {
   cursor: default;
 }
 
-/* Accent theme dropdown: a compact native-style selector with a brushed-glass
-   swatch per curated accent. The popup is an opaque floating slab in both
-   palettes, with accent-tinted hover/selected rows. */
 .dsh-gg-accent-row {
   align-items: center;
-}
-
-.dsh-gg-accent-select-wrap {
-  position: relative;
-  flex: none;
-  width: 208px;
-  max-width: 100%;
-  min-width: 0;
-}
-
-.dsh-gg-accent-select {
-  box-sizing: border-box;
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  height: 32px;
-  margin: 0;
-  padding: 0 30px 0 10px;
-  border: 1px solid var(--gg-accent-menu-border, var(--dsw-alias-border-l3));
-  border-radius: 10px;
-  outline: none;
-  background: color-mix(in srgb, var(--dsh-gg-accent-mid) 9%, var(--gg-accent-menu-bg, var(--dsw-alias-bg-layer-2)));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(var(--gg-rim, 0.78) * 0.24));
-  color: var(--dsw-alias-label-primary);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 20px;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color 0.18s ease,
-    background-color 0.18s ease;
-}
-
-.dsh-gg-accent-selected {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .dsh-gg-accent-swatch {
@@ -3192,133 +2659,6 @@ body.dsh-gg-active .timeline-markdown td:last-child {
     0 0 8px -2px var(--dsh-gg-swatch-2, #38BDF8);
 }
 
-.dsh-gg-accent-caret {
-  position: absolute;
-  top: 50%;
-  right: 13px;
-  width: 6px;
-  height: 6px;
-  margin-top: -4px;
-  border-right: 1.5px solid var(--dsw-alias-label-secondary);
-  border-bottom: 1.5px solid var(--dsw-alias-label-secondary);
-  transform: rotate(45deg);
-  transition:
-    transform 0.18s var(--ds-ease-in-out),
-    border-color 0.18s ease;
-}
-
-.dsh-gg-accent-select[aria-expanded="true"] {
-  border-color: var(--dsh-gg-accent-line);
-  background: color-mix(in srgb, var(--dsh-gg-accent-mid) 14%, var(--gg-accent-menu-bg, var(--dsw-alias-bg-layer-2)));
-}
-
-.dsh-gg-accent-select[aria-expanded="true"] .dsh-gg-accent-caret {
-  margin-top: -1px;
-  border-color: var(--dsh-gg-accent-line);
-  transform: rotate(225deg);
-}
-
-.dsh-gg-accent-select:focus-visible,
-.dsh-gg-accent-option:focus-visible {
-  outline: 2px solid var(--dsh-gg-accent-line);
-  outline-offset: 2px;
-}
-
-.dsh-gg-accent-select:disabled {
-  opacity: 0.46;
-  cursor: default;
-}
-
-.dsh-gg-accent-menu {
-  box-sizing: border-box;
-  position: absolute;
-  z-index: 90;
-  top: calc(100% + 6px);
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 232px;
-  max-width: calc(100vw - 48px);
-  /* M5: fourteen gem accents — keep the floating list within the viewport and
-     scroll vertically inside the glass instead of growing past the modal. */
-  max-height: min(420px, 45vh);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--dsh-gg-accent-mid) 52%, transparent) transparent;
-  padding: 6px;
-  border: 1px solid var(--gg-accent-menu-border, var(--dsw-alias-border-l3));
-  border-radius: 12px;
-  background: var(--gg-accent-menu-bg, var(--dsw-alias-bg-layer-2));
-  box-shadow: var(--gg-accent-menu-shadow, 0 18px 42px -18px rgba(0, 0, 0, 0.62));
-  color: var(--dsw-alias-label-primary);
-}
-
-.dsh-gg-card .dsh-gg-accent-menu::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.dsh-gg-card .dsh-gg-accent-menu::-webkit-scrollbar-track {
-  margin: 6px 0;
-  background: transparent;
-}
-
-.dsh-gg-card .dsh-gg-accent-menu::-webkit-scrollbar-thumb {
-  border: 0 !important;
-  border-radius: 999px !important;
-  background-color: color-mix(in srgb, var(--dsh-gg-accent-mid) 48%, transparent) !important;
-  background-clip: padding-box !important;
-}
-
-.dsh-gg-card .dsh-gg-accent-menu::-webkit-scrollbar-thumb:hover {
-  background-color: color-mix(in srgb, var(--dsh-gg-accent-line) 72%, transparent) !important;
-}
-
-.dsh-gg-accent-option {
-  box-sizing: border-box;
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 34px;
-  margin: 0;
-  padding: 0 10px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  outline: none;
-  background: transparent;
-  color: var(--dsw-alias-label-primary);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 20px;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background-color 0.14s ease,
-    border-color 0.14s ease;
-}
-
-.dsh-gg-accent-option-copy {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-
-.dsh-gg-accent-option-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .dsh-gg-accent-option-note {
   flex: none;
   color: var(--dsw-alias-label-secondary);
@@ -3327,45 +2667,14 @@ body.dsh-gg-active .timeline-markdown td:last-child {
   letter-spacing: 0.015em;
 }
 
-.dsh-gg-accent-option[aria-selected="true"] {
-  border-color: color-mix(in srgb, var(--dsh-gg-accent-line) 56%, transparent);
-  background: color-mix(in srgb, var(--dsh-gg-accent-mid) 17%, transparent);
-}
-
-.dsh-gg-accent-check {
-  flex: none;
-  width: 13px;
-  color: var(--dsh-gg-accent-line);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 20px;
-  text-align: center;
-}
-
-@media (hover: hover) {
-  .dsh-gg-accent-select:hover:not(:disabled) {
-    border-color: color-mix(in srgb, var(--dsh-gg-accent-line) 62%, var(--gg-accent-menu-border, transparent));
-  }
-
-  .dsh-gg-accent-option:hover {
-    border-color: color-mix(in srgb, var(--dsh-gg-accent-line) 34%, transparent);
-    background: color-mix(in srgb, var(--dsh-gg-accent-mid) 12%, transparent);
-  }
-}
-
 /* Appearance actions and cue test button. */
-.dsh-gg-appearance-actions,
-.dsh-gg-cue-actions {
+.dsh-gg-appearance-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
   margin-top: 12px;
-}
-
-.dsh-gg-cue-actions {
-  margin-top: 10px;
 }
 
 .dsh-gg-reset-appearance,
@@ -3550,7 +2859,6 @@ body.dsh-gg-active .timeline-markdown td:last-child {
   font-variant-numeric: tabular-nums;
 }
 
-.dsh-gg-silver-tone,
 .dsh-gg-flow-speed {
   display: grid;
   gap: 1px;
@@ -3621,15 +2929,6 @@ body.dsh-gg-active .timeline-markdown td:last-child {
     flex-wrap: wrap;
   }
 
-  .dsh-gg-accent-select-wrap {
-    width: 100%;
-  }
-
-  .dsh-gg-accent-menu {
-    right: auto;
-    left: 0;
-  }
-
   .dsh-gg-select-row {
     align-items: flex-start;
     flex-wrap: wrap;
@@ -3640,182 +2939,191 @@ body.dsh-gg-active .timeline-markdown td:last-child {
 
 /* --------------------------------------------------------------------------
    12. Motion cues & M6b keyframe audit: compositor-only transform + opacity.
-       Twenty-four keyframe at-rules are defined in this stylesheet:
-         dsh-gg-cut-idle / dsh-gg-cut-facet / dsh-gg-cut-done       Cut Prism
-         dsh-gg-scan-idle / dsh-gg-scan-tip / dsh-gg-scan-pulse / dsh-gg-scan-done   Optical Scanner
-         dsh-gg-edge-idle / dsh-gg-edge-rim / dsh-gg-edge-flare / dsh-gg-edge-done   Edge-Lit
-         dsh-gg-state-breathe / dsh-gg-state-error                  shared Paused / Error
-         dsh-gg-light-pulse       one-shot 1.2s run cue (opacity + translate3d)
-         dsh-gg-completion-sweep  one-shot 750ms hero sheen (opacity + translate3d)
+       Seven keyframe at-rules are defined in this stylesheet:
+         dsh-gg-facet-start / dsh-gg-facet-beam / dsh-gg-facet-glint   Facet
+         dsh-gg-light-pulse       Run Cues one-shot 1.4s top-edge cue (opacity + scaleX)
+         dsh-gg-light-pulse-fade  reduced-motion 650ms opacity-only top-edge cue
+         dsh-gg-cue-rim           completion/test Command Island opacity rim echo 1.4s
          gg-orbital-spin          running-session orbital telemetry (rotate only)
-       v2.2.0 adds eight dsh-gg keyframes for Arc Surge and Velocity Stream;
-       all animate only translate3d + opacity.
-       No animation or transition targets background-position, width, height,
-       box-shadow or filter; no CSS filter/positive backdrop-filter exists.
+       Facet keyframes animate only opacity + transform:translate3d. No CSS
+       filter/positive backdrop-filter exists; track::after is unused.
    -------------------------------------------------------------------------- */
 
-/* Light Pulse overlay injected by runtime as body > #dsh-gg-run-cue. The root
-   carries the primary animation so animationend bubbles from the node the
-   runtime listens on; an optional child line simply inherits the same tint. */
+/* Light Pulse opaque vertical optical accent, injected by runtime as
+   body > #dsh-gg-run-cue. The ROOT owns the animation so animationend bubbles
+   from the node runtime listens on. Idle is fully absent; data-gg-animating
+   true makes it visible and frozen-paused until the foreground gate runs it. */
 body.dsh-gg-active > #dsh-gg-run-cue.dsh-gg-run-cue {
-  --gg-cue-rgb: var(--gg-a-rgb, var(--gg-accent-rgb, 56, 189, 248));
-  --gg-cue-mid: var(--gg-accent-mid, var(--gg-accent-2, #38BDF8));
-  --gg-cue-light: var(--gg-accent-light, var(--gg-accent-3, #7DD3FC));
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 2147483000;
-  box-sizing: border-box;
-  display: block;
-  width: 100%;
-  height: 2px;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  pointer-events: none;
-  user-select: none;
+  --gg-cue-core: color-mix(in srgb, var(--gg-accent-light, #7DD3FC) 95%, transparent);
+  --gg-cue-wash: color-mix(in srgb, var(--gg-accent-light, #7DD3FC) 40%, transparent);
+  --gg-cue-wash-mid: color-mix(in srgb, var(--gg-accent-mid, #38BDF8) 36%, transparent);
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  height: 48px !important;
+  z-index: 2147483000 !important;
+  box-sizing: border-box !important;
+  display: none !important;
+  visibility: hidden !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  /* Normal declarations only: !important here would outrank the keyframe
+     values and pin the running cue at opacity 0 forever. */
   opacity: 0;
-  transform-origin: 50% 50%;
-  background-image: linear-gradient(90deg,
-    transparent 0%,
-    rgba(var(--gg-cue-rgb), 0.14) 10%,
-    var(--gg-cue-mid) 34%,
-    var(--gg-cue-light) 50%,
-    var(--gg-cue-mid) 66%,
-    rgba(var(--gg-cue-rgb), 0.14) 90%,
-    transparent 100%);
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-  will-change: auto;
+  transform: none;
+  transform-origin: 50% 50% !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(to bottom,
+    var(--gg-cue-core) 0,
+    var(--gg-cue-core) 3px,
+    var(--gg-cue-wash) 3px,
+    var(--gg-cue-wash-mid) 10px,
+    color-mix(in srgb, var(--gg-cue-wash-mid) 54%, transparent) 22px,
+    color-mix(in srgb, var(--gg-cue-wash-mid) 18%, transparent) 35px,
+    transparent 48px) !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100% !important;
+  box-shadow: none !important;
+  animation: none !important;
+  will-change: auto !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
-
-body.dsh-gg-active > #dsh-gg-run-cue.dsh-gg-run-cue[data-cue="approval"] {
-  --gg-cue-rgb: var(--gg-status-paused-rgb, 217, 119, 6);
-  --gg-cue-mid: var(--gg-status-paused, #D97706);
-  --gg-cue-light: var(--gg-status-paused, #D97706);
+html:not(:has(body[data-ds-dark-theme])) body.dsh-gg-active > #dsh-gg-run-cue.dsh-gg-run-cue {
+  --gg-cue-core: color-mix(in srgb, var(--gg-accent-deep, #0284C7) 92%, transparent);
+  --gg-cue-wash: color-mix(in srgb, var(--gg-accent-deep, #0284C7) 42%, transparent);
+  --gg-cue-wash-mid: color-mix(in srgb, var(--gg-accent-mid, #0284C7) 36%, transparent);
 }
-
+/* Approval keeps its amber warning identity (and any runtime amber override);
+   explicit custom properties win both Dark and Light theme recipes. */
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active > #dsh-gg-run-cue.dsh-gg-run-cue[data-cue="approval"] {
+  --gg-cue-core: color-mix(in srgb, var(--gg-status-paused, #D97706) 95%, transparent) !important;
+  --gg-cue-wash: rgba(var(--gg-status-paused-rgb, 217, 119, 6), 0.40) !important;
+  --gg-cue-wash-mid: rgba(var(--gg-status-paused-rgb, 217, 119, 6), 0.34) !important;
+}
 body.dsh-gg-active > #dsh-gg-run-cue.dsh-gg-run-cue > .dsh-gg-run-cue-line {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  pointer-events: none;
-  background: inherit;
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  animation: none !important;
+  background: none !important;
 }
-
 body.dsh-gg-active > #dsh-gg-run-cue.dsh-gg-run-cue[data-gg-animating="true"] {
-  animation: dsh-gg-light-pulse 1.2s cubic-bezier(0.22, 0.61, 0.36, 1) 1 both !important;
+  display: block !important;
+  visibility: visible !important;
+  animation: dsh-gg-light-pulse 1.4s cubic-bezier(0.22, 0.61, 0.36, 1) 1 both !important;
   animation-play-state: paused !important;
+  will-change: auto !important;
 }
-
-/* The pulse only runs while the page is visible, focused and motion is
-   welcome. Reduced motion never starts it and hides the overlay completely. */
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-gg-page-hidden="true"]) body:not(.dsh-gg-paused):has(style[data-get-glass-active]) > #dsh-gg-run-cue.dsh-gg-run-cue[data-gg-animating="true"] {
-    animation-play-state: running !important;
-    will-change: transform, opacity;
-  }
-}
-
-@keyframes dsh-gg-light-pulse {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 0, 0) scaleX(0.18);
-  }
-  16% {
-    opacity: 1;
-  }
-  46% {
-    opacity: 0.92;
-    transform: translate3d(0, 0, 0) scaleX(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(0, 0, 0) scaleX(1);
-  }
-}
-
-/* Completion sweep: a clipped one-shot specular band over the hero track.
-   Runtime sets data-gg-sweep="running" on the hero progress and removes it
-   on animationend (or its fallback timer). With the attribute absent there
-   is no pseudo-element, no animation and no layer hint. The theme adds no
-   width, min-width or flex override anywhere on progress tracks or shares. */
-body.dsh-gg-active :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-sweep="running"]::after,
-body.dsh-gg-active .timeline-progress[data-gg-sweep="running"]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: block;
-  pointer-events: none;
-  border-radius: inherit;
-  background-image: linear-gradient(105deg,
-    transparent 0%,
-    rgba(var(--gg-a-rgb), 0) 22%,
-    rgba(var(--gg-a-rgb), 0.22) 36%,
-    rgba(255, 255, 255, 0.34) 45%,
-    rgba(255, 255, 255, 0.74) 50%,
-    rgba(255, 255, 255, 0.34) 55%,
-    rgba(var(--gg-a-rgb), 0.22) 64%,
-    rgba(var(--gg-a-rgb), 0) 78%,
-    transparent 100%);
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-  opacity: 0;
-  transform: translate3d(-110%, 0, 0);
-  animation: dsh-gg-completion-sweep 750ms cubic-bezier(0.25, 0.5, 0.35, 1) 1 both !important;
-  animation-play-state: paused !important;
-  will-change: auto;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-gg-page-hidden="true"]) body:not(.dsh-gg-paused):has(style[data-get-glass-active]) :is(.timeline-overall, .timeline-overview, .timeline-dock) .timeline-progress[data-gg-sweep="running"]::after,
-  html:not([data-gg-page-hidden="true"]) body:not(.dsh-gg-paused):has(style[data-get-glass-active]) .timeline-progress[data-gg-sweep="running"]::after {
+    display: block !important;
+    visibility: visible !important;
     animation-play-state: running !important;
     will-change: transform, opacity !important;
   }
 }
-
-@keyframes dsh-gg-completion-sweep {
-  0% {
-    transform: translate3d(-110%, 0, 0);
-    opacity: 0;
-  }
-  16% {
-    opacity: 0.92;
-  }
-  74% {
-    opacity: 0.86;
-  }
-  100% {
-    transform: translate3d(110%, 0, 0);
-    opacity: 0;
-  }
+@keyframes dsh-gg-light-pulse {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scaleX(0.32); }
+  18% { opacity: 1; transform: translate3d(0, 0, 0) scaleX(1); }
+  38% { opacity: 0.94; transform: translate3d(0, 0, 0) scaleX(1); }
+  100% { opacity: 0; transform: translate3d(0, 0, 0) scaleX(1); }
 }
 
-html[data-gg-completion-sweep="off"] body.dsh-gg-active .timeline-progress[data-gg-sweep="running"]::after {
+/* The bottom Command Island rim echo is keyed only by the root running attr
+   runtime sets for completion/test pulses. It lives on the unified wrapper
+   (one that owns .timeline-dock), never on the card glass pseudo. The wrapper
+   is wider and taller than the island because it also spans side gutters and
+   the telemetry strip below: compute the same centred island box as the dock/
+   card, then expand 1px outside each edge for the ring. */
+html[data-gg-bar-style]:root[data-gg-cue-pulse="running"] body.dsh-gg-active.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_chat_composerstack__:has(.timeline-dock) {
+  position: relative !important;
+}
+html[data-gg-bar-style]:root[data-gg-cue-pulse="running"] body.dsh-gg-active.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_chat_composerstack__:has(.timeline-dock)::after {
+  content: "" !important;
+  display: block !important;
+  visibility: visible !important;
+  position: absolute !important;
+  inset: auto !important;
+  top: -1px !important;
+  left: 50% !important;
+  z-index: 6 !important;
+  box-sizing: border-box !important;
+  width: calc(min(calc(100% - 2 * var(--dsh-composer-side-clearance, 24px)), var(--dsh-composer-card-max-width, 912px)) + 2px) !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: calc(100% - 27px) !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  transform: translateX(-50%) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  pointer-events: none !important;
+  border: 2px solid var(--gg-accent-light, #7DD3FC) !important;
+  border-radius: var(--gg-island-radius, var(--dsw-radius-panel, 18px)) !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.20), inset 0 -1px 0 rgba(var(--gg-a-rgb, 56, 189, 248), 0.18) !important;
+  opacity: 0;
+  animation: dsh-gg-cue-rim 1.4s cubic-bezier(0.22, 0.61, 0.36, 1) 1 both !important;
+  animation-play-state: paused !important;
+  will-change: auto !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+html[data-gg-bar-style]:root[data-gg-cue-pulse="running"]:not(:has(body[data-ds-dark-theme])) body.dsh-gg-active.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_chat_composerstack__:has(.timeline-dock)::after {
+  border-color: var(--gg-accent-deep, #0284C7) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 color-mix(in srgb, var(--gg-accent-deep, #0284C7) 26%, transparent) !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-gg-bar-style]:root[data-gg-cue-pulse="running"]:not([data-gg-page-hidden="true"]) body.dsh-gg-active.dsh-gg-active.dsh-gg-active.dsh-gg-active:not(.dsh-gg-paused):has(style[data-get-glass-active]) .__GG_HOST_chat_composerstack__:has(.timeline-dock)::after {
+    animation-play-state: running !important;
+    will-change: opacity !important;
+  }
+}
+html[data-gg-bar-style]:root:not([data-gg-cue-pulse="running"]) body.dsh-gg-active.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_chat_composerstack__:has(.timeline-dock)::after {
   content: none !important;
+  display: none !important;
+  opacity: 0 !important;
   animation: none !important;
   will-change: auto !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+@keyframes dsh-gg-cue-rim {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  38% { opacity: 0.94; }
+  100% { opacity: 0; }
 }
 
+/* Reduced motion: no sweep or rim travel. A brief static overlay opacity fade
+   still announces completion for ~650ms, then runtime removes the attribute. */
 @media (prefers-reduced-motion: reduce) {
-  body.dsh-gg-active > #dsh-gg-run-cue.dsh-gg-run-cue[data-gg-animating="true"] {
-    animation: none !important;
-    opacity: 0 !important;
+  html:not([data-gg-page-hidden="true"]) body:not(.dsh-gg-paused):has(style[data-get-glass-active]) > #dsh-gg-run-cue.dsh-gg-run-cue[data-gg-animating="true"] {
+    display: block !important;
+    visibility: visible !important;
     transform: none !important;
+    animation: dsh-gg-light-pulse-fade 650ms ease-out 1 both !important;
+    animation-play-state: paused !important;
     will-change: auto !important;
   }
-
-  body.dsh-gg-active .timeline-progress[data-gg-sweep="running"]::after {
-    content: none !important;
+  html:not([data-gg-page-hidden="true"]):has(body.dsh-gg-active:not(.dsh-gg-paused) style[data-get-glass-active]) body.dsh-gg-active:not(.dsh-gg-paused) > #dsh-gg-run-cue.dsh-gg-run-cue[data-gg-animating="true"] {
+    animation-play-state: running !important;
+    will-change: opacity !important;
+  }
+  html[data-gg-bar-style]:root[data-gg-cue-pulse="running"] body.dsh-gg-active.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_chat_composerstack__:has(.timeline-dock)::after {
     animation: none !important;
     opacity: 0 !important;
-    transform: none !important;
     will-change: auto !important;
   }
 
@@ -3829,21 +3137,23 @@ html[data-gg-completion-sweep="off"] body.dsh-gg-active .timeline-progress[data-
   .dsh-gg-palette {
     transition: none;
   }
-
   .dsh-gg-toggle-knob {
     transition: none;
   }
-
   .dsh-gg-reset-appearance:hover:not(:disabled),
   .dsh-gg-test-cue:hover:not(:disabled),
   .dsh-gg-reset-appearance:active:not(:disabled),
   .dsh-gg-test-cue:active:not(:disabled) {
     transform: none;
   }
-
   .dsh-gg-chevron {
     transition: none;
   }
+}
+@keyframes dsh-gg-light-pulse-fade {
+  0% { opacity: 0; }
+  22% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 /* --------------------------------------------------------------------------
@@ -4250,16 +3560,17 @@ html:is([data-gg-tint="neutral"],[data-gg-tint="cool"]) body[data-ds-dark-theme]
   --gg-range-thumb-border: color-mix(in srgb, var(--gg-accent-mid) 44%, #17171a);
 }
 
-/* Light · Neutral — desaturated darker brushed pewter (M4.1 OLED rebalance).
-   The runtime silver-tone ramp, frame, aurora, cards, composer and popovers
-   all derive from these neutral endpoints. No large fill above #CBD3DC. */
+/* Light · Neutral — desaturated darker brushed silver (M4.1 OLED rebalance).
+   Frame, aurora, cards, composer and popovers derive from these fixed
+   neutral palette constants at their permanent 50% midpoint. No large fill
+   above #CBD3DC. */
 html:is([data-gg-tint="neutral"],[data-gg-tint="cool"]) body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) {
   --gg-silver-mist: #BDC4CA;
   --gg-silver-pewter: #879197;
-  --gg-silver-shell: color-mix(in srgb, #B0B8BF, #77828A calc(var(--gg-silver-t) * 100%));
-  --gg-silver-header: color-mix(in srgb, #B9C1C8, #9AA5AD calc(var(--gg-silver-t) * 100%));
-  --gg-silver-card: color-mix(in srgb, #C0C6CC, #B2B9C0 calc(var(--gg-silver-t) * 100%));
-  --gg-silver-code: color-mix(in srgb, #A9B1B8, #858F96 calc(var(--gg-silver-t) * 100%));
+  --gg-silver-shell: color-mix(in srgb, #B0B8BF, #77828A 50%);
+  --gg-silver-header: color-mix(in srgb, #B9C1C8, #9AA5AD 50%);
+  --gg-silver-card: color-mix(in srgb, #C0C6CC, #B2B9C0 50%);
+  --gg-silver-code: color-mix(in srgb, #A9B1B8, #858F96 50%);
   --gg-silver-code-head: color-mix(in srgb, var(--gg-silver-code) 82%, #696E76);
   --gg-accent-menu-bg: #BEC4CA;
   --gg-hairline: rgba(64, 66, 70, 0.18);
@@ -4918,19 +4229,8 @@ body.dsh-gg-active .dsh-gg-backdrop-recovery {
   gap: 8px;
   margin-top: 8px;
 }
-body.dsh-gg-active .dsh-gg-accent-option[data-active="true"] {
-  background: rgba(var(--gg-a-rgb), 0.16) !important;
-  box-shadow: inset 2px 0 0 var(--gg-accent-focus, var(--gg-accent-light));
-}
-body.dsh-gg-active .dsh-gg-accent-option:focus-visible,
-body.dsh-gg-active .dsh-gg-accent-select:focus-visible {
-  outline-color: var(--gg-accent-focus, var(--gg-accent-light)) !important;
-}
 body.dsh-gg-active :is(button, input, select, textarea, summary, a, [tabindex]):focus-visible {
   outline-color: var(--gg-accent-focus, var(--gg-accent-light)) !important;
-}
-body.dsh-gg-active :is(.dsh-gg-accent-check, .dsh-gg-accent-option-note) {
-  color: var(--gg-accent-ink, inherit);
 }
 body:not([data-ds-dark-theme]).dsh-gg-active {
   --gg-status-done-ink: var(--gg-accent-ink, var(--gg-progress-done-fill));
@@ -4971,9 +4271,7 @@ body.dsh-gg-active :is(.timeline-playback[data-action="pause"], .timeline-task-a
   body.dsh-gg-active .timeline-progress::before,
   body.dsh-gg-active .timeline-progress::after,
   body.dsh-gg-active .timeline-progress > span::before,
-  body.dsh-gg-active .timeline-progress > span::after,
-  body.dsh-gg-active #dsh-gg-run-cue,
-  body.dsh-gg-active .dsh-gg-run-cue {
+  body.dsh-gg-active .timeline-progress > span::after {
     animation: none !important;
     opacity: 0 !important;
     display: none !important;
@@ -5378,14 +4676,6 @@ html[data-gg-bar-style]:root body.dsh-gg-active .__GG_HOST_sidebar_newsession__ 
   text-shadow: none !important;
 }
 
-/* ---- 18e. S3 raised popovers, menus, hover cards/tooltips --------------- */
-html[data-gg-bar-style]:root body.dsh-gg-active :is(.__GG_HOST_timeline_tools_submenu__, .__GG_HOST_shell_material__, .__GG_HOST_shell_surface__, .__GG_HOST_sidebar_moremenu__, .__GG_HOST_start_guide_more_menu__, .__GG_HOST_chat_bubble__, .__GG_HOST_chrome_and_cards_toast__, .dsh-gg-accent-menu) {
-  border: 1px solid var(--gg-s3-border) !important;
-  background: var(--gg-s3-fill) !important;
-  box-shadow: var(--gg-s3-shadow) !important;
-  color: var(--dsw-alias-label-primary) !important;
-}
-
 html[data-gg-bar-style]:root body.dsh-gg-active :is(.__GG_HOST_settings_active__, .__GG_HOST_settings_nav__ [aria-current="page"], .__GG_HOST_settings_nav__ [aria-selected="true"]) {
   border: 1px solid color-mix(in srgb, var(--gg-accent-focus, var(--gg-accent-mid)) 38%, var(--gg-s3-border)) !important;
   background:
@@ -5405,14 +4695,6 @@ html[data-gg-bar-style]:root body.dsh-gg-active .__GG_HOST_timeline_tools_item__
     linear-gradient(90deg, rgba(var(--gg-a-rgb), 0.18), rgba(var(--gg-a-rgb), 0.075)),
     var(--gg-s3-fill) !important;
   color: var(--dsw-alias-label-primary) !important;
-}
-html[data-gg-bar-style]:root body.dsh-gg-active :is(.__GG_HOST_sidebar_panelentryactive__, .__GG_HOST_sidebar_sessionrow__.__GG_HOST_sidebar_selected__, .dsh-gg-accent-option[aria-selected="true"]) {
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--gg-accent-focus, var(--gg-accent-mid)) 21%, transparent), color-mix(in srgb, var(--gg-accent-focus, var(--gg-accent-mid)) 8%, transparent) 72%, transparent),
-    var(--gg-s3-fill) !important;
-  box-shadow:
-    inset 2.5px 0 0 var(--gg-accent-focus, var(--gg-accent-mid)),
-    var(--gg-s2-shadow) !important;
 }
 
 /* ---- 18f. Ghost / menu trigger quarantine --------------------------------
@@ -5633,35 +4915,6 @@ html[data-gg-bar-style]:root body.dsh-gg-active .dsh-gg-segment-btn:not([aria-pr
 html[data-gg-bar-style]:root body.dsh-gg-active .dsh-gg-segment-btn:not([aria-pressed="true"]):hover:not(:disabled) {
   background: rgba(var(--gg-neu-hi), 0.24) !important;
   color: var(--dsw-alias-label-primary) !important;
-}
-
-html[data-gg-bar-style]:root body.dsh-gg-active :is(.dsh-gg-accent-select, .dsh-gg-accent-hex:not([aria-invalid="true"]), .dsh-gg-url-input) {
-  border-color: rgba(var(--gg-neu-hi), 0.30) !important;
-  background-color: rgba(var(--gg-neu-lo), 0.30) !important;
-  box-shadow: inset 0 1px 0 rgba(var(--gg-neu-hi), 0.16) !important;
-}
-html[data-gg-bar-style]:root body.dsh-gg-active .dsh-gg-accent-select {
-  background-image: none !important;
-}
-html[data-gg-bar-style]:root body.dsh-gg-active .dsh-gg-accent-select:hover:not(:disabled) {
-  border-color: rgba(var(--gg-neu-hi), 0.46) !important;
-  background-color: rgba(var(--gg-neu-hi), 0.30) !important;
-}
-html[data-gg-bar-style]:root body.dsh-gg-active .dsh-gg-accent-select[aria-expanded="true"] {
-  border-color: color-mix(in srgb, var(--gg-accent-focus, var(--gg-accent-mid)) 62%, rgba(var(--gg-neu-hi), 0.40)) !important;
-  background-color: rgba(var(--gg-neu-hi), 0.44) !important;
-}
-
-/* Accent trigger/menu and input wells keep the same RGB-neutral recess. */
-html[data-gg-bar-style]:root body.dsh-gg-active :is(.dsh-gg-accent-menu, .__GG_HOST_timeline_tools_submenu__) {
-  background: linear-gradient(180deg, rgba(var(--gg-neu-hi), 0.985), rgba(var(--gg-neu-mid), 0.985)) !important;
-  border-color: rgba(var(--gg-neu-hi), 0.44) !important;
-}
-html[data-gg-bar-style]:root body.dsh-gg-active .dsh-gg-accent-option[aria-selected="true"],
-html[data-gg-bar-style]:root body.dsh-gg-active .dsh-gg-accent-option[data-active="true"] {
-  background:
-    linear-gradient(90deg, rgba(var(--gg-accent-rgb), 0.18), rgba(var(--gg-accent-rgb), 0.08)),
-    rgba(var(--gg-neu-hi), 0.30) !important;
 }
 
 /* ---- 19b. Inspector: neutral S2 panel, completely unboxed headings ------ */
@@ -5892,11 +5145,13 @@ html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
   color: var(--dsw-alias-label-primary) !important;
 }
 
-/* Top right-pane / main view tabs: Start, Timeline, Reports. A compact
-   rounded neutral pill with one full gemstone rim; eliminate legacy underlines
-   and square pseudo slabs so nothing is clipped at tab-strip edges. */
+/* Top right-pane view tabs: Start, Timeline, Reports. A compact rounded
+   neutral pill with one full gemstone rim; eliminate legacy underlines and
+   square pseudo slabs so nothing is clipped at tab-strip edges. The main
+   Chat/Trajectory tabs deliberately stay text-first with their thin accent
+   underline declared above, so the selected Chat label sits as an equal in
+   the tab row rather than becoming a boxed button. */
 html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
-  .__GG_HOST_chat_tabactive__,
   .__GG_HOST_timeline_tools_panel_2__ .__GG_HOST_chrome_and_cards_tabactive__,
   .__GG_HOST_timeline_tools_panel_2__ .__GG_HOST_chrome_and_cards_tab__[aria-selected="true"],
   .__GG_HOST_chrome_and_cards_tabactive__[role="tab"],
@@ -5912,14 +5167,12 @@ html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
   overflow: visible !important;
 }
 html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
-  .__GG_HOST_chat_tabactive__,
   .__GG_HOST_timeline_tools_panel_2__ .__GG_HOST_chrome_and_cards_tabactive__,
   .__GG_HOST_timeline_tools_panel_2__ .__GG_HOST_chrome_and_cards_tab__[aria-selected="true"],
   .__GG_HOST_chrome_and_cards_tabactive__[role="tab"],
   .timeline-tabs > button[aria-selected="true"]
 )::before,
 html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
-  .__GG_HOST_chat_tabactive__,
   .__GG_HOST_timeline_tools_panel_2__ .__GG_HOST_chrome_and_cards_tabactive__,
   .__GG_HOST_timeline_tools_panel_2__ .__GG_HOST_chrome_and_cards_tab__[aria-selected="true"],
   .__GG_HOST_chrome_and_cards_tabactive__[role="tab"],
@@ -5930,15 +5183,6 @@ html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
   border: 0 !important;
   background: none !important;
   box-shadow: none !important;
-}
-
-/* Accent chooser selected row follows the same single-rim language. */
-html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-accent-option:is([aria-selected="true"], [data-active="true"]) {
-  border: 1px solid var(--gg-active-rim) !important;
-  background: var(--gg-s2-fill) !important;
-  background-image: var(--gg-s2-fill) !important;
-  box-shadow: none !important;
-  color: var(--dsw-alias-label-primary) !important;
 }
 
 /* ---- 20b. Sidebar mid/bottom More + Workspaces filter -------------------
@@ -6359,10 +5603,6 @@ html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active [cla
   color: var(--dsw-alias-label-primary) !important;
 }
 
-/* ---- 21d. Chime picker: reuse Choose/Reset/file styles ----------------
-   Only the new text/action wrappers need layout; buttons inherit the exact
-   existing brushed Choose / quiet Reset recipes and the hidden file input
-   stays visually hidden. */
 .dsh-gg-chime-row {
   display: flex;
   align-items: center;
@@ -6377,28 +5617,6 @@ html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active [cla
   font-size: 12px;
   font-weight: 500;
   line-height: 20px;
-}
-.dsh-gg-chime-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--dsw-alias-label-primary);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 20px;
-  text-align: end;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dsh-gg-chime-actions {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  margin-top: 2px;
 }
 .dsh-gg-chime-error {
   flex: 1 1 100%;
@@ -6571,239 +5789,11 @@ html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh
   font-weight: 500;
   line-height: 20px;
 }
-.dsh-gg-chime-picker {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  box-sizing: border-box;
-  width: 208px;
-  max-width: min(62%, 208px);
-  min-width: 0;
-}
-.dsh-gg-chime-picker.dsh-gg-accent-open,
-.dsh-gg-chime-picker:has(.dsh-gg-chime-menu) {
-  z-index: 140;
-}
-.dsh-gg-chime-select {
-  box-sizing: border-box;
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 32px;
-  margin: 0;
-  padding: 0 30px 0 10px;
-  border: 1px solid rgba(var(--gg-neu-hi), 0.30);
-  border-radius: 10px;
-  outline: none;
-  background: rgba(var(--gg-neu-hi), 0.20);
-  box-shadow: inset 0 1px 0 rgba(var(--gg-neu-hi), 0.18);
-  color: var(--dsw-alias-label-primary);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 20px;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color 0.18s ease,
-    background-color 0.18s ease;
-  -webkit-appearance: none;
-  appearance: none;
-}
-.dsh-gg-chime-select:is(:hover, :focus-visible):not(:disabled) {
-  border-color: rgba(var(--gg-neu-hi), 0.52);
-  background: rgba(var(--gg-neu-hi), 0.30);
-}
-.dsh-gg-chime-select:focus-visible {
-  outline: 2px solid var(--gg-accent-focus, var(--gg-accent-mid));
-  outline-offset: 2px;
-}
-.dsh-gg-chime-select[aria-expanded="true"] {
-  border-color: var(--gg-active-rim, var(--gg-accent-focus, var(--gg-accent-mid)));
-  background: var(--gg-s2-fill-hover, rgba(var(--gg-neu-hi), 0.32));
-}
-.dsh-gg-chime-select:disabled {
-  opacity: 0.46;
-  cursor: default;
-}
 .dsh-gg-chime-icon {
   flex: none;
   width: 16px;
   height: 16px;
   color: var(--gg-accent-focus, var(--gg-accent-mid));
-}
-.dsh-gg-chime-selected {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dsh-gg-chime-caret {
-  position: absolute;
-  top: 50%;
-  right: 13px;
-  width: 6px;
-  height: 6px;
-  margin-top: -4px;
-  border-right: 1.5px solid var(--dsw-alias-label-secondary);
-  border-bottom: 1.5px solid var(--dsw-alias-label-secondary);
-  transform: rotate(45deg);
-  transition:
-    transform 0.18s var(--ds-ease-in-out),
-    border-color 0.18s ease;
-  pointer-events: none;
-}
-.dsh-gg-chime-select[aria-expanded="true"] .dsh-gg-chime-caret {
-  margin-top: -1px;
-  border-color: var(--gg-accent-focus, var(--gg-accent-mid));
-  transform: rotate(225deg);
-}
-.dsh-gg-chime-menu {
-  box-sizing: border-box;
-  position: absolute;
-  z-index: 150;
-  top: calc(100% + 6px);
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 286px;
-  max-width: calc(100vw - 48px);
-  max-height: min(380px, 46vh);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(var(--gg-neu-hi), 0.44) transparent;
-  padding: 6px;
-  border: 1px solid var(--gg-s3-border, rgba(var(--gg-neu-hi), 0.44));
-  border-radius: 12px;
-  background: var(--gg-s3-fill, linear-gradient(180deg, rgba(var(--gg-neu-hi), 0.985), rgba(var(--gg-neu-mid), 0.985))) !important;
-  box-shadow: var(--gg-s3-shadow, 0 22px 50px -18px rgba(0, 0, 0, 0.62)) !important;
-  color: var(--dsw-alias-label-primary);
-}
-.dsh-gg-card .dsh-gg-chime-menu::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.dsh-gg-card .dsh-gg-chime-menu::-webkit-scrollbar-track {
-  margin: 6px 0;
-  background: transparent;
-}
-.dsh-gg-card .dsh-gg-chime-menu::-webkit-scrollbar-thumb {
-  border: 0 !important;
-  border-radius: 999px !important;
-  background-color: rgba(var(--gg-neu-hi), 0.44) !important;
-  background-clip: padding-box !important;
-}
-.dsh-gg-chime-option,
-.dsh-gg-chime-action {
-  box-sizing: border-box;
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 32px;
-  margin: 0;
-  padding: 6px 10px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  outline: none;
-  background: transparent;
-  color: var(--dsw-alias-label-primary);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 20px;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background-color 0.14s ease,
-    border-color 0.14s ease,
-    color 0.14s ease;
-}
-.dsh-gg-chime-option:is(:hover, :focus-visible),
-.dsh-gg-chime-action:is(:hover, :focus-visible) {
-  border-color: rgba(var(--gg-neu-hi), 0.26);
-  background: rgba(var(--gg-neu-hi), 0.18);
-  color: var(--dsw-alias-label-primary);
-}
-.dsh-gg-chime-option[aria-selected="true"] {
-  border: 1px solid var(--gg-active-rim, var(--gg-accent-focus, var(--gg-accent-mid)));
-  background: var(--gg-s2-fill);
-  color: var(--dsw-alias-label-primary);
-}
-.dsh-gg-chime-option[aria-selected="true"]:is(:hover, :focus-visible) {
-  border-color: var(--gg-active-rim, var(--gg-accent-focus, var(--gg-accent-mid)));
-  background: var(--gg-s2-fill-hover, var(--gg-s2-fill));
-}
-.dsh-gg-chime-option:focus-visible,
-.dsh-gg-chime-action:focus-visible,
-.dsh-gg-chime-select:focus-visible {
-  outline: 2px solid var(--gg-accent-focus, var(--gg-accent-mid));
-  outline-offset: -2px;
-}
-.dsh-gg-chime-option-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dsh-gg-chime-check {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  margin-left: auto;
-  color: var(--gg-accent-focus, var(--gg-accent-mid));
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 16px;
-}
-.dsh-gg-chime-divider {
-  flex: none;
-  align-self: stretch;
-  height: 1px;
-  margin: 4px 6px;
-  border: 0;
-  background: rgba(var(--gg-neu-hi), 0.22);
-}
-.dsh-gg-chime-action {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 1px;
-  min-height: 36px;
-  padding: 6px 10px;
-}
-.dsh-gg-chime-action-label {
-  display: block;
-  color: inherit;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 18px;
-}
-.dsh-gg-chime-action-hint {
-  display: block;
-  color: var(--dsw-alias-label-tertiary);
-  font-family: inherit;
-  font-size: 10.5px;
-  font-weight: 400;
-  line-height: 15px;
-}
-.dsh-gg-chime-action[data-action="remove"] {
-  color: var(--dsw-alias-label-secondary);
-}
-.dsh-gg-chime-action[data-action="remove"]:is(:hover, :focus-visible) {
-  color: var(--dsw-alias-label-primary);
 }
 
 /* ======================================================================
@@ -6883,88 +5873,6 @@ html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh
   background-image: none !important;
   box-shadow: none !important;
 }
-
-/* No ruled lines or stripe paint inside expanded cards. Every row is simply
-   part of the same rounded glass face; spacing carries the grouping. */
-.dsh-gg-card .dsh-gg-disclosure-body :is(
-  .dsh-gg-row,
-  .dsh-gg-switch-row,
-  .dsh-gg-select-row,
-  .dsh-gg-menu-select-row,
-  .dsh-gg-slider-row,
-  .dsh-gg-segment-row,
-  .dsh-gg-accent-row,
-  .dsh-gg-chime-row,
-  .dsh-gg-backdrop,
-  .dsh-gg-backdrop-head,
-  .dsh-gg-backdrop-actions,
-  .dsh-gg-actions
-) {
-  border-top: 0 !important;
-  border-bottom: 0 !important;
-  background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  box-shadow: none !important;
-}
-.dsh-gg-card .dsh-gg-disclosure-body :is(
-  .dsh-gg-row,
-  .dsh-gg-switch-row,
-  .dsh-gg-select-row,
-  .dsh-gg-menu-select-row,
-  .dsh-gg-slider-row,
-  .dsh-gg-segment-row,
-  .dsh-gg-accent-row,
-  .dsh-gg-chime-row,
-  .dsh-gg-disclosure-body > .dsh-gg-controls
-)::before,
-.dsh-gg-card .dsh-gg-disclosure-body :is(
-  .dsh-gg-row,
-  .dsh-gg-switch-row,
-  .dsh-gg-select-row,
-  .dsh-gg-menu-select-row,
-  .dsh-gg-slider-row,
-  .dsh-gg-segment-row,
-  .dsh-gg-accent-row,
-  .dsh-gg-chime-row,
-  .dsh-gg-disclosure-body > .dsh-gg-controls
-)::after {
-  content: none !important;
-  display: none !important;
-  border: 0 !important;
-  background: transparent !important;
-  background-image: none !important;
-  box-shadow: none !important;
-}
-.dsh-gg-card .dsh-gg-disclosure-body :is(
-  .dsh-gg-switch-row,
-  .dsh-gg-select-row,
-  .dsh-gg-menu-select-row,
-  .dsh-gg-segment-row,
-  .dsh-gg-accent-row,
-  .dsh-gg-chime-row
-) {
-  padding-block: 7px !important;
-}
-
-/* One typographic scale for every inner row label, including Chime Sound. */
-.dsh-gg-card .dsh-gg-disclosure-body :is(
-  .dsh-gg-switch-label,
-  .dsh-gg-select-label,
-  .dsh-gg-slider-label,
-  .dsh-gg-control-label,
-  .dsh-gg-chime-label,
-  .dsh-gg-chime-row[data-setting="chimeSound"] > .dsh-gg-chime-label,
-  .dsh-gg-menu-select-row > .dsh-gg-select-label
-) {
-  color: var(--dsw-alias-label-secondary) !important;
-  font-family: inherit !important;
-  font-size: 13px !important;
-  font-weight: 500 !important;
-  line-height: 20px !important;
-  letter-spacing: 0 !important;
-  text-shadow: none !important;
-}
 .dsh-gg-card .dsh-gg-disclosure-body :is(.dsh-gg-value, .dsh-gg-range-end) {
   font-size: 12px;
   font-weight: 500;
@@ -6972,203 +5880,6 @@ html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh
 }
 
 /* ---- 23b. Completion Cue / Bar Style: custom glass listboxes ----------- */
-.dsh-gg-select-row.dsh-gg-menu-select-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-  width: 100%;
-}
-.dsh-gg-menu-select-row > .dsh-gg-select-label {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.dsh-gg-menu-picker {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  box-sizing: border-box;
-  width: 208px;
-  max-width: min(62%, 208px);
-  min-width: 0;
-}
-.dsh-gg-menu-picker.dsh-gg-accent-open,
-.dsh-gg-menu-picker:has(.dsh-gg-menu) {
-  z-index: 140;
-}
-.dsh-gg-menu-select {
-  box-sizing: border-box;
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 32px;
-  margin: 0;
-  padding: 0 30px 0 11px;
-  border: 1px solid rgba(var(--gg-neu-hi), 0.30);
-  border-radius: 10px;
-  outline: none;
-  background: rgba(var(--gg-neu-hi), 0.20);
-  box-shadow: inset 0 1px 0 rgba(var(--gg-neu-hi), 0.18);
-  color: var(--dsw-alias-label-primary);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 20px;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color 0.18s ease,
-    background-color 0.18s ease;
-  -webkit-appearance: none;
-  appearance: none;
-}
-.dsh-gg-menu-select:is(:hover, :focus-visible):not(:disabled) {
-  border-color: rgba(var(--gg-neu-hi), 0.52);
-  background: rgba(var(--gg-neu-hi), 0.30);
-}
-.dsh-gg-menu-select:focus-visible {
-  outline: 2px solid var(--gg-accent-focus, var(--gg-accent-mid));
-  outline-offset: 2px;
-}
-.dsh-gg-menu-select[aria-expanded="true"] {
-  border-color: var(--gg-active-rim, var(--gg-accent-focus, var(--gg-accent-mid)));
-  background: var(--gg-s2-fill-hover, rgba(var(--gg-neu-hi), 0.32));
-}
-.dsh-gg-menu-select:disabled {
-  opacity: 0.46;
-  cursor: default;
-}
-.dsh-gg-menu-selected {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dsh-gg-menu-caret {
-  position: absolute;
-  top: 50%;
-  right: 13px;
-  width: 6px;
-  height: 6px;
-  margin-top: -4px;
-  border-right: 1.5px solid var(--dsw-alias-label-secondary);
-  border-bottom: 1.5px solid var(--dsw-alias-label-secondary);
-  background: none !important;
-  transform: rotate(45deg);
-  transition:
-    transform 0.18s var(--ds-ease-in-out),
-    border-color 0.18s ease;
-  pointer-events: none;
-}
-.dsh-gg-menu-select[aria-expanded="true"] .dsh-gg-menu-caret {
-  margin-top: -1px;
-  border-color: var(--gg-accent-focus, var(--gg-accent-mid));
-  transform: rotate(225deg);
-}
-.dsh-gg-menu {
-  box-sizing: border-box;
-  position: absolute;
-  z-index: 150;
-  top: calc(100% + 6px);
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: max-content;
-  min-width: 208px;
-  max-width: min(286px, calc(100vw - 48px));
-  max-height: min(360px, 46vh);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(var(--gg-neu-hi), 0.44) transparent;
-  padding: 6px;
-  border: 1px solid var(--gg-s3-border, rgba(var(--gg-neu-hi), 0.44)) !important;
-  border-radius: 12px !important;
-  background: var(--gg-s3-fill, linear-gradient(180deg, rgba(var(--gg-neu-hi), 0.985), rgba(var(--gg-neu-mid), 0.985))) !important;
-  background-image: var(--gg-s3-fill, linear-gradient(180deg, rgba(var(--gg-neu-hi), 0.985), rgba(var(--gg-neu-mid), 0.985))) !important;
-  box-shadow: var(--gg-s3-shadow, 0 22px 50px -18px rgba(0, 0, 0, 0.62)) !important;
-  color: var(--dsw-alias-label-primary);
-}
-.dsh-gg-card .dsh-gg-menu::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.dsh-gg-card .dsh-gg-menu::-webkit-scrollbar-track {
-  margin: 6px 0;
-  background: transparent;
-}
-.dsh-gg-card .dsh-gg-menu::-webkit-scrollbar-thumb {
-  border: 0 !important;
-  border-radius: 999px !important;
-  background-color: rgba(var(--gg-neu-hi), 0.44) !important;
-  background-clip: padding-box !important;
-}
-.dsh-gg-menu-item {
-  box-sizing: border-box;
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 34px;
-  margin: 0;
-  padding: 7px 10px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  outline: none;
-  background: transparent;
-  color: var(--dsw-alias-label-primary);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 20px;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background-color 0.14s ease,
-    border-color 0.14s ease;
-}
-.dsh-gg-menu-item:is(:hover, :focus-visible, [data-active="true"]) {
-  border-color: rgba(var(--gg-neu-hi), 0.26);
-  background: rgba(var(--gg-neu-hi), 0.18);
-}
-.dsh-gg-menu-item[aria-selected="true"] {
-  border: 1px solid var(--gg-active-rim, var(--gg-accent-focus, var(--gg-accent-mid))) !important;
-  background: var(--gg-s2-fill) !important;
-  color: var(--dsw-alias-label-primary) !important;
-}
-.dsh-gg-menu-item[aria-selected="true"]:is(:hover, :focus-visible, [data-active="true"]) {
-  background: var(--gg-s2-fill-hover, var(--gg-s2-fill)) !important;
-}
-.dsh-gg-menu-item:focus-visible {
-  outline: 2px solid var(--gg-accent-focus, var(--gg-accent-mid));
-  outline-offset: -2px;
-}
-.dsh-gg-menu-item-label {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dsh-gg-menu-check {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  margin-left: auto;
-  color: var(--gg-accent-focus, var(--gg-accent-mid));
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 16px;
-}
 
 /* ---- 23c. Workspaces View Options: bare rest, pill only on real states --- */
 html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
@@ -7311,145 +6022,6 @@ html[data-windows-titlebar] body.dsh-gg-active:not([data-ds-dark-theme]):has(sty
   background-image: none !important;
   border: 0 !important;
   box-shadow: none !important;
-}
-
-/* ======================================================================
-   v2.1.2 — one trigger surface for all four Settings dropdowns.
-   Accent is the reference: recessed dark-neutral pill (neu-lo @30%), crisp
-   1px neutral border (neu-hi @30%), inset top hairline (neu-hi @16%).
-   Completion Cue, Chime Sound and Bar Style now use that exact recipe.
-   ====================================================================== */
-
-/* Same measured wrapper geometry as Accent: 208px, flex:none, max-width100%.
-   Right edges line up because every trigger fills its row's right padding. */
-.dsh-gg-accent-select-wrap,
-.dsh-gg-chime-picker,
-.dsh-gg-menu-picker {
-  box-sizing: border-box !important;
-  position: relative !important;
-  flex: none !important;
-  width: 208px !important;
-  max-width: 100% !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-}
-#dsh-get-glassed-title ~ .dsh-gg-controls .dsh-gg-accent-select-wrap,
-.dsh-gg-card .dsh-gg-accent-select-wrap,
-.dsh-gg-card .dsh-gg-chime-picker,
-.dsh-gg-card .dsh-gg-menu-picker {
-  z-index: 1;
-}
-.dsh-gg-accent-select-wrap.dsh-gg-accent-open,
-.dsh-gg-card .dsh-gg-accent-select-wrap[aria-expanded="true"],
-.dsh-gg-chime-picker.dsh-gg-accent-open,
-.dsh-gg-chime-picker:has(.dsh-gg-chime-menu),
-.dsh-gg-menu-picker.dsh-gg-accent-open,
-.dsh-gg-menu-picker:has(.dsh-gg-menu) {
-  z-index: 140;
-}
-
-/* Rest, hover, keyboard focus and open all share one border box. */
-html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
-  .dsh-gg-accent-select,
-  .dsh-gg-chime-select,
-  .dsh-gg-menu-select
-) {
-  box-sizing: border-box !important;
-  position: relative !important;
-  display: flex !important;
-  align-items: center !important;
-  width: 100% !important;
-  height: 32px !important;
-  margin: 0 !important;
-  padding: 0 30px 0 10px !important;
-  border: 1px solid rgba(var(--gg-neu-hi), 0.30) !important;
-  border-radius: 10px !important;
-  outline: 0 !important;
-  outline-offset: 0 !important;
-  background-color: rgba(var(--gg-neu-lo), 0.30) !important;
-  background-image: none !important;
-  box-shadow: inset 0 1px 0 rgba(var(--gg-neu-hi), 0.16) !important;
-  color: var(--dsw-alias-label-primary) !important;
-  font-family: inherit !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  line-height: 20px !important;
-  text-align: left !important;
-  text-shadow: none !important;
-  cursor: pointer;
-  -webkit-appearance: none !important;
-  appearance: none !important;
-  transition:
-    border-color 0.18s ease,
-    background-color 0.18s ease !important;
-}
-html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
-  .dsh-gg-accent-select,
-  .dsh-gg-chime-select,
-  .dsh-gg-menu-select
-):hover:not(:disabled):not([aria-expanded="true"]) {
-  border-color: rgba(var(--gg-neu-hi), 0.46) !important;
-  background-color: rgba(var(--gg-neu-hi), 0.30) !important;
-  background-image: none !important;
-  box-shadow: inset 0 1px 0 rgba(var(--gg-neu-hi), 0.20) !important;
-}
-html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
-  .dsh-gg-accent-select,
-  .dsh-gg-chime-select,
-  .dsh-gg-menu-select
-):focus-visible {
-  outline: 0 !important;
-  outline-offset: 0 !important;
-  border-color: var(--gg-accent-focus, var(--gg-accent-mid)) !important;
-  background-color: rgba(var(--gg-neu-hi), 0.30) !important;
-  background-image: none !important;
-  box-shadow: inset 0 1px 0 rgba(var(--gg-neu-hi), 0.20) !important;
-}
-html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
-  .dsh-gg-accent-select,
-  .dsh-gg-chime-select,
-  .dsh-gg-menu-select
-)[aria-expanded="true"] {
-  outline: 0 !important;
-  outline-offset: 0 !important;
-  border-color: var(--gg-accent-focus, var(--gg-accent-mid)) !important;
-  background-color: rgba(var(--gg-neu-hi), 0.34) !important;
-  background-image: none !important;
-  box-shadow: inset 0 1px 0 rgba(var(--gg-neu-hi), 0.20) !important;
-}
-html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
-  .dsh-gg-accent-select,
-  .dsh-gg-chime-select,
-  .dsh-gg-menu-select
-):disabled {
-  opacity: 0.46 !important;
-  cursor: default !important;
-}
-
-/* Caret/selected geometry stays identical too; only Accent has the gem swatch
-   and Chime its speaker icon, both vertically centered before the value. */
-.dsh-gg-accent-caret,
-.dsh-gg-chime-caret,
-.dsh-gg-menu-caret {
-  position: absolute !important;
-  top: 50% !important;
-  right: 13px !important;
-  width: 6px !important;
-  height: 6px !important;
-  margin-top: -4px !important;
-  border-right: 1.5px solid var(--dsw-alias-label-secondary) !important;
-  border-bottom: 1.5px solid var(--dsw-alias-label-secondary) !important;
-  background: none !important;
-  transform: rotate(45deg) !important;
-  pointer-events: none !important;
-}
-.dsh-gg-accent-select[aria-expanded="true"] .dsh-gg-accent-caret,
-.dsh-gg-chime-select[aria-expanded="true"] .dsh-gg-chime-caret,
-.dsh-gg-menu-select[aria-expanded="true"] .dsh-gg-menu-caret {
-  margin-top: -1px !important;
-  border-right-color: var(--gg-accent-focus, var(--gg-accent-mid)) !important;
-  border-bottom-color: var(--gg-accent-focus, var(--gg-accent-mid)) !important;
-  transform: rotate(225deg) !important;
 }
 
 /* ======================================================================
@@ -7676,126 +6248,6 @@ html[data-gg-bar-style]:root body.dsh-gg-active .__GG_HOST_chat_viewarea__ {
   padding-bottom: max(var(--dsh-gg-dock-clearance, 182px), 182px) !important;
 }
 
-/* ======================================================================
-   v2.2.0 — five optical bar styles. New layers are pseudo-elements on the
-   host-measured track/active share; keyframes touch only translate3d and
-   opacity. Base is paused + will-change:auto; existing visible/mode/pause
-   gates grant running/will-change. track::after remains exclusively sweep.
-   ====================================================================== */
-
-/* ---- ARC SURGE: electric jagged energy train ---------------------------- */
-html[data-gg-bar-style="arc-surge"]:is([data-gg-bar-mode="all"],[data-gg-bar-mode="active"]):not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall,.timeline-overview,.timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"]:has(> span[style*="width: 0%"]),.timeline-progress[data-status="starting"],.timeline-progress[data-status="indeterminate"])::before {
-  content:"" !important;display:block !important;position:absolute !important;top:1px !important;bottom:1px !important;left:0 !important;z-index:2;width:38% !important;pointer-events:none !important;
-  background-image:linear-gradient(104deg,transparent 0 8%,rgba(255,255,255,.96) 11%,var(--gg-accent-light) 15%,transparent 19% 31%,rgba(255,255,255,.88) 34%,var(--gg-accent-mid) 38%,transparent 43% 100%);
-  clip-path:polygon(0 42%,9% 8%,18% 62%,29% 0,38% 54%,50% 18%,61% 78%,72% 4%,82% 58%,93% 22%,100% 46%,88% 100%,7% 100%);
-  opacity:0;transform:translate3d(-140%,0,0);animation:dsh-gg-arc-idle calc(var(--gg-bar-idle-duration,3.2s) * .62) cubic-bezier(.42,0,.24,1) infinite !important;animation-play-state:paused !important;will-change:auto !important;
-}
-html[data-gg-bar-style="arc-surge"]:is([data-gg-bar-mode="all"],[data-gg-bar-mode="active"]):not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall,.timeline-overview,.timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"] > span,.timeline-progress[data-status="active"][data-segmented] > [data-part="active"],.timeline-progress[data-segmented]:not([data-status]) > [data-part="active"])::before {
-  content:"" !important;display:block !important;position:absolute !important;top:-26% !important;bottom:-26% !important;left:-78% !important;z-index:1;width:78% !important;pointer-events:none !important;
-  background-image:linear-gradient(101deg,transparent 0 6%,var(--gg-accent-deep,#0284C7) 11%,rgba(255,255,255,.98) 17%,var(--gg-accent-light) 23%,transparent 29% 36%,rgba(255,255,255,.95) 40%,var(--gg-accent-mid) 45%,var(--gg-accent-deep) 49%,transparent 55% 62%,rgba(255,255,255,.92) 67%,var(--gg-accent-light) 72%,transparent 81% 100%);
-  clip-path:polygon(0 56%,7% 6%,15% 72%,25% 0,34% 60%,46% 14%,54% 82%,64% 8%,74% 64%,83% 22%,91% 70%,100% 38%,90% 100%,8% 100%);
-  opacity:0;transform:translate3d(-120%,0,0);animation:dsh-gg-arc-surge calc(var(--gg-bar-active-duration,2.4s) * .72) cubic-bezier(.36,.02,.28,1) infinite !important;animation-play-state:paused !important;will-change:auto !important;
-}
-html[data-gg-bar-style="arc-surge"]:is([data-gg-bar-mode="all"],[data-gg-bar-mode="active"]):not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall,.timeline-overview,.timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"] > span,.timeline-progress[data-status="active"][data-segmented] > [data-part="active"],.timeline-progress[data-segmented]:not([data-status]) > [data-part="active"])::after {
-  content:"" !important;display:block !important;position:absolute !important;top:-10% !important;bottom:-10% !important;left:-24% !important;z-index:2;width:24% !important;pointer-events:none !important;
-  background-image:linear-gradient(104deg,transparent 0 22%,rgba(255,255,255,.96) 42%,var(--gg-accent-light) 50%,rgba(255,255,255,.9) 56%,transparent 78% 100%);
-  clip-path:polygon(16% 0,100% 0,84% 43%,100% 100%,0 100%,18% 58%,0 0);
-  opacity:0;transform:translate3d(-40%,0,0);animation:dsh-gg-arc-sparks calc(var(--gg-bar-active-duration,2.4s) * .48) steps(12,end) infinite !important;animation-delay:calc(var(--gg-bar-active-duration,2.4s) * -.18) !important;animation-play-state:paused !important;will-change:auto !important;
-}
-html[data-gg-bar-style="arc-surge"] body.dsh-gg-active :is(.timeline-overall,.timeline-overview,.timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"] > span,.timeline-progress[data-status="active"][data-segmented] > [data-part="active"],.timeline-progress[data-segmented]:not([data-status]) > [data-part="active"]) {
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.52),inset -2px 0 0 #ffffff,inset -4px 0 0 var(--gg-accent-light),inset -6px 0 0 rgba(var(--gg-a-rgb),.58),inset 0 -1px 1px rgba(2,24,44,.24) !important;
-}
-html[data-gg-bar-style="arc-surge"][data-gg-bar-mode="all"]:not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall,.timeline-overview,.timeline-dock) .timeline-progress[data-status="done"][data-gg-motion="visible"]::before {
-  content:"" !important;display:block !important;position:absolute !important;top:calc(50% - .75px) !important;left:1% !important;z-index:2;width:98% !important;height:1.5px !important;pointer-events:none !important;border-radius:999px;
-  background-image:linear-gradient(90deg,transparent 0,var(--gg-accent-light) 18%,rgba(255,255,255,.52) 50%,var(--gg-accent-light) 82%,transparent 100%);
-  opacity:.1;transform:translate3d(-1.5%,0,0);animation:dsh-gg-arc-done var(--gg-bar-done-duration,8s) ease-in-out infinite alternate !important;animation-play-state:paused !important;will-change:auto !important;
-}
-
-/* ---- VELOCITY STREAM: exact 24px horizontal tile period ----------------- */
-html[data-gg-bar-style="velocity-stream"]:is([data-gg-bar-mode="all"],[data-gg-bar-mode="active"]):not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall,.timeline-overview,.timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"]:has(> span[style*="width: 0%"]),.timeline-progress[data-status="starting"],.timeline-progress[data-status="indeterminate"])::before {
-  content:"" !important;display:block !important;position:absolute !important;top:1px !important;bottom:1px !important;left:-24px !important;z-index:1;width:calc(100% + 24px) !important;pointer-events:none !important;
-  background-image:linear-gradient(115deg,transparent 0 8px,rgba(255,255,255,.36) 11px,var(--gg-accent-light) 14px,transparent 18px 24px);background-size:24px 100% !important;background-repeat:repeat-x !important;
-  opacity:.34;transform:translate3d(0,0,0);animation:dsh-gg-velocity-idle calc(var(--gg-bar-idle-duration,3.2s) * .58) linear infinite !important;animation-play-state:paused !important;will-change:auto !important;
-}
-html[data-gg-bar-style="velocity-stream"]:is([data-gg-bar-mode="all"],[data-gg-bar-mode="active"]):not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall,.timeline-overview,.timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"] > span,.timeline-progress[data-status="active"][data-segmented] > [data-part="active"],.timeline-progress[data-segmented]:not([data-status]) > [data-part="active"])::before {
-  content:"" !important;display:block !important;position:absolute !important;top:0 !important;bottom:0 !important;left:-24px !important;z-index:1;width:calc(100% + 24px) !important;pointer-events:none !important;
-  background-image:linear-gradient(115deg,transparent 0 7px,rgba(var(--gg-a-rgb),.38) 9px,rgba(255,255,255,.62) 13px,var(--gg-accent-light) 15px,rgba(var(--gg-a-rgb),.22) 18px,transparent 21px 24px);background-size:24px 100% !important;background-repeat:repeat-x !important;
-  opacity:.86;transform:translate3d(0,0,0);animation:dsh-gg-velocity-stream calc(var(--gg-bar-active-duration,2.4s) * .46) linear infinite !important;animation-play-state:paused !important;will-change:auto !important;
-}
-html[data-gg-bar-style="velocity-stream"]:is([data-gg-bar-mode="all"],[data-gg-bar-mode="active"]):not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall,.timeline-overview,.timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"] > span,.timeline-progress[data-status="active"][data-segmented] > [data-part="active"],.timeline-progress[data-segmented]:not([data-status]) > [data-part="active"])::after {
-  content:"" !important;display:block !important;position:absolute !important;top:-1px !important;bottom:-1px !important;left:-30% !important;z-index:2;width:30% !important;pointer-events:none !important;
-  background-image:linear-gradient(90deg,transparent 0,rgba(var(--gg-a-rgb),.24) 24%,rgba(255,255,255,.72) 58%,#ffffff 78%,var(--gg-accent-light) 90%,transparent 100%);
-  clip-path:polygon(0 0,100% 0,82% 100%,0 100%);
-  opacity:0;transform:translate3d(-25%,0,0);animation:dsh-gg-velocity-comet calc(var(--gg-bar-active-duration,2.4s) * .72) cubic-bezier(.52,.02,.24,1) infinite !important;animation-play-state:paused !important;will-change:auto !important;
-}
-html[data-gg-bar-style="velocity-stream"] body.dsh-gg-active :is(.timeline-overall,.timeline-overview,.timeline-dock) :is(.timeline-progress:not([data-segmented])[data-status="active"] > span,.timeline-progress[data-status="active"][data-segmented] > [data-part="active"],.timeline-progress[data-segmented]:not([data-status]) > [data-part="active"]) {
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.44),inset -2px 0 0 rgba(255,255,255,.92),inset -4px 0 0 var(--gg-accent-light),inset 0 -1px 1px rgba(2,24,44,.24) !important;
-}
-html[data-gg-bar-style="velocity-stream"][data-gg-bar-mode="all"]:not([data-gg-flow="off"]) body.dsh-gg-active :is(.timeline-overall,.timeline-overview,.timeline-dock) .timeline-progress[data-status="done"][data-gg-motion="visible"]::before {
-  content:"" !important;display:block !important;position:absolute !important;top:1px !important;bottom:1px !important;left:-24px !important;z-index:1;width:calc(100% + 24px) !important;pointer-events:none !important;
-  background-image:linear-gradient(115deg,transparent 0 10px,rgba(255,255,255,.22) 14px,var(--gg-accent-light) 17px,transparent 21px 24px);background-size:24px 100% !important;background-repeat:repeat-x !important;
-  opacity:.16;transform:translate3d(0,0,0);animation:dsh-gg-velocity-done var(--gg-bar-done-duration,8s) linear infinite !important;animation-play-state:paused !important;will-change:auto !important;
-}
-
-/* ---- New-style keyframes: translate3d + opacity only -------------------- */
-@keyframes dsh-gg-arc-idle {
-  0%{opacity:0;transform:translate3d(-140%,0,0)} 12%{opacity:.94} 34%{opacity:.4} 48%{opacity:.92} 74%{opacity:.56} 100%{opacity:0;transform:translate3d(310%,0,0)}
-}
-@keyframes dsh-gg-arc-surge {
-  0%{opacity:0;transform:translate3d(-120%,0,0)} 10%{opacity:.96} 26%{opacity:.42} 41%{opacity:.98} 62%{opacity:.68} 82%{opacity:.88} 100%{opacity:0;transform:translate3d(330%,0,0)}
-}
-@keyframes dsh-gg-arc-sparks {
-  0%{opacity:0;transform:translate3d(-40%,0,0)} 9%{opacity:.98} 17%{opacity:.18} 28%{opacity:.92} 39%{opacity:.08} 51%{opacity:.86} 63%{opacity:.14} 77%{opacity:.72} 91%{opacity:.06} 100%{opacity:0;transform:translate3d(620%,0,0)}
-}
-@keyframes dsh-gg-arc-done {
-  0%{opacity:.07;transform:translate3d(-1.5%,0,0)} 50%{opacity:.24;transform:translate3d(0,0,0)} 100%{opacity:.11;transform:translate3d(1.5%,0,0)}
-}
-@keyframes dsh-gg-velocity-idle {
-  0%{transform:translate3d(0,0,0)} 100%{transform:translate3d(24px,0,0)}
-}
-@keyframes dsh-gg-velocity-stream {
-  0%{transform:translate3d(0,0,0)} 100%{transform:translate3d(24px,0,0)}
-}
-@keyframes dsh-gg-velocity-comet {
-  0%{opacity:0;transform:translate3d(-25%,0,0)} 18%{opacity:.66} 54%{opacity:.82} 82%{opacity:.98} 100%{opacity:0;transform:translate3d(430%,0,0)}
-}
-@keyframes dsh-gg-velocity-done {
-  0%{opacity:.11;transform:translate3d(0,0,0)} 50%{opacity:.24;transform:translate3d(12px,0,0)} 100%{opacity:.11;transform:translate3d(24px,0,0)}
-}
-
-
-
-/* ---- v2.2.0 shared authority: off/pause/reduced/mini stay static -------- */
-html[data-gg-bar-mode="off"] body.dsh-gg-active :is(.timeline-overall,.timeline-overview,.timeline-dock) .timeline-progress::before,
-html[data-gg-flow="off"] body.dsh-gg-active .timeline-progress::before,
-html[data-gg-bar-mode="off"] body.dsh-gg-active :is(.timeline-overall,.timeline-overview,.timeline-dock) .timeline-progress > span::before,
-html[data-gg-bar-mode="off"] body.dsh-gg-active :is(.timeline-overall,.timeline-overview,.timeline-dock) .timeline-progress > span::after,
-html[data-gg-bar-mode="off"] body.dsh-gg-active :is(.timeline-overall,.timeline-overview,.timeline-dock) .timeline-progress > [data-part]::before,
-html[data-gg-bar-mode="off"] body.dsh-gg-active :is(.timeline-overall,.timeline-overview,.timeline-dock) .timeline-progress > [data-part]::after,
-html[data-gg-flow="off"] body.dsh-gg-active .timeline-progress > span::before,
-html[data-gg-flow="off"] body.dsh-gg-active .timeline-progress > span::after,
-html[data-gg-flow="off"] body.dsh-gg-active .timeline-progress > [data-part]::before,
-html[data-gg-flow="off"] body.dsh-gg-active .timeline-progress > [data-part]::after {
-  animation:none !important;will-change:auto !important;
-}
-html[data-gg-bar-style] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress.timeline-progress::before,
-html[data-gg-bar-style] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress.timeline-progress::after,
-html[data-gg-bar-style] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress.timeline-progress > span::before,
-html[data-gg-bar-style] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress.timeline-progress > span::after,
-html[data-gg-bar-style] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress.timeline-progress > [data-part]::before,
-html[data-gg-bar-style] body.dsh-gg-active .timeline-task.timeline-task.timeline-task.timeline-task.timeline-task.timeline-task .timeline-progress.timeline-progress.timeline-progress > [data-part]::after {
-  animation:none !important;opacity:0 !important;will-change:auto !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-gg-bar-style]:root body.dsh-gg-active .timeline-progress::before,
-  html[data-gg-bar-style]:root body.dsh-gg-active .timeline-progress > span::before,
-  html[data-gg-bar-style]:root body.dsh-gg-active .timeline-progress > span::after,
-  html[data-gg-bar-style]:root body.dsh-gg-active .timeline-progress > [data-part]::before,
-  html[data-gg-bar-style]:root body.dsh-gg-active .timeline-progress > [data-part]::after {
-    animation:none !important;opacity:0 !important;will-change:auto !important;
-  }
-}
-
 /* ---- D. Dock title/track split: readable title, flexible protected track -- */
 body.dsh-gg-active .timeline-dock-bar > .timeline-dock-title {
   flex:0 1 auto !important;
@@ -7837,4 +6289,442 @@ html[data-gg-tint="neutral"] body.dsh-gg-active[data-ds-dark-theme] {
 html[data-gg-tint="cool"] body.dsh-gg-active[data-ds-dark-theme] {
   --gg-progress-track:rgba(184,198,214,.17) !important;
   --gg-progress-border:rgba(220,232,246,.42) !important;
+}
+
+/* ======================================================================
+   v2.2.3 — ONE shared Settings dropdown implementation.
+   Runtime attaches generic classes to Accent, Completion Cue, Chime Sound and
+   Bar Style triggers/menus/options; inner content differs only (gem swatch,
+   chime speaker/actions, optional hue note). Dense ~98.5% popover fill prevents
+   page controls bleeding through. Dark/Neutral greys stay neutral; Cool and
+   Light resolve through the same runtime neutral RGB tokens.
+   ====================================================================== */
+.dsh-gg-select-picker {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  box-sizing: border-box;
+  width: 208px;
+  max-width: 100%;
+  min-width: 0;
+}
+.dsh-gg-select-picker:has(.dsh-gg-select-menu),
+.dsh-gg-select-picker.dsh-gg-accent-open {
+  z-index: 140;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-select-trigger {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  padding: 0 30px 0 10px;
+  border: 1px solid rgba(var(--gg-neu-hi), 0.34) !important;
+  border-radius: 10px;
+  outline: 0;
+  background-color: rgba(var(--gg-neu-lo), 0.36) !important;
+  background-image: linear-gradient(180deg, rgba(var(--gg-neu-hi), 0.10), transparent 72%) !important;
+  box-shadow: inset 0 1px 0 rgba(var(--gg-neu-hi), 0.18) !important;
+  color: var(--dsw-alias-label-primary) !important;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: left;
+  text-shadow: none;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-select-trigger:is(:hover, :focus-visible):not(:disabled):not([aria-expanded="true"]) {
+  border-color: rgba(var(--gg-neu-hi), 0.52) !important;
+  background-color: rgba(var(--gg-neu-hi), 0.30) !important;
+  box-shadow: inset 0 1px 0 rgba(var(--gg-neu-hi), 0.24) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-select-trigger:focus-visible,
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-select-trigger[aria-expanded="true"] {
+  outline: 0 !important;
+  border-color: var(--gg-accent-focus, var(--gg-accent-mid)) !important;
+  background-color: rgba(var(--gg-neu-hi), 0.32) !important;
+  box-shadow: inset 0 1px 0 rgba(var(--gg-neu-hi), 0.22) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-select-trigger:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+.dsh-gg-select-trigger .dsh-gg-accent-swatch,
+.dsh-gg-select-trigger > .dsh-gg-chime-icon {
+  flex: none;
+  align-self: center;
+}
+.dsh-gg-select-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dsh-gg-select-caret {
+  position: absolute;
+  top: 50%;
+  right: 13px;
+  width: 6px;
+  height: 6px;
+  margin-top: -4px;
+  border-right: 1.5px solid var(--dsw-alias-label-secondary);
+  border-bottom: 1.5px solid var(--dsw-alias-label-secondary);
+  background: none !important;
+  transform: rotate(45deg);
+  pointer-events: none;
+  transition: transform 0.18s var(--ds-ease-in-out), border-color 0.18s ease;
+}
+.dsh-gg-select-trigger[aria-expanded="true"] .dsh-gg-select-caret {
+  margin-top: -1px;
+  border-color: var(--gg-accent-focus, var(--gg-accent-mid));
+  transform: rotate(225deg);
+}
+
+/* Dense raised S3 list surface: ~98.5% neutral RGB fill + crisp rim. */
+.dsh-gg-select-menu {
+  box-sizing: border-box;
+  position: absolute;
+  z-index: 150;
+  top: calc(100% + 6px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  min-width: 208px;
+  max-width: min(300px, calc(100vw - 48px));
+  max-height: min(380px, 46vh);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--gg-neu-hi), 0.48) transparent;
+  padding: 6px;
+  border: 1px solid rgba(var(--gg-neu-hi), 0.46) !important;
+  border-radius: 12px !important;
+  background-color: rgb(var(--gg-neu-mid)) !important;
+  background-image: linear-gradient(180deg, rgba(var(--gg-neu-hi), 0.985) 0%, rgba(var(--gg-neu-mid), 0.985) 100%) !important;
+  box-shadow: 0 26px 64px -22px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(var(--gg-neu-hi), 0.16), inset 0 1px 0 rgba(var(--gg-neu-hi), 0.24) !important;
+  color: var(--dsw-alias-label-primary) !important;
+  opacity: 1 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.dsh-gg-card .dsh-gg-select-menu::-webkit-scrollbar { width: 6px; height: 6px; }
+.dsh-gg-card .dsh-gg-select-menu::-webkit-scrollbar-track { margin: 6px 0; background: transparent; }
+.dsh-gg-card .dsh-gg-select-menu::-webkit-scrollbar-thumb {
+  border: 0 !important;
+  border-radius: 999px !important;
+  background-color: rgba(var(--gg-neu-hi), 0.48) !important;
+  background-clip: padding-box !important;
+}
+.dsh-gg-select-option,
+.dsh-gg-select-action {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  outline: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.dsh-gg-select-option:is(:hover, :focus-visible, [data-active="true"]),
+.dsh-gg-select-action:is(:hover, :focus-visible) {
+  border-color: rgba(var(--gg-neu-hi), 0.28);
+  background: rgba(var(--gg-neu-hi), 0.18);
+  color: var(--dsw-alias-label-primary);
+}
+.dsh-gg-select-option[aria-selected="true"] {
+  border: 1px solid var(--gg-accent-focus, var(--gg-accent-mid)) !important;
+  background: linear-gradient(180deg, rgba(var(--gg-neu-hi), 0.32), rgba(var(--gg-neu-hi), 0.20)) !important;
+  color: var(--dsw-alias-label-primary) !important;
+}
+.dsh-gg-select-option[aria-selected="true"]:is(:hover, :focus-visible, [data-active="true"]) {
+  background: linear-gradient(180deg, rgba(var(--gg-neu-hi), 0.40), rgba(var(--gg-neu-hi), 0.24)) !important;
+}
+.dsh-gg-select-option:focus-visible,
+.dsh-gg-select-action:focus-visible {
+  outline: 2px solid var(--gg-accent-focus, var(--gg-accent-mid));
+  outline-offset: -2px;
+}
+.dsh-gg-select-option-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dsh-gg-select-option-note {
+  flex: none;
+  margin-left: auto;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+}
+.dsh-gg-select-check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  color: var(--gg-accent-focus, var(--gg-accent-mid));
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+}
+.dsh-gg-select-option-note + .dsh-gg-select-check { margin-left: 2px; }
+.dsh-gg-select-divider {
+  flex: none;
+  align-self: stretch;
+  height: 1px;
+  margin: 4px 6px;
+  border: 0;
+  background: rgba(var(--gg-neu-hi), 0.22);
+}
+.dsh-gg-select-action {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  min-height: 36px;
+}
+.dsh-gg-select-action-label {
+  display: block;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.dsh-gg-select-action-hint {
+  display: block;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 10.5px;
+  font-weight: 400;
+  line-height: 15px;
+}
+.dsh-gg-select-action[data-action="remove"] { color: var(--dsw-alias-label-secondary); }
+.dsh-gg-select-action[data-action="remove"]:is(:hover, :focus-visible) { color: var(--dsw-alias-label-primary); }
+
+/* v2.2.3 polish — static native caption seam discipline. The fixed vignette
+   keeps its full-app gradient geometry but never paints over the top Windows
+   caption strip; the final opaque titlebar colour matches the native overlay
+   colour published through --dsw-specific-sidebar-fill. No filters/backdrops. */
+html[data-windows-titlebar] body.dsh-gg-active #dsh-gg-backdrop::after {
+  -webkit-clip-path: inset(var(--dsh-windows-titlebar-height, 40px) 0 0 0);
+  clip-path: inset(var(--dsh-windows-titlebar-height, 40px) 0 0 0);
+}
+
+/* ======================================================================
+   v2.2.3 — four-accordion Settings layout polish (CSS only).
+   Runtime structure: Background / Glass & Surface / Progress Bars /
+   Completion Alerts. Shared dropdown and Facet/Off progress rules untouched.
+   ====================================================================== */
+
+/* 1. Background: image banner is the header; Reset floats cleanly top-right.
+   No copy/note placeholder participates in spacing. */
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-accordion { margin-top:0; padding-top:0; border-top:0; }
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-accordion:has(> .dsh-gg-backdrop-banner) { margin-top:0 !important; padding-top:0 !important; border-top:0 !important; }
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-banner {
+  position:relative !important;
+  display:flex !important;
+  align-items:stretch !important;
+  justify-content:flex-end !important;
+  gap:0 !important;
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-width:0 !important;
+  min-height:36px;
+  margin:0 0 12px !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  border:1px solid rgba(var(--gg-neu-hi),.24) !important;
+  border-radius:14px !important;
+  background-color:rgba(var(--gg-neu-lo),.28) !important;
+  background-image:var(--gg-s2-fill) !important;
+  box-shadow:inset 0 1px 0 rgba(var(--gg-neu-hi),.14) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-banner > .dsh-gg-backdrop-preview {
+  position:relative !important;
+  flex:1 1 100% !important;
+  box-sizing:border-box !important;
+  width:100% !important;
+  height:112px !important;
+  margin:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:rgba(var(--gg-neu-lo),.42) !important;
+  box-shadow:none !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-banner > .dsh-gg-backdrop-preview img { display:block !important; width:100% !important; height:100% !important; object-fit:cover !important; object-position:center !important; }
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-banner > .dsh-gg-backdrop-reset,
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-head .dsh-gg-backdrop-reset {
+  position:absolute !important;
+  top:8px !important;
+  right:8px !important;
+  z-index:3 !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  flex:none !important;
+  box-sizing:border-box !important;
+  width:auto !important;
+  height:26px !important;
+  margin:0 !important;
+  padding:0 10px !important;
+  border:1px solid rgba(var(--gg-neu-hi),.34) !important;
+  border-radius:999px !important;
+  outline:none !important;
+  background:rgba(var(--gg-neu-lo),.88) !important;
+  background-image:linear-gradient(180deg,rgba(var(--gg-neu-hi),.14),transparent) !important;
+  box-shadow:0 4px 12px -4px rgba(0,0,0,.46),inset 0 1px 0 rgba(var(--gg-neu-hi),.20) !important;
+  color:var(--dsw-alias-label-primary) !important;
+  font-size:11.5px !important;
+  font-weight:600 !important;
+  line-height:20px !important;
+  white-space:nowrap !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-banner > .dsh-gg-backdrop-reset:is(:hover,:focus-visible):not(:disabled) {
+  border-color:rgba(var(--gg-neu-hi),.52) !important;
+  background:rgba(var(--gg-neu-mid),.94) !important;
+  color:var(--dsw-alias-label-primary) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-banner > .dsh-gg-backdrop-reset:focus-visible,
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-banner > .dsh-gg-backdrop-reset:focus-visible { outline:2px solid var(--gg-accent-focus,var(--gg-accent-mid)) !important; outline-offset:-2px !important; }
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-banner > .dsh-gg-backdrop-reset:disabled { opacity:.42 !important; cursor:default !important; }
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-accordion .dsh-gg-backdrop-actions {
+  display:flex !important;align-items:center !important;flex-wrap:wrap !important;gap:8px 10px !important;min-width:0 !important;
+  margin:0 0 10px !important;padding:0 !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-accordion .dsh-gg-url-form { margin:0 0 10px !important; }
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-hint:empty { display:none !important; margin:0 !important; padding:0 !important; }
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-accordion > .dsh-gg-controls { margin-top:10px !important; }
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-copy,
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-backdrop-note { display:none !important; margin:0 !important; }
+
+/* 2. Glass & Surface: one control stack, subtle full-width neutral divider
+   before the two switch rows. Uses runtime neutral RGB tokens in every tone. */
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-controls > .dsh-gg-controls-divider {
+  display:block !important;
+  box-sizing:border-box !important;
+  flex:none !important;
+  align-self:stretch !important;
+  width:100% !important;
+  min-width:0 !important;
+  height:1px !important;
+  margin:3px 0 1px !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:999px !important;
+  background-color:rgba(var(--gg-neu-hi),.14) !important;
+  background-image:linear-gradient(90deg,rgba(var(--gg-neu-hi),.04) 0%,rgba(var(--gg-neu-hi),.24) 16%,rgba(var(--gg-neu-hi),.24) 84%,rgba(var(--gg-neu-hi),.04) 100%) !important;
+  box-shadow:none !important;
+  pointer-events:none !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-controls > .dsh-gg-controls-divider + .dsh-gg-switch-row { padding-top:7px !important; }
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-controls > .dsh-gg-controls-divider ~ .dsh-gg-switch-row { padding-bottom:7px !important; border-bottom:0 !important; }
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-controls > .dsh-gg-controls-divider ~ .dsh-gg-switch-row:last-child { padding-bottom:2px !important; }
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-controls > :is(.dsh-gg-segment-row,.dsh-gg-slider-row,.dsh-gg-select-row,.dsh-gg-switch-row) { min-width:0 !important; }
+
+/* 3. Progress Bars intentionally inherits all existing spacing. */
+
+/* 4. Completion Alerts: Chime Sound trigger and Test button sit side-by-side
+   in one row, matching 32px height/radius. Picker flexes, never overlaps. */
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row[data-setting="chimeSound"] {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  flex-wrap:nowrap !important;
+  gap:8px !important;
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-width:0 !important;
+  margin:0 !important;
+  padding:8px 0 !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row[data-setting="chimeSound"] > .dsh-gg-chime-label {
+  flex:0 1 auto !important;
+  min-width:0 !important;
+  margin:0 !important;
+  overflow:hidden !important;
+  text-overflow:ellipsis !important;
+  white-space:nowrap !important;
+  color:var(--dsw-alias-label-primary) !important;
+  font-size:13px !important;
+  font-weight:500 !important;
+  line-height:20px !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row[data-setting="chimeSound"] > .dsh-gg-select-picker {
+  position:relative !important;
+  flex:1 1 112px !important;
+  width:auto !important;
+  min-width:0 !important;
+  max-width:208px !important;
+  margin:0 !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row[data-setting="chimeSound"] > .dsh-gg-select-picker > .dsh-gg-select-trigger { min-width:0 !important; }
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row[data-setting="chimeSound"] > .dsh-gg-chime-test,
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row--test-only > .dsh-gg-chime-test {
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  flex:0 0 auto !important;
+  box-sizing:border-box !important;
+  height:32px !important;
+  min-height:32px !important;
+  margin:0 !important;
+  padding:0 12px !important;
+  border-radius:10px !important;
+  font-size:12px !important;
+  font-weight:600 !important;
+  line-height:20px !important;
+  white-space:nowrap !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row[data-setting="chimeSound"] > .dsh-gg-chime-test { min-width:52px !important; }
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row.dsh-gg-chime-row--test-only {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-end !important;
+  flex-wrap:nowrap !important;
+  gap:0 !important;
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-width:0 !important;
+  margin:0 !important;
+  padding:8px 0 6px !important;
+}
+/* The former bottom Test row is no longer emitted; keep its hooks inert. */
+.dsh-gg-cue-actions,
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-cue-actions { display:none !important; margin:0 !important; padding:0 !important; }
+
+@media (max-width: 340px) {
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row[data-setting="chimeSound"] { gap:6px !important; }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row[data-setting="chimeSound"] > .dsh-gg-select-picker { flex-basis:96px !important; }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row[data-setting="chimeSound"] > .dsh-gg-chime-test { padding-inline:10px !important; min-width:48px !important; }
 }

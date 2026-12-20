@@ -75,9 +75,9 @@ window.__ModuleLoader__.load({
     // persisted customAccentHex through the same polarity HSL tuning.
     const ACCENT_PRESET_IDS = SCHEMA.accents.presets;
     const LEGACY_ACCENT_ID_MAP = SCHEMA.accents.legacyMap;
-    const BAR_MODE_IDS = PROFILE_FIELD_MAP.barMode.allowed;
     const BAR_STYLE_IDS = PROFILE_FIELD_MAP.barStyle.allowed;
     const LEGACY_BAR_STYLE_MAP = SCHEMA.legacyBarStyles || Object.freeze({});
+    const LEGACY_BAR_MODE_MAP = SCHEMA.legacyBarModes || Object.freeze({});
     const TINT_CAST_IDS = PROFILE_FIELD_MAP.tintCast.allowed;
     const LEGACY_TINT_CAST_MAP = SCHEMA.legacyTintCasts || Object.freeze({});
     const COMPLETION_CUE_IDS = PROFILE_FIELD_MAP.completionCue.allowed;
@@ -88,7 +88,7 @@ window.__ModuleLoader__.load({
     const BOOLEAN_PROFILE_FIELDS = Object.freeze(SCHEMA.profileFields.filter((field) => field.kind === 'boolean').map((field) => field.key));
     const FLOW_DURATION_SLOW_SECONDS = SCHEMA.motion.durationSlowSeconds;
     const FLOW_DURATION_BRISK_SECONDS = SCHEMA.motion.durationBriskSeconds;
-    const CAUSTIC_DURATION_DEFAULT_SECONDS = 2.2;
+    const SLOW_ACCENT_DURATION_DEFAULT_SECONDS = 2.2;
     const BAR_MOTION_BASE_SECONDS = SCHEMA.motion.barBaseSeconds;
     // M5 gemstone identities: thirteen distinct curated raw triples for the
     // smoked-jewel Dark and frosted Light materials. The polarity tuning below
@@ -431,22 +431,19 @@ window.__ModuleLoader__.load({
         'palette': 'Get Glassed! palette',
         'dark.name': 'Dark',
         'light.name': 'Light',
-        'background.title': 'Background Image',
+        'background.title': 'Background',
         'background.active': 'Active',
         'background.none': 'None',
-        'background.note': 'Placed behind the glass. Stored only on this device.',
         'background.reset': 'Reset',
         'background.choose': 'Choose image',
-        'background.chooseHint': 'PNG, JPEG or WebP · up to 12 MB',
-        'background.urlPlaceholder': 'or paste an HTTPS image URL',
+        'background.chooseHint': 'PNG, JPEG, WebP · max 12 MB',
+        'background.urlPlaceholder': 'Paste image URL...',
         'background.urlLabel': 'Image URL',
         'background.apply': 'Apply',
         'background.loading': 'Loading background…',
         'background.checking': 'Checking image…',
         'background.saving': 'Saving image…',
-        'background.noImage': 'No image selected',
         'background.localSource': 'Local image',
-        'background.urlSource': 'Image link',
         'background.blur': 'Blur',
         'background.dim': 'Dim',
         'background.badType': 'Unsupported file type. Choose a PNG, JPEG or WebP image.',
@@ -464,7 +461,7 @@ window.__ModuleLoader__.load({
         'enable.label': 'Enable Get Glassed!',
         'appearance.saveFailed': 'Could not save this change. Your previous setting was kept.',
         'appearance.reset': 'Reset Appearance Defaults',
-        'density.label': 'Glass Density',
+        'density.label': 'Density',
         'density.clear': 'Clear',
         'density.standard': 'Standard',
         'density.frosted': 'Frosted',
@@ -501,36 +498,24 @@ window.__ModuleLoader__.load({
         'accent.customPickerLabel': 'Choose custom color',
         'accent.customHexLabel': 'Custom hex color',
         'accent.customError': 'Enter a valid hex color in #RRGGBB format.',
-        'section.tuning': 'Glass Tuning',
+        'section.tuning': 'Glass & Surface',
         'section.progress': 'Progress Bars',
-        'section.cards': 'Cards & Surface',
-        'section.cues': 'Run Cues',
+        'section.cues': 'Completion Alerts',
         'tuning.surfaceOpacity': 'Surface Opacity',
         'tuning.vignette': 'Edge Vignette',
-        'tuning.silverTone': 'Light Silver Tone',
-        'tuning.silver.mist': 'Mist',
-        'tuning.silver.pewter': 'Deep Pewter',
-        'tuning.readingProtection': 'Reading Protection',
-        'tuning.tintCast': 'Glass Tint Cast',
+        'tuning.tintCast': 'Glass Tint',
         'tint.cool': 'Cool',
         'tint.neutral': 'Neutral',
-        'progress.barMode': 'Bar Animation Mode',
-        'barMode.all': 'All States (Subtle)',
-        'barMode.active': 'Active Only',
-        'barMode.off': 'Off',
         'progress.barStyle': 'Bar Style',
-        'barStyle.cut-prism': 'Cut Prism',
-        'barStyle.optical-scanner': 'Optical Scanner',
-        'barStyle.edge-lit': 'Edge-Lit',
-        'barStyle.arc-surge': 'Arc Surge',
-        'barStyle.velocity-stream': 'Velocity Stream',
+        'barStyle.cut-prism': 'Facet',
+        'barStyle.off': 'Off',
         'progress.flowSpeed': 'Motion Speed',
         'progress.flowSlow': 'Slow',
         'progress.flowBrisk': 'Brisk',
-        'progress.heroGlow': 'Hero Bar Glow',
-        'progress.completionSweep': '100% Completion Sweep',
+        'progress.heroGlow': 'Active Bar Glow',
+        'cards.readingProtection': 'Reading Protection',
         'cards.unifiedCommandIsland': 'Unified Command Island',
-        'cues.completion': 'Completion Cue',
+        'cues.completion': 'Completion Alert',
         'cues.off': 'Off',
         'cues.pulse': 'Light Pulse',
         'cues.chime': 'Muted Chime',
@@ -549,8 +534,8 @@ window.__ModuleLoader__.load({
         'cues.chimeDecodeFailed': 'The sound could not be decoded. Pulse will be used.',
         'cues.chimeSaveFailed': 'Could not save the sound. Your current chime is unchanged.',
         'cues.chimeLoadFailed': 'The saved sound could not be loaded. Pulse is in use.',
-        'cues.minDuration': 'Minimum Run Duration',
-        'cues.test': 'Test Cue',
+        'cues.minDuration': 'Minimum Duration',
+        'cues.test': 'Test',
       },
     };
 
@@ -659,24 +644,23 @@ window.__ModuleLoader__.load({
             fallback = presetDefaults[field.key];
           }
           let value;
-          if (field.key === 'barMode') {
-            value = sanitizeEnum(
-              raw.barMode,
-              field.allowed,
-              typeof raw.flowEnabled === 'boolean'
-                ? (raw.flowEnabled ? 'all' : 'off')
-                : fallback,
-            );
-          } else if (field.kind === 'integer') {
+          if (field.kind === 'integer') {
             value = sanitizeInteger(source[field.key], fallback, { min: field.min, max: field.max });
           } else if (field.kind === 'boolean') {
             value = sanitizeBoolean(raw[field.key], fallback);
           } else if (field.key === 'barStyle') {
-            // Retired style ids migrate to their replacement while every other
-            // saved profile value (including tint, density and motion speed)
-            // passes through unchanged.
-            const mappedBarStyle = LEGACY_BAR_STYLE_MAP[raw.barStyle] || raw.barStyle;
-            value = sanitizeEnum(mappedBarStyle, field.allowed, fallback);
+            // The retired Bar Animation Mode Off switch becomes the static Off
+            // style even when an older style id was also stored. Otherwise all
+            // retired optical ids fold to Facet; valid Facet/Off are preserved.
+            const legacyMode = raw.barMode === 'off'
+              ? LEGACY_BAR_MODE_MAP.off
+              : (raw.barMode === undefined && raw.flowEnabled === false ? LEGACY_BAR_MODE_MAP.off : null);
+            if (legacyMode) {
+              value = sanitizeEnum(legacyMode, field.allowed, fallback);
+            } else {
+              const mappedBarStyle = LEGACY_BAR_STYLE_MAP[raw.barStyle] || raw.barStyle;
+              value = sanitizeEnum(mappedBarStyle, field.allowed, fallback);
+            }
           } else if (field.key === 'tintCast') {
             // Retired Warm tint migrates to the Neutral default without
             // disturbing any other saved profile preference.
@@ -1410,9 +1394,9 @@ window.__ModuleLoader__.load({
       return lighten ? '#FFFFFF' : '#000000';
     }
 
-    function formatCausticDuration(flowSpeed) {
+      function formatSlowAccentDuration(flowSpeed) {
       const ratio = flowDurationSeconds(flowSpeed) / flowDurationSeconds(PROFILE_DEFAULTS.flowSpeed);
-      return `${Number((CAUSTIC_DURATION_DEFAULT_SECONDS * ratio).toFixed(2))}s`;
+        return `${Number((SLOW_ACCENT_DURATION_DEFAULT_SECONDS * ratio).toFixed(2))}s`;
     }
 
     function formatBarMotionDuration(baseSeconds, flowSpeed) {
@@ -1435,7 +1419,7 @@ window.__ModuleLoader__.load({
     // clamps to deep ink, luminous mid and pale frosted light stops. Hue is
     // preserved; chroma-damped saturation keeps near-white/grayscale inputs
     // neutral instead of inventing saturated colors (pure black/white/gray
-    // remain grayscale silver at the clamped lightness anchors).
+    // remain neutral gray at the clamped lightness anchors).
     function hexToHsl(hex) {
       const normalized = normalizeHexColor(hex) || DEFAULT_CUSTOM_ACCENT_HEX;
       const raw = normalized.slice(1);
@@ -1519,7 +1503,7 @@ window.__ModuleLoader__.load({
     }
 
     // Lightweight picker-drag preview for the two-element custom editor: the
-    // native color input itself is the bevelled swatch, so its value/style is
+      // native color input itself is the swatch, so its value/style is
     // updated together with the editable hex input's live DOM value. No React
     // state, no controller publish, no root/storage change during the drag.
     function previewAccentInControl(colorEl, hexEl, palette, hex) {
@@ -1554,7 +1538,6 @@ window.__ModuleLoader__.load({
     // are released by stop(); nothing here runs while Get Glassed! is off.
     // -----------------------------------------------------------------------
     const CUE_ANIMATION_FALLBACK_MS = 1600;
-    const SWEEP_ANIMATION_FALLBACK_MS = 1050;
     const HERO_TRACK_SELECTORS = Object.freeze([
       '.timeline-overall .timeline-progress',
       '.timeline-overview .timeline-progress',
@@ -1689,10 +1672,9 @@ window.__ModuleLoader__.load({
       let lastAttention = null;
       let runActive = false;
       let runStartedAt = null;
-      let sweepEl = null;
-      let sweepTimer = null;
       let cueEl = null;
       let cueTimer = null;
+      let rootCueTarget = null;
       let audioContext = null;
       let audioEra = 0;
       let audioGestureCleanup = null;
@@ -1756,55 +1738,60 @@ window.__ModuleLoader__.load({
         return candidates[0];
       }
 
-      // ---- Completion sweep on the hero track ------------------------------
-      function onSweepAnimationEnd(event) {
-        if (!sweepEl || !event || event.target !== sweepEl) return;
-        stopSweep();
-      }
-
-      function stopSweep() {
-        if (sweepTimer !== null) {
-          clearTimeout(sweepTimer);
-          sweepTimer = null;
-        }
-        const element = sweepEl;
-        sweepEl = null;
-        if (!element) return;
-        try { element.removeEventListener('animationend', onSweepAnimationEnd); } catch (_) {}
-        try { element.removeAttribute('data-gg-sweep'); } catch (_) {}
-      }
-
-      function startSweep(track) {
-        if (!enabledNow() || !track) return;
-        stopSweep();
-        sweepEl = track;
-        try {
-          track.setAttribute('data-gg-sweep', 'running');
-          track.addEventListener('animationend', onSweepAnimationEnd);
-        } catch (_) {
-          sweepEl = null;
-          try { track.removeAttribute('data-gg-sweep'); } catch (_) {}
-          return;
-        }
-        sweepTimer = setTimeout(() => {
-          sweepTimer = null;
-          stopSweep();
-        }, SWEEP_ANIMATION_FALLBACK_MS);
-      }
-
       // ---- Visual run cue overlay ------------------------------------------
+      function cueRootElement() {
+        try { return doc && doc.documentElement ? doc.documentElement : null; } catch (_) { return null; }
+      }
+
+      function clearRootCuePulse() {
+        const root = cueRootElement();
+        if (!root) return;
+        try { root.removeAttribute('data-gg-cue-pulse'); } catch (_) {}
+      }
+
+      function bindRootCueAnimationEnd() {
+        const root = cueRootElement();
+        if (!root || rootCueTarget === root || typeof root.addEventListener !== 'function') return;
+        if (rootCueTarget) {
+          try { rootCueTarget.removeEventListener('animationend', onCueAnimationEnd); } catch (_) {}
+        }
+        try {
+          root.addEventListener('animationend', onCueAnimationEnd);
+          rootCueTarget = root;
+        } catch (_) { rootCueTarget = null; }
+      }
+
+      function unbindRootCueAnimationEnd() {
+        const root = rootCueTarget;
+        rootCueTarget = null;
+        if (!root) return;
+        try { root.removeEventListener('animationend', onCueAnimationEnd); } catch (_) {}
+      }
+
       function finishVisualCue() {
         if (cueTimer !== null) {
           clearTimeout(cueTimer);
           cueTimer = null;
         }
+        // The shared root rim attribute clears even if the overlay node was
+        // already removed or creation failed.
+        clearRootCuePulse();
         if (!cueEl) return;
         try { cueEl.setAttribute('data-gg-animating', 'false'); } catch (_) {}
       }
 
       function onCueAnimationEnd(event) {
-        if (!cueEl || !event || event.target !== cueEl) return;
-        finishVisualCue();
+        if (!event) return;
+        const root = cueRootElement();
+        if (cueEl && event.target === cueEl) {
+          finishVisualCue();
+          return;
+        }
+        if (root && event.target === root) {
+          try {
+            if (root.getAttribute('data-gg-cue-pulse') === 'running') finishVisualCue();
+          } catch (_) {}
+        }
       }
 
       function ensureCueElement() {
@@ -1838,6 +1825,9 @@ window.__ModuleLoader__.load({
         if (!enabledNow()) return;
         const element = ensureCueElement();
         if (!element) return;
+        const root = cueRootElement();
+        const accentPulse = kind === 'completion' || kind === 'test';
+        bindRootCueAnimationEnd();
         if (cueTimer !== null) {
           clearTimeout(cueTimer);
           cueTimer = null;
@@ -1847,8 +1837,15 @@ window.__ModuleLoader__.load({
           // Toggle through a flushed false state so repeating the same cue
           // restarts the CSS animation from the beginning.
           element.setAttribute('data-gg-animating', 'false');
+          if (root) {
+            // Accent pulses also echo on the shared root rim. Approval stays
+            // amber-only and never receives that echo.
+            if (accentPulse) root.setAttribute('data-gg-cue-pulse', 'false');
+            else root.removeAttribute('data-gg-cue-pulse');
+          }
           void element.offsetWidth;
           element.setAttribute('data-gg-animating', 'true');
+          if (accentPulse && root) root.setAttribute('data-gg-cue-pulse', 'running');
         } catch (_) {
           return;
         }
@@ -2234,7 +2231,6 @@ window.__ModuleLoader__.load({
         lastAttention = null;
         runActive = false;
         runStartedAt = null;
-        stopSweep();
       }
 
       function syncHero() {
@@ -2253,7 +2249,6 @@ window.__ModuleLoader__.load({
         if (hero !== trackedHero) {
           // Initial hydration, a session switch or a remounted hero: record a
           // fresh baseline and never cue from it.
-          if (sweepEl && sweepEl !== hero) stopSweep();
           trackedHero = hero;
           lastComplete = observed.complete;
           lastAttention = observed.attention;
@@ -2275,7 +2270,6 @@ window.__ModuleLoader__.load({
         } else if (observed.complete) {
           if (runActive && !previouslyComplete && runStartedAt !== null) {
             const profile = currentProfile();
-            if (profile.completionSweep === true) startSweep(hero);
             const minimum = typeof profile.minRunDuration === 'number' && Number.isFinite(profile.minRunDuration)
               ? clampInteger(profile.minRunDuration, NUMERIC_PROFILE_RANGES.minRunDuration.min, NUMERIC_PROFILE_RANGES.minRunDuration.max)
               : PROFILE_DEFAULTS.minRunDuration;
@@ -2392,6 +2386,8 @@ window.__ModuleLoader__.load({
       function stop() {
         if (!active) return;
         active = false;
+        unbindRootCueAnimationEnd();
+        clearRootCuePulse();
         if (cueFrame !== null) {
           try { win.cancelAnimationFrame ? win.cancelAnimationFrame(cueFrame) : clearTimeout(cueFrame); } catch (_) {}
           cueFrame = null;
@@ -2410,7 +2406,6 @@ window.__ModuleLoader__.load({
           try { cue.removeEventListener('animationend', onCueAnimationEnd); } catch (_) {}
           try { if (cue.parentNode) cue.parentNode.removeChild(cue); } catch (_) {}
         }
-        stopSweep();
         stopAudio();
         if (audioGestureCleanup) { audioGestureCleanup(); audioGestureCleanup = null; }
         trackedHero = null;
@@ -2631,7 +2626,6 @@ window.__ModuleLoader__.load({
           }
           const resolved = resolvedProfileId();
           const profile = settings.profiles[resolved];
-          const barMode = BAR_MODE_IDS.includes(profile.barMode) ? profile.barMode : 'all';
           const barStyle = BAR_STYLE_IDS.includes(profile.barStyle) ? profile.barStyle : 'cut-prism';
           const motionSpeed = clampInteger(profile.flowSpeed, NUMERIC_PROFILE_RANGES.flowSpeed.min, NUMERIC_PROFILE_RANGES.flowSpeed.max);
           if (root.style) {
@@ -2642,16 +2636,9 @@ window.__ModuleLoader__.load({
             root.style.setProperty('--gg-background-opacity', '1');
             root.style.setProperty('--gg-background-dim', formatUnitRatio(profile.dim));
             root.style.setProperty('--gg-vignette', formatUnitRatio(profile.vignette));
-            // The silver tone is light's own profile value even while the
-            // dark palette is active; dark styling simply does not consume it.
-            root.style.setProperty('--gg-silver-tone', formatUnitRatio(settings.profiles.light.silverTone));
             root.style.setProperty('--gg-motion-duration', formatFlowDuration(motionSpeed));
-            root.style.setProperty('--gg-motion-slow', formatCausticDuration(motionSpeed));
+            root.style.setProperty('--gg-motion-slow', formatSlowAccentDuration(motionSpeed));
             root.style.setProperty('--gg-bar-active-duration', formatBarMotionDuration(BAR_MOTION_BASE_SECONDS.active, motionSpeed));
-            root.style.setProperty('--gg-bar-idle-duration', formatBarMotionDuration(BAR_MOTION_BASE_SECONDS.idle, motionSpeed));
-            root.style.setProperty('--gg-bar-done-duration', formatBarMotionDuration(BAR_MOTION_BASE_SECONDS.done, motionSpeed));
-            root.style.setProperty('--gg-bar-error-duration', formatBarMotionDuration(BAR_MOTION_BASE_SECONDS.error, motionSpeed));
-            root.style.setProperty('--gg-bar-paused-duration', formatBarMotionDuration(BAR_MOTION_BASE_SECONDS.paused, motionSpeed));
           }
           writeAccentToRoot(root, resolved, settings.accentPreset, settings.customAccentHex);
           const attributes = {
@@ -2659,12 +2646,9 @@ window.__ModuleLoader__.load({
             'data-gg-palette': resolved,
             'data-gg-accent': settings.accentPreset,
             'data-gg-reading-protection': profile.readingProtection ? 'on' : 'off',
-            'data-gg-flow': barMode === 'off' ? 'off' : 'on',
-            'data-gg-bar-mode': barMode,
             'data-gg-bar-style': barStyle,
             'data-gg-motion-speed': String(motionSpeed),
             'data-gg-hero-glow': profile.heroGlow ? 'on' : 'off',
-            'data-gg-completion-sweep': profile.completionSweep ? 'on' : 'off',
             'data-gg-tint': TINT_CAST_IDS.includes(profile.tintCast) ? profile.tintCast : PROFILE_DEFAULTS.tintCast,
             'data-gg-command-island': profile.unifiedCommandIsland ? 'on' : 'off',
           };
@@ -3821,9 +3805,6 @@ window.__ModuleLoader__.load({
         } else if (key === 'completionCue') {
           if (!COMPLETION_CUE_IDS.includes(input)) return false;
           patch = { completionCue: input };
-        } else if (key === 'barMode') {
-          if (!BAR_MODE_IDS.includes(input)) return false;
-          patch = { barMode: input };
         } else if (key === 'barStyle') {
           if (!BAR_STYLE_IDS.includes(input)) return false;
           patch = { barStyle: input };
@@ -3853,15 +3834,10 @@ window.__ModuleLoader__.load({
           if (key === 'surfaceOpacity') root.style.setProperty('--gg-surface-opacity', formatUnitRatio(value));
           else if (key === 'dim') root.style.setProperty('--gg-background-dim', formatUnitRatio(value));
           else if (key === 'vignette') root.style.setProperty('--gg-vignette', formatUnitRatio(value));
-          else if (key === 'silverTone') root.style.setProperty('--gg-silver-tone', formatUnitRatio(value));
           else if (key === 'flowSpeed') {
             root.style.setProperty('--gg-motion-duration', formatFlowDuration(value));
-            root.style.setProperty('--gg-motion-slow', formatCausticDuration(value));
+            root.style.setProperty('--gg-motion-slow', formatSlowAccentDuration(value));
             root.style.setProperty('--gg-bar-active-duration', formatBarMotionDuration(BAR_MOTION_BASE_SECONDS.active, value));
-            root.style.setProperty('--gg-bar-idle-duration', formatBarMotionDuration(BAR_MOTION_BASE_SECONDS.idle, value));
-            root.style.setProperty('--gg-bar-done-duration', formatBarMotionDuration(BAR_MOTION_BASE_SECONDS.done, value));
-            root.style.setProperty('--gg-bar-error-duration', formatBarMotionDuration(BAR_MOTION_BASE_SECONDS.error, value));
-            root.style.setProperty('--gg-bar-paused-duration', formatBarMotionDuration(BAR_MOTION_BASE_SECONDS.paused, value));
           }
           return true;
         } catch (_) { return false; }
@@ -4301,7 +4277,6 @@ window.__ModuleLoader__.load({
 
           const surfaceOpacityId = React.useId();
           const vignetteId = React.useId();
-          const silverToneId = React.useId();
           const flowSpeedId = React.useId();
           const barStyleId = React.useId();
           const completionCueId = React.useId();
@@ -4315,11 +4290,6 @@ window.__ModuleLoader__.load({
           const chimeListId = React.useId();
           const fileInputRef = React.useRef(null);
           const chimeInputRef = React.useRef(null);
-          const accentWrapRef = React.useRef(null);
-          const accentTriggerRef = React.useRef(null);
-          const chimeWrapRef = React.useRef(null);
-          const chimeTriggerRef = React.useRef(null);
-          const chimeTypeRef = React.useRef({ buffer: '', at: 0 });
           const hexTimerRef = React.useRef(null);
           const colorInputRef = React.useRef(null);
           const hexInputRef = React.useRef(null);
@@ -4329,10 +4299,6 @@ window.__ModuleLoader__.load({
           const pickerContextRef = React.useRef({ active, busy, persisted: bg.customAccentHex });
           pickerContextRef.current = { active, busy, persisted: bg.customAccentHex };
           const [urlDraft, setUrlDraft] = React.useState('');
-          const [accentOpen, setAccentOpen] = React.useState(false);
-          const [accentActive, setAccentActive] = React.useState(0);
-          const [chimeOpen, setChimeOpen] = React.useState(false);
-          const [chimeActive, setChimeActive] = React.useState(0);
           const [openMenu, setOpenMenu] = React.useState(null);
           const [, setHexDraft] = React.useState(bg.customAccentHex);
           const [hexError, setHexError] = React.useState(false);
@@ -4343,30 +4309,10 @@ window.__ModuleLoader__.load({
             }
           };
           React.useEffect(() => {
-            if (!accentOpen || typeof document === 'undefined') return undefined;
-            const closeOutside = (event) => {
-              const wrap = accentWrapRef.current;
-              if (wrap && event && event.target && !wrap.contains(event.target)) setAccentOpen(false);
-            };
-            document.addEventListener('pointerdown', closeOutside, true);
-            return () => {
-              document.removeEventListener('pointerdown', closeOutside, true);
-            };
-          }, [accentOpen]);
-          React.useEffect(() => {
-            if (!chimeOpen || typeof document === 'undefined') return undefined;
-            const closeOutside = (event) => {
-              const wrap = chimeWrapRef.current;
-              if (wrap && event && event.target && !wrap.contains(event.target)) setChimeOpen(false);
-            };
-            document.addEventListener('pointerdown', closeOutside, true);
-            return () => { document.removeEventListener('pointerdown', closeOutside, true); };
-          }, [chimeOpen]);
-          React.useEffect(() => {
-            if (bg.chimeBusy) setChimeOpen(false);
+            if (bg.chimeBusy) setOpenMenu((current) => (current === 'chimeSound' ? null : current));
           }, [bg.chimeBusy]);
           React.useEffect(() => {
-            setChimeOpen(false);
+            setOpenMenu((current) => (current === 'chimeSound' ? null : current));
           }, [bg.hasCustom, bg.customChimeName, bg.chimeSound]);
           React.useEffect(() => {
             // A persisted change (native picker, reset, another profile sync or
@@ -4484,6 +4430,12 @@ window.__ModuleLoader__.load({
             input.addEventListener('input', onNativeInput);
             input.addEventListener('change', commitPicker);
             input.addEventListener('blur', commitPicker);
+            // A committed hex publishes a new snapshot and React may replace
+            // both custom inputs while reconciling this editor. Native
+            // listeners belong to the DOM node, not to the component: rebind
+            // them whenever the persisted colour changes, otherwise the
+            // replacement swatch looks interactive but silently ignores every
+            // later pick. The first selection worked; the second did not.
             return () => {
               disposed = true;
               clearPending();
@@ -4493,7 +4445,7 @@ window.__ModuleLoader__.load({
               try { backdrop.clearCustomAccentPreview(); } catch (_) {}
               try { resetLocalPreview(); } catch (_) {}
             };
-          }, [selectedAccent]);
+          }, [selectedAccent, bg.customAccentHex]);
 
           // Disabled state: the theme stylesheet is intentionally unmounted,
           // so never leave the host's Settings page with raw unstyled plugin
@@ -4578,8 +4530,8 @@ window.__ModuleLoader__.load({
           let hintText;
           if (busy) hintText = t(`background.${bg.busy}`);
           else if (bg.active && bg.kind === 'local') hintText = bg.sourceName || t('background.localSource');
-          else if (bg.active && bg.kind === 'url') hintText = t('background.urlSource');
-          else hintText = t('background.noImage');
+          else if (bg.error) hintText = t(bg.error);
+          else hintText = null;
 
           const handleFileChange = (event) => {
             const input = event.target;
@@ -4768,18 +4720,28 @@ window.__ModuleLoader__.load({
           // Reusable glass listbox for enum settings. It follows the accent /
           // chime keyboard model while leaving each caller's persistence
           // handler, option order and displayed COPY untouched.
-          const MenuSelect = (props) => {
-            const { controlId, setting, rowClass, labelKey, value, options, disabled, onSelect, open, setOpen } = props;
+          // One shared glass listbox powers Accent, Completion Cue, Chime Sound
+          // and Bar Style. All open/close, ARIA, keyboard, typeahead, outside
+          // dismissal and focus restoration live here; callers supply only
+          // their option/action rows and persistence callback.
+          const GlassSelect = (props) => {
+            const {
+              controlKey, controlId, modifier, setting, rowClass, labelKey, labelClass,
+              valueLabel, entries, disabled, onChoose, open, setOpen, triggerPrefix,
+              footer, after, menuPalette,
+            } = props;
             const wrapRef = React.useRef(null);
             const triggerRef = React.useRef(null);
             const typeRef = React.useRef({ buffer: '', at: 0 });
-            const selectedIndex = Math.max(0, options.findIndex((option) => option.value === value));
+            const navigable = entries.filter((entry) => entry.kind !== 'divider');
+            const selectedIndex = Math.max(0, navigable.findIndex((entry) => entry.selected));
             const [active, setActive] = React.useState(selectedIndex);
-            const selectedOption = options[selectedIndex] || options[0];
-            const activeOption = options[active] || selectedOption;
+            const selectedEntry = navigable[selectedIndex] || navigable[0];
+            const activeEntry = navigable[active] || selectedEntry;
             const labelId = `${controlId}-label`;
+            const valueId = `${controlId}-value`;
             const menuId = `${controlId}-menu`;
-            const optionId = (option) => `${controlId}-option-${option.value}`;
+            const entryId = (entry) => entry.id || `${controlId}-${entry.kind}-${entry.key}`;
             React.useEffect(() => {
               if (!open || typeof document === 'undefined') return undefined;
               const closeOutside = (event) => {
@@ -4798,26 +4760,31 @@ window.__ModuleLoader__.load({
                 try { if (triggerRef.current) triggerRef.current.focus(); } catch (_) {}
               }
             };
-            const openMenu = () => {
+            const openMenu = (index) => {
               if (disabled) return;
-              setActive(selectedIndex);
+              const count = navigable.length;
+              if (!count) return;
+              const chosen = typeof index === 'number' ? Math.max(0, Math.min(count - 1, index)) : selectedIndex;
+              setActive(chosen);
               typeRef.current = { buffer: '', at: 0 };
               setOpen(true);
             };
-            const commitOption = (option) => {
-              if (!option || disabled) return;
-              onSelect(option.value);
+            const chooseEntry = (entry) => {
+              if (!entry || disabled || entry.disabled) return;
+              onChoose(entry);
               closeMenu(true);
             };
             const onKeyDown = (event, isTrigger) => {
               if (!event || disabled) return;
               const key = event.key;
-              const count = options.length;
+              const count = navigable.length;
               if (!count) return;
               if (!open) {
-                if (isTrigger && (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Enter' || key === ' ')) {
+                if (isTrigger && (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Enter' || key === ' ' || key === 'Home' || key === 'End')) {
                   event.preventDefault();
-                  openMenu();
+                  if (key === 'Home') openMenu(0);
+                  else if (key === 'End') openMenu(count - 1);
+                  else openMenu(selectedIndex);
                 }
                 return;
               }
@@ -4839,10 +4806,11 @@ window.__ModuleLoader__.load({
                 closeMenu(true);
                 return;
               }
+              if (key === 'Tab') { setOpen(false); return; }
               if (key === 'Enter' || key === ' ') {
                 if (isTrigger) {
                   event.preventDefault();
-                  commitOption(activeOption);
+                  chooseEntry(activeEntry);
                 }
                 return;
               }
@@ -4851,61 +4819,97 @@ window.__ModuleLoader__.load({
                 const typed = typeRef.current;
                 typed.buffer = (now - typed.at > 600 ? key : typed.buffer + key).toLowerCase();
                 typed.at = now;
-                const match = options.findIndex((option, index) => index > active
-                  && t(option.labelKey).toLowerCase().startsWith(typed.buffer));
+                const match = navigable.findIndex((entry, index) => index > active
+                  && String(entry.label || '').toLowerCase().startsWith(typed.buffer));
                 if (match >= 0) { event.preventDefault(); setActive(match); }
               }
             };
+            const menu = open
+              ? h('div', {
+                className: `dsh-gg-select-menu dsh-gg-select-menu--${modifier}`,
+                id: menuId,
+                role: 'listbox',
+                'aria-labelledby': labelId,
+                'data-palette': menuPalette,
+              }, entries.map((entry) => {
+                if (entry.kind === 'divider') {
+                  return h('div', { key: entry.key, className: 'dsh-gg-select-divider', role: 'separator' });
+                }
+                const navIndex = navigable.indexOf(entry);
+                const activeNow = activeEntry && activeEntry.key === entry.key;
+                const common = {
+                  key: entry.key,
+                  id: entryId(entry),
+                  type: 'button',
+                  tabIndex: -1,
+                  'data-active': activeNow ? 'true' : 'false',
+                  disabled: Boolean(entry.disabled),
+                  onMouseEnter: () => setActive(navIndex),
+                  onMouseDown: (event) => { try { event.preventDefault(); } catch (_) {} },
+                  onClick: () => { chooseEntry(entry); },
+                  onKeyDown: (event) => { onKeyDown(event, false); },
+                };
+                if (entry.kind === 'action') {
+                  const children = [h('span', { key: 'label', className: 'dsh-gg-select-action-label' }, entry.label)];
+                  if (entry.hint) children.push(h('span', { key: 'hint', className: 'dsh-gg-select-action-hint' }, entry.hint));
+                  return h('button', {
+                    ...common,
+                    className: `dsh-gg-select-action dsh-gg-select-action--${modifier}`,
+                    'data-action': entry.action,
+                  }, ...children);
+                }
+                const children = [];
+                if (entry.prefix) children.push(entry.prefix);
+                children.push(h('span', { key: 'name', className: 'dsh-gg-select-option-name' }, entry.label));
+                if (entry.note) {
+                  children.push(h('span', {
+                    key: 'note',
+                    className: 'dsh-gg-select-option-note' + (entry.noteClass ? ` ${entry.noteClass}` : ''),
+                  }, entry.note));
+                }
+                if (entry.selected) children.push(h('span', { key: 'check', className: 'dsh-gg-select-check', 'aria-hidden': 'true' }, '✓'));
+                return h('button', {
+                  ...common,
+                  className: `dsh-gg-select-option dsh-gg-select-option--${modifier}`,
+                  role: 'option',
+                  style: entry.style,
+                  'data-value': entry.value,
+                  'aria-selected': entry.selected ? 'true' : 'false',
+                }, ...children);
+              }))
+              : null;
             return h('div', {
-              className: 'dsh-gg-select-row dsh-gg-menu-select-row' + (rowClass ? ` ${rowClass}` : ''),
+              className: rowClass,
               'data-setting': setting,
+              'data-control': controlKey,
             },
-            h('span', { className: 'dsh-gg-select-label', id: labelId }, t(labelKey)),
-            h('div', { className: 'dsh-gg-menu-picker', ref: wrapRef },
+            h('span', { className: labelClass || 'dsh-gg-select-label', id: labelId }, labelKey),
+            h('div', { className: 'dsh-gg-select-picker', ref: wrapRef },
               h('button', {
                 type: 'button',
                 ref: triggerRef,
-                className: 'dsh-gg-menu-select',
-                id: controlId,
+                className: `dsh-gg-select-trigger dsh-gg-select-trigger--${modifier}`,
+                id: `${controlId}-trigger`,
                 disabled: Boolean(disabled),
                 'aria-haspopup': 'listbox',
                 'aria-expanded': open ? 'true' : 'false',
                 'aria-controls': open ? menuId : undefined,
-                'aria-labelledby': labelId,
-                'aria-activedescendant': open && activeOption ? optionId(activeOption) : undefined,
+                'aria-labelledby': `${labelId} ${valueId}`,
+                'aria-activedescendant': open && activeEntry ? entryId(activeEntry) : undefined,
+                'aria-autocomplete': 'none',
                 onClick: () => {
                   if (disabled) return;
-                  if (open) setOpen(false);
-                  else openMenu();
+                  if (open) closeMenu(true);
+                  else openMenu(selectedIndex);
                 },
                 onKeyDown: (event) => { onKeyDown(event, true); },
               },
-              h('span', { className: 'dsh-gg-menu-selected' }, t(selectedOption.labelKey)),
-              h('span', { className: 'dsh-gg-menu-caret', 'aria-hidden': 'true' })),
-              open
-                ? h('div', { className: 'dsh-gg-menu', id: menuId, role: 'listbox', 'aria-labelledby': labelId },
-                  options.map((option) => {
-                    const activeNow = activeOption && activeOption.value === option.value;
-                    const selected = selectedOption.value === option.value;
-                    return h('button', {
-                      key: option.value,
-                      id: optionId(option),
-                      type: 'button',
-                      className: 'dsh-gg-menu-item',
-                      role: 'option',
-                      'data-value': option.value,
-                      'data-active': activeNow ? 'true' : 'false',
-                      'aria-selected': selected ? 'true' : 'false',
-                      tabIndex: -1,
-                      onClick: () => { commitOption(option); },
-                      onKeyDown: (event) => { onKeyDown(event, false); },
-                    },
-                    h('span', { key: 'label', className: 'dsh-gg-menu-item-label' }, t(option.labelKey)),
-                    selected
-                      ? h('span', { key: 'check', className: 'dsh-gg-menu-check', 'aria-hidden': 'true' }, '✓')
-                      : null);
-                  }))
-                : null));
+              triggerPrefix || null,
+              h('span', { className: 'dsh-gg-select-value', id: valueId }, valueLabel),
+              h('span', { className: 'dsh-gg-select-caret', 'aria-hidden': 'true' })),
+              menu,
+              footer || null),
+            after || null);
           };
 
           const rangeScale = (lowKey, highKey) => h('div', { className: 'dsh-gg-range-scale' },
@@ -4996,165 +5000,83 @@ window.__ModuleLoader__.load({
               ? segmentButton('glassDensity', 'custom', densityKeys.custom, true, () => {})
               : null));
 
-          const accentLabelId = `${accentListId}-label`;
-          const accentValueId = `${accentListId}-value`;
-          const accentChosenIndex = Math.max(0, ACCENT_PRESET_IDS.indexOf(selectedAccent));
-          const accentOptionId = (index) => `${accentListId}-option-${ACCENT_PRESET_IDS[index]}`;
-          const focusAccentTrigger = () => {
-            try { if (accentTriggerRef.current) accentTriggerRef.current.focus(); } catch (_) {}
-          };
-          const openAccentMenu = (index) => {
-            if (busy) return;
-            setAccentActive(Math.max(0, Math.min(ACCENT_PRESET_IDS.length - 1, index)));
-            setAccentOpen(true);
-          };
-          const chooseAccent = (id) => {
-            backdrop.setAccentPreset(id);
-            setAccentOpen(false);
-            focusAccentTrigger();
-          };
-          const handleAccentKeyDown = (event) => {
-            if (!event || busy) return;
-            const key = event.key;
-            if (!accentOpen) {
-              if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Home' || key === 'End') {
-                event.preventDefault();
-                if (key === 'ArrowDown') openAccentMenu(accentChosenIndex);
-                else if (key === 'ArrowUp') openAccentMenu(accentChosenIndex);
-                else openAccentMenu(key === 'Home' ? 0 : ACCENT_PRESET_IDS.length - 1);
-              }
-              return;
-            }
-            const last = ACCENT_PRESET_IDS.length - 1;
-            if (key === 'ArrowDown') { event.preventDefault(); setAccentActive((i) => i >= last ? 0 : i + 1); }
-            else if (key === 'ArrowUp') { event.preventDefault(); setAccentActive((i) => i <= 0 ? last : i - 1); }
-            else if (key === 'Home') { event.preventDefault(); setAccentActive(0); }
-            else if (key === 'End') { event.preventDefault(); setAccentActive(last); }
-            else if (key === 'Enter' || key === ' ') {
-              event.preventDefault();
-              chooseAccent(ACCENT_PRESET_IDS[accentActive]);
-            } else if (key === 'Escape') {
-              event.preventDefault();
-              event.stopPropagation();
-              setAccentOpen(false);
-              focusAccentTrigger();
-            } else if (key === 'Tab') {
-              setAccentOpen(false);
-            }
-          };
-          const accentDropdown = h('div', {
-            className: 'dsh-gg-segment-row dsh-gg-accent-row',
-            'data-setting': 'accentPreset',
-          },
-          h('span', { className: 'dsh-gg-control-label dsh-gg-slider-label', id: accentLabelId }, t('accent.label')),
-          h('div', { className: accentOpen ? 'dsh-gg-accent-select-wrap dsh-gg-accent-open' : 'dsh-gg-accent-select-wrap', ref: accentWrapRef },
-            h('button', {
-              type: 'button',
-              className: 'dsh-gg-accent-select',
-              ref: accentTriggerRef,
-              'aria-haspopup': 'listbox',
-              'aria-expanded': accentOpen ? 'true' : 'false',
-              'aria-labelledby': `${accentLabelId} ${accentValueId}`,
-              'aria-controls': accentOpen ? accentListId : undefined,
-              'aria-activedescendant': accentOpen ? accentOptionId(accentActive) : undefined,
-              'aria-autocomplete': 'none',
-              disabled: busy,
-              onClick: () => {
-                if (busy) return;
-                if (accentOpen) { setAccentOpen(false); focusAccentTrigger(); }
-                else openAccentMenu(accentChosenIndex);
-              },
-              onKeyDown: handleAccentKeyDown,
-            },
-            h('span', {
+          const accentDropdown = h(GlassSelect, {
+            controlKey: 'accent',
+            controlId: accentListId,
+            modifier: 'accent',
+            rowClass: 'dsh-gg-segment-row dsh-gg-accent-row',
+            labelClass: 'dsh-gg-select-label dsh-gg-control-label dsh-gg-slider-label',
+            setting: 'accentPreset',
+            labelKey: t('accent.label'),
+            valueLabel: t(accentKeys[selectedAccent]),
+            menuPalette: active,
+            entries: ACCENT_PRESET_IDS.map((id) => {
+              const colors = accentColors(id);
+              return {
+                kind: 'option', key: id, value: id, label: t(accentKeys[id]),
+                note: t(`accent.note.${id}`), noteClass: 'dsh-gg-accent-option-note',
+                selected: selectedAccent === id, style: swatchStyle(colors),
+                prefix: h('span', { key: 'swatch', className: 'dsh-gg-accent-swatch', 'aria-hidden': 'true' }),
+              };
+            }),
+            disabled: busy,
+            onChoose: (entry) => { backdrop.setAccentPreset(entry.value); },
+            open: openMenu === 'accent',
+            setOpen: (next) => setOpenMenu((current) => (next ? 'accent' : (current === 'accent' ? null : current))),
+            triggerPrefix: h('span', {
               className: 'dsh-gg-accent-swatch',
               style: swatchStyle(accentColors(selectedAccent)),
               'aria-hidden': 'true',
             }),
-            h('span', { className: 'dsh-gg-accent-selected', id: accentValueId }, t(accentKeys[selectedAccent])),
-            h('span', { className: 'dsh-gg-accent-caret', 'aria-hidden': 'true' })),
-            accentOpen
+            after: selectedAccent === 'custom'
               ? h('div', {
-                className: 'dsh-gg-accent-menu',
-                id: accentListId,
-                role: 'listbox',
-                'aria-labelledby': accentLabelId,
-                'data-palette': active,
-                onKeyDown: handleAccentKeyDown,
-              }, ACCENT_PRESET_IDS.map((id) => {
-                const chosen = bg.accentPreset === id;
-                const optionIndex = ACCENT_PRESET_IDS.indexOf(id);
-                const colors = accentColors(id);
-                return h('button', {
-                  key: id,
-                  id: accentOptionId(optionIndex),
-                  type: 'button',
-                  className: 'dsh-gg-accent-option',
-                  role: 'option',
-                  'aria-selected': chosen ? 'true' : 'false',
-                  'data-value': id,
-                  'data-active': accentOpen && accentActive === optionIndex ? 'true' : 'false',
-                  tabIndex: -1,
-                  style: swatchStyle(colors),
-                  onMouseEnter: () => setAccentActive(optionIndex),
-                  onMouseDown: (event) => { try { event.preventDefault(); } catch (_) {} },
-                  onClick: () => chooseAccent(id),
-                },
-                h('span', { className: 'dsh-gg-accent-swatch', 'aria-hidden': 'true' }),
-                h('span', { className: 'dsh-gg-accent-option-copy' },
-                  h('span', { className: 'dsh-gg-accent-option-name' }, t(accentKeys[id])),
-                  h('span', { className: 'dsh-gg-accent-option-note' }, t(`accent.note.${id}`))),
-                chosen ? h('span', { className: 'dsh-gg-accent-check', 'aria-hidden': 'true' }, '✓') : null);
-              }))
-              : null),
-          selectedAccent === 'custom'
-            ? h('div', {
-              className: 'dsh-gg-accent-custom dsh-gg-accent-custom-row',
-              'data-setting': 'customAccentHex',
-            },
-            h('input', {
-              type: 'color',
-              className: 'dsh-gg-accent-color',
-              ref: colorInputRef,
-              value: bg.customAccentHex.toLowerCase(),
-              style: {
-                backgroundColor: customAccentColors[1],
-                '--dsh-gg-swatch-1': customAccentColors[0],
-                '--dsh-gg-swatch-2': customAccentColors[1],
-                '--dsh-gg-swatch-3': customAccentColors[2],
+                className: 'dsh-gg-accent-custom dsh-gg-accent-custom-row',
+                'data-setting': 'customAccentHex',
               },
-              'aria-label': t('accent.customPickerLabel'),
-              title: t('accent.customPickerLabel'),
-              disabled: busy,
-              readOnly: true,
-            }),
-            h('input', {
-              type: 'text',
-              className: 'dsh-gg-accent-hex',
-              id: accentHexInputId,
-              ref: hexInputRef,
-              defaultValue: bg.customAccentHex,
-              placeholder: '#RRGGBB',
-              'aria-label': t('accent.customHexLabel'),
-              'aria-invalid': hexError ? 'true' : 'false',
-              'aria-describedby': hexError ? accentHexErrorId : undefined,
-              autoComplete: 'off',
-              autoCapitalize: 'off',
-              spellCheck: false,
-              maxLength: 16,
-              disabled: busy,
-              onChange: handleCustomHexChange,
-              onKeyDown: handleCustomHexKeyDown,
-              onBlur: handleCustomHexBlur,
-            }),
-            hexError
-              ? h('span', {
-                className: 'dsh-gg-accent-hex-error dsh-gg-accent-error',
-                id: accentHexErrorId,
-                role: 'alert',
-              }, t('accent.customError'))
-              : null)
-            : null);
+              h('input', {
+                type: 'color',
+                className: 'dsh-gg-accent-color',
+                ref: colorInputRef,
+                value: bg.customAccentHex.toLowerCase(),
+                style: {
+                  backgroundColor: customAccentColors[1],
+                  '--dsh-gg-swatch-1': customAccentColors[0],
+                  '--dsh-gg-swatch-2': customAccentColors[1],
+                  '--dsh-gg-swatch-3': customAccentColors[2],
+                },
+                'aria-label': t('accent.customPickerLabel'),
+                title: t('accent.customPickerLabel'),
+                disabled: busy,
+                readOnly: true,
+              }),
+              h('input', {
+                type: 'text',
+                className: 'dsh-gg-accent-hex',
+                id: accentHexInputId,
+                ref: hexInputRef,
+                defaultValue: bg.customAccentHex,
+                placeholder: '#RRGGBB',
+                'aria-label': t('accent.customHexLabel'),
+                'aria-invalid': hexError ? 'true' : 'false',
+                'aria-describedby': hexError ? accentHexErrorId : undefined,
+                autoComplete: 'off',
+                autoCapitalize: 'off',
+                spellCheck: false,
+                maxLength: 16,
+                disabled: busy,
+                onChange: handleCustomHexChange,
+                onKeyDown: handleCustomHexKeyDown,
+                onBlur: handleCustomHexBlur,
+              }),
+              hexError
+                ? h('span', {
+                  className: 'dsh-gg-accent-hex-error dsh-gg-accent-error',
+                  id: accentHexErrorId,
+                  role: 'alert',
+                }, t('accent.customError'))
+                : null)
+              : null,
+          });
 
           const tintSegment = h('div', {
             className: 'dsh-gg-segment-row',
@@ -5173,23 +5095,6 @@ window.__ModuleLoader__.load({
             (selected) => { backdrop.setProfileSetting('tintCast', selected); },
           ))));
 
-          const barModeSegment = h('div', {
-            className: 'dsh-gg-segment-row dsh-gg-bar-mode-row',
-            'data-setting': 'barMode',
-          },
-          h('span', { className: 'dsh-gg-control-label dsh-gg-slider-label' }, t('progress.barMode')),
-          h('div', {
-            className: 'dsh-gg-segment',
-            role: 'group',
-            'aria-label': t('progress.barMode'),
-          }, BAR_MODE_IDS.map((id) => segmentButton(
-            'barMode',
-            id,
-            `barMode.${id}`,
-            profile.barMode === id,
-            (selected) => { backdrop.setProfileSetting('barMode', selected); },
-          ))));
-
           const tuningBody = [
             h('div', { className: 'dsh-gg-controls' },
               densitySegment,
@@ -5202,17 +5107,16 @@ window.__ModuleLoader__.load({
                 'vignette', vignetteId, 'tuning.vignette', 0, 60,
                 profile.vignette, `${profile.vignette}%`,
               ),
-              isLight
-                ? h('div', { className: 'dsh-gg-silver-tone' },
-                  profileSlider(
-                    'silverTone', silverToneId, 'tuning.silverTone', 0, 100,
-                    profile.silverTone, `${profile.silverTone}%`,
-                  ),
-                  rangeScale('tuning.silver.mist', 'tuning.silver.pewter'))
-                : null,
+              h('div', { className: 'dsh-gg-controls-divider', 'aria-hidden': 'true' }),
+              toggleRow(
+                'unifiedCommandIsland',
+                'cards.unifiedCommandIsland',
+                profile.unifiedCommandIsland,
+                (next) => { backdrop.setProfileSetting('unifiedCommandIsland', next); },
+              ),
               toggleRow(
                 'readingProtection',
-                'tuning.readingProtection',
+                'cards.readingProtection',
                 profile.readingProtection,
                 (next) => { backdrop.setProfileSetting('readingProtection', next); },
               ),
@@ -5221,20 +5125,25 @@ window.__ModuleLoader__.load({
 
           const progressBody = [
             h('div', { className: 'dsh-gg-controls' },
-              h(MenuSelect, {
+              h(GlassSelect, {
                 key: 'barStyle',
+                controlKey: 'barStyle',
                 controlId: barStyleId,
+                modifier: 'bar-style',
+                rowClass: 'dsh-gg-select-row dsh-gg-select-row--bar-style',
                 setting: 'barStyle',
-                rowClass: 'dsh-gg-bar-style-row',
-                labelKey: 'progress.barStyle',
+                labelKey: t('progress.barStyle'),
                 value: BAR_STYLE_IDS.includes(profile.barStyle) ? profile.barStyle : 'cut-prism',
-                options: BAR_STYLE_IDS.map((id) => ({ value: id, labelKey: `barStyle.${id}` })),
+                valueLabel: t(`barStyle.${BAR_STYLE_IDS.includes(profile.barStyle) ? profile.barStyle : 'cut-prism'}`),
+                entries: BAR_STYLE_IDS.map((id) => ({
+                  kind: 'option', key: id, value: id, label: t(`barStyle.${id}`),
+                  selected: (BAR_STYLE_IDS.includes(profile.barStyle) ? profile.barStyle : 'cut-prism') === id,
+                })),
                 disabled: busy,
-                onSelect: (next) => { if (!busy) backdrop.setProfileSetting('barStyle', next); },
+                onChoose: (entry) => { if (!busy) backdrop.setProfileSetting('barStyle', entry.value); },
                 open: openMenu === 'barStyle',
                 setOpen: (next) => setOpenMenu((current) => (next ? 'barStyle' : (current === 'barStyle' ? null : current))),
               }),
-              barModeSegment,
               h('div', { className: 'dsh-gg-flow-speed' },
                 profileSlider(
                   'flowSpeed', flowSpeedId, 'progress.flowSpeed', 0, 100,
@@ -5246,23 +5155,6 @@ window.__ModuleLoader__.load({
                 'progress.heroGlow',
                 profile.heroGlow,
                 (next) => { backdrop.setProfileSetting('heroGlow', next); },
-              ),
-              toggleRow(
-                'completionSweep',
-                'progress.completionSweep',
-                profile.completionSweep,
-                (next) => { backdrop.setProfileSetting('completionSweep', next); },
-              ),
-            ),
-          ];
-
-          const cardsBody = [
-            h('div', { className: 'dsh-gg-controls' },
-              toggleRow(
-                'unifiedCommandIsland',
-                'cards.unifiedCommandIsland',
-                profile.unifiedCommandIsland,
-                (next) => { backdrop.setProfileSetting('unifiedCommandIsland', next); },
               ),
             ),
           ];
@@ -5282,209 +5174,98 @@ window.__ModuleLoader__.load({
             : (chimeEffective === 'pulse-courier'
               ? chimePulseLabel
               : (chimeEffective === 'muted-chime' ? t('cues.chimeMuted') : chimeNovaLabel));
-          const chimeLabelId = `${chimeListId}-label`;
-          const chimeValueId = `${chimeListId}-value`;
-          const chimeEntries = [];
-          chimeEntries.push({
-            key: 'pulse-courier', id: `${chimeListId}-pulse-courier`, kind: 'option', value: 'pulse-courier',
-            label: chimePulseLabel, selected: chimeEffective === 'pulse-courier',
-          });
-          chimeEntries.push({
-            key: 'nova-blip', id: `${chimeListId}-nova-blip`, kind: 'option', value: 'nova-blip',
-            label: chimeNovaLabel, selected: chimeEffective === 'nova-blip',
-          });
+
+          const completionValue = cueOptions.some(([value]) => value === profile.completionCue) ? profile.completionCue : 'both';
+          const completionLabelKey = (cueOptions.find(([value]) => value === completionValue) || ['both', 'cues.both'])[1];
+          const chimeEntries = [
+            { kind: 'option', key: 'pulse-courier', value: 'pulse-courier', label: chimePulseLabel, selected: chimeEffective === 'pulse-courier' },
+            { kind: 'option', key: 'nova-blip', value: 'nova-blip', label: chimeNovaLabel, selected: chimeEffective === 'nova-blip' },
+          ];
           if (chimeHasCustom) {
-            chimeEntries.push({
-              key: 'custom', id: `${chimeListId}-custom`, kind: 'option', value: 'custom',
-              label: chimeCustomName, selected: chimeEffective === 'custom',
-            });
+            chimeEntries.push({ kind: 'option', key: 'custom', value: 'custom', label: chimeCustomName, selected: chimeEffective === 'custom' });
           }
-          chimeEntries.push({ key: 'divider', kind: 'divider' });
-          chimeEntries.push({
-            key: 'choose', id: `${chimeListId}-choose`, kind: 'action', action: 'choose',
-            label: t('cues.chimeChoose'), hint: t('cues.chimeHint'),
-          });
+          chimeEntries.push({ kind: 'divider', key: 'divider' });
+          chimeEntries.push({ kind: 'action', key: 'choose', action: 'choose', label: t('cues.chimeChoose'), hint: t('cues.chimeHint') });
           if (chimeHasCustom) {
-            chimeEntries.push({
-              key: 'remove', id: `${chimeListId}-remove`, kind: 'action', action: 'remove',
-              label: t('cues.chimeRemove'),
-            });
+            chimeEntries.push({ kind: 'action', key: 'remove', action: 'remove', label: t('cues.chimeRemove') });
           }
-          const chimeNavigable = chimeEntries.filter((entry) => entry.kind !== 'divider');
-          const chimeActiveEntry = chimeNavigable[chimeActive] || chimeNavigable[0];
-          const closeChimeMenu = (restoreFocus) => {
-            setChimeOpen(false);
-            if (restoreFocus) {
-              try { if (chimeTriggerRef.current) chimeTriggerRef.current.focus(); } catch (_) {}
-            }
-          };
-          const openChimeMenu = () => {
-            const selectedIndex = chimeNavigable.findIndex((entry) => entry.kind === 'option' && entry.selected);
-            setChimeActive(selectedIndex >= 0 ? selectedIndex : 0);
-            chimeTypeRef.current = { buffer: '', at: 0 };
-            setChimeOpen(true);
-          };
-          const performChimeEntry = (entry) => {
-            if (!entry || bg.chimeBusy) return;
+          const chooseChimeEntry = (entry) => {
             if (entry.kind === 'action' && entry.action === 'choose') {
-              setChimeOpen(false);
-              try { if (chimeTriggerRef.current) chimeTriggerRef.current.focus(); } catch (_) {}
               try { if (chimeInputRef.current) chimeInputRef.current.click(); } catch (_) {}
               return;
             }
             if (entry.kind === 'action' && entry.action === 'remove') {
               if (chimeHasCustom) void backdrop.resetChime();
-            } else if (entry.kind === 'option' && entry.value === 'custom') {
+              return;
+            }
+            if (entry.kind === 'option' && entry.value === 'custom') {
               backdrop.setChimeSound('custom');
             } else if (entry.kind === 'option' && BUILTIN_CHIME_IDS.includes(entry.value)) {
               backdrop.setChimeSound(entry.value);
             }
-            closeChimeMenu(true);
           };
-          const handleChimeKeyDown = (event, isTrigger) => {
-            if (!event) return;
-            const key = event.key;
-            const count = chimeNavigable.length;
-            if (!chimeOpen) {
-              if (isTrigger && (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Enter' || key === ' ')) {
-                event.preventDefault();
-                openChimeMenu();
-              }
-              return;
-            }
-            if (key === 'ArrowDown') {
-              event.preventDefault();
-              setChimeActive((index) => (index + 1) % count);
-              return;
-            }
-            if (key === 'ArrowUp') {
-              event.preventDefault();
-              setChimeActive((index) => (index - 1 + count) % count);
-              return;
-            }
-            if (key === 'Home') { event.preventDefault(); setChimeActive(0); return; }
-            if (key === 'End') { event.preventDefault(); setChimeActive(count - 1); return; }
-            if (key === 'Escape') {
-              event.preventDefault();
-              if (typeof event.stopPropagation === 'function') event.stopPropagation();
-              closeChimeMenu(true);
-              return;
-            }
-            if (key === 'Enter' || key === ' ') {
-              if (isTrigger) {
-                event.preventDefault();
-                performChimeEntry(chimeActiveEntry);
-              }
-              return;
-            }
-            if (isTrigger && key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-              const now = Date.now();
-              const typed = chimeTypeRef.current;
-              typed.buffer = (now - typed.at > 600 ? key : typed.buffer + key).toLowerCase();
-              typed.at = now;
-              const match = chimeNavigable.findIndex((entry, index) => index > chimeActive
-                && entry.label.toLowerCase().startsWith(typed.buffer));
-              if (match >= 0) { event.preventDefault(); setChimeActive(match); }
-            }
-          };
-          const chimeMenu = chimeOpen
-            ? h('div', {
-              className: 'dsh-gg-chime-menu',
-              id: `${chimeListId}-menu`,
-              role: 'listbox',
-              'aria-labelledby': chimeLabelId,
-            }, chimeEntries.map((entry) => {
-              if (entry.kind === 'divider') {
-                return h('div', { key: entry.key, className: 'dsh-gg-chime-divider', role: 'separator' });
-              }
-              const active = chimeActiveEntry && chimeActiveEntry.key === entry.key;
-              if (entry.kind === 'option') {
-                return h('button', {
-                  key: entry.key, id: entry.id, type: 'button',
-                  className: 'dsh-gg-chime-option', role: 'option',
-                  'data-value': entry.value, 'data-active': active ? 'true' : 'false',
-                  'aria-selected': entry.selected ? 'true' : 'false', tabIndex: -1,
-                  onClick: () => { performChimeEntry(entry); },
-                  onKeyDown: (event) => { handleChimeKeyDown(event, false); },
-                },
-                h('span', { key: 'name', className: 'dsh-gg-chime-option-name' }, entry.label),
-                entry.selected
-                  ? h('span', { key: 'check', className: 'dsh-gg-chime-check', 'aria-hidden': 'true' }, '✓')
-                  : null);
-              }
-              return h('button', {
-                key: entry.key, id: entry.id, type: 'button',
-                className: 'dsh-gg-chime-action', 'data-action': entry.action,
-                'data-active': active ? 'true' : 'false', tabIndex: -1,
-                onClick: () => { performChimeEntry(entry); },
-                onKeyDown: (event) => { handleChimeKeyDown(event, false); },
-              }, entry.action === 'choose'
-                ? [
-                  h('span', { key: 'label', className: 'dsh-gg-chime-action-label' }, entry.label),
-                  h('span', { key: 'hint', className: 'dsh-gg-chime-action-hint' }, entry.hint),
-                ]
-                : entry.label);
-            }))
-            : null;
+          const chimeTriggerIcon = h('svg', {
+            className: 'dsh-gg-chime-icon', viewBox: '0 0 16 16', width: 14, height: 14,
+            fill: 'none', stroke: 'currentColor', strokeWidth: 1.4,
+            strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', focusable: 'false',
+          },
+          h('path', { d: 'M2.5 6h2.2L8 3.4v9.2L4.7 10H2.5z' }),
+          h('path', { d: 'M10.5 5.6a3.5 3.5 0 0 1 0 4.8' }),
+          h('path', { d: 'M12.4 3.8a6 6 0 0 1 0 8.4' }));
+          const testCueButton = h('button', {
+            type: 'button',
+            className: 'dsh-gg-test-cue dsh-gg-chime-test',
+            disabled: !enabled || profile.completionCue === 'off',
+            onClick: () => { backdrop.testCue(); },
+          }, t('cues.test'));
           const cuesBody = [
             h('div', { className: 'dsh-gg-controls' },
-              h(MenuSelect, {
+              h(GlassSelect, {
                 key: 'completionCue',
+                controlKey: 'completionCue',
                 controlId: completionCueId,
+                modifier: 'completion-cue',
+                rowClass: 'dsh-gg-select-row dsh-gg-select-row--completion-cue',
                 setting: 'completionCue',
-                labelKey: 'cues.completion',
-                value: cueOptions.some(([value]) => value === profile.completionCue) ? profile.completionCue : 'both',
-                options: cueOptions.map(([value, labelKey]) => ({ value, labelKey })),
+                labelKey: t('cues.completion'),
+                valueLabel: t(completionLabelKey),
+                entries: cueOptions.map(([value, key]) => ({
+                  kind: 'option', key: value, value, label: t(key), selected: completionValue === value,
+                })),
                 disabled: busy,
-                onSelect: (next) => { if (!busy) backdrop.setProfileSetting('completionCue', next); },
+                onChoose: (entry) => { if (!busy) backdrop.setProfileSetting('completionCue', entry.value); },
                 open: openMenu === 'completionCue',
                 setOpen: (next) => setOpenMenu((current) => (next ? 'completionCue' : (current === 'completionCue' ? null : current))),
               }),
               chimeSelected
-                ? h('div', { className: 'dsh-gg-chime-row', 'data-setting': 'chimeSound' },
-                  h('span', { className: 'dsh-gg-chime-label', id: chimeLabelId }, t('cues.chimeSound')),
-                  h('div', { className: 'dsh-gg-chime-picker', ref: chimeWrapRef },
-                    h('button', {
-                      type: 'button',
-                      ref: chimeTriggerRef,
-                      className: 'dsh-gg-chime-select',
-                      id: `${chimeListId}-trigger`,
-                      'aria-haspopup': 'listbox',
-                      'aria-expanded': chimeOpen ? 'true' : 'false',
-                      'aria-controls': chimeOpen ? `${chimeListId}-menu` : undefined,
-                      'aria-activedescendant': chimeOpen && chimeActiveEntry ? chimeActiveEntry.id : undefined,
-                      'aria-labelledby': `${chimeLabelId} ${chimeValueId}`,
-                      disabled: Boolean(bg.chimeBusy),
-                      onClick: () => {
-                        if (bg.chimeBusy) return;
-                        if (chimeOpen) setChimeOpen(false);
-                        else openChimeMenu();
-                      },
-                      onKeyDown: (event) => { handleChimeKeyDown(event, true); },
-                    },
-                    h('svg', {
-                      className: 'dsh-gg-chime-icon', viewBox: '0 0 16 16', width: 14, height: 14,
-                      fill: 'none', stroke: 'currentColor', strokeWidth: 1.4,
-                      strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', focusable: 'false',
-                    },
-                    h('path', { d: 'M2.5 6h2.2L8 3.4v9.2L4.7 10H2.5z' }),
-                    h('path', { d: 'M10.5 5.6a3.5 3.5 0 0 1 0 4.8' }),
-                    h('path', { d: 'M12.4 3.8a6 6 0 0 1 0 8.4' })),
-                    h('span', { className: 'dsh-gg-chime-selected', id: chimeValueId },
-                      chimeDisplayName),
-                    h('span', { className: 'dsh-gg-chime-caret', 'aria-hidden': 'true' })),
-                    chimeMenu,
-                    h('input', {
-                      type: 'file',
-                      className: 'dsh-gg-file',
-                      accept: CHIME_MIME_TYPES.join(','),
-                      ref: chimeInputRef,
-                      tabIndex: -1,
-                      disabled: Boolean(bg.chimeBusy),
-                      onChange: handleChimeFileChange,
-                    })),
-                )
-                : null,
+                ? h(GlassSelect, {
+                  key: 'chimeSound',
+                  controlKey: 'chimeSound',
+                  controlId: chimeListId,
+                  modifier: 'chime-sound',
+                  rowClass: 'dsh-gg-chime-row',
+                  labelClass: 'dsh-gg-select-label dsh-gg-chime-label',
+                  setting: 'chimeSound',
+                  labelKey: t('cues.chimeSound'),
+                  valueLabel: chimeDisplayName,
+                  entries: chimeEntries,
+                  disabled: Boolean(bg.chimeBusy),
+                  onChoose: chooseChimeEntry,
+                  open: openMenu === 'chimeSound',
+                  setOpen: (next) => setOpenMenu((current) => (next ? 'chimeSound' : (current === 'chimeSound' ? null : current))),
+                  triggerPrefix: chimeTriggerIcon,
+                  footer: h('input', {
+                    type: 'file',
+                    className: 'dsh-gg-file',
+                    accept: CHIME_MIME_TYPES.join(','),
+                    ref: chimeInputRef,
+                    tabIndex: -1,
+                    disabled: Boolean(bg.chimeBusy),
+                    onChange: handleChimeFileChange,
+                  }),
+                  after: testCueButton,
+                })
+                : h('div', { className: 'dsh-gg-chime-row dsh-gg-chime-row--test-only' }, testCueButton),
               chimeSelected && bg.chimeError
                 ? h('p', { className: 'dsh-gg-chime-error dsh-gg-backdrop-error', role: 'alert' }, t(bg.chimeError))
                 : null,
@@ -5498,19 +5279,12 @@ window.__ModuleLoader__.load({
                 'minRunDuration', minRunDurationId, 'cues.minDuration', 0, 60,
                 profile.minRunDuration, `${profile.minRunDuration}s`,
               ),
-              h('div', { className: 'dsh-gg-cue-actions' },
-                h('button', {
-                  type: 'button',
-                  className: 'dsh-gg-test-cue',
-                  disabled: !enabled || profile.completionCue === 'off',
-                  onClick: () => { backdrop.testCue(); },
-                }, t('cues.test'))),
             ),
           ];
 
           return h('div', { className: 'dsh-gg-row' },
             h('section', {
-              className: (accentOpen || chimeOpen || openMenu !== null) ? 'dsh-gg-card dsh-gg-accent-open' : 'dsh-gg-card',
+              className: openMenu !== null ? 'dsh-gg-card dsh-gg-accent-open' : 'dsh-gg-card',
               'data-get-glassed-card': 'active',
               'aria-labelledby': 'dsh-get-glassed-title',
             },
@@ -5550,27 +5324,24 @@ window.__ModuleLoader__.load({
               'aria-label': t('background.title'),
               'aria-busy': busy ? 'true' : 'false',
             },
-            h('div', { className: 'dsh-gg-backdrop-head' },
-              h('div', { className: 'dsh-gg-backdrop-copy' },
-                h('p', { className: 'dsh-gg-backdrop-note' }, t('background.note')),
-              ),
+            h('div', { className: 'dsh-gg-backdrop-head dsh-gg-backdrop-banner' },
+              bg.active && bg.displayUrl
+                ? h('div', { className: 'dsh-gg-backdrop-preview' },
+                  h('img', {
+                    src: bg.displayUrl,
+                    alt: '',
+                    referrerPolicy: 'no-referrer',
+                    decoding: 'async',
+                    draggable: false,
+                  }))
+                : null,
               h('button', {
                 type: 'button',
-                className: 'dsh-gg-reset',
+                className: 'dsh-gg-reset dsh-gg-backdrop-reset',
                 disabled: resetDisabled,
                 onClick: () => { if (!busy) void backdrop.reset(); },
               }, t('background.reset')),
             ),
-            bg.active && bg.displayUrl
-              ? h('div', { className: 'dsh-gg-backdrop-preview' },
-                h('img', {
-                  src: bg.displayUrl,
-                  alt: '',
-                  referrerPolicy: 'no-referrer',
-                  decoding: 'async',
-                  draggable: false,
-                }))
-              : null,
             h('div', { className: 'dsh-gg-backdrop-actions' },
               h('button', {
                 type: 'button',
@@ -5613,11 +5384,13 @@ window.__ModuleLoader__.load({
               className: 'dsh-gg-url-apply',
               disabled: busy,
             }, t('background.apply'))),
-            h('p', {
-              className: 'dsh-gg-backdrop-hint',
-              role: 'status',
-              'aria-live': 'polite',
-            }, hintText),
+            hintText
+              ? h('p', {
+                className: 'dsh-gg-backdrop-hint',
+                role: 'status',
+                'aria-live': 'polite',
+              }, hintText)
+              : null,
             bg.error
               ? h('p', { className: 'dsh-gg-backdrop-error', role: 'alert' }, t(bg.error))
               : null,
@@ -5646,7 +5419,6 @@ window.__ModuleLoader__.load({
             ], bg.active ? t('background.active') : t('background.none')),
             disclosure('tuning', 'section.tuning', tuningBody),
             disclosure('progress', 'section.progress', progressBody),
-            disclosure('cards', 'section.cards', cardsBody),
             disclosure('cues', 'section.cues', cuesBody),
             h('div', { className: 'dsh-gg-footer' },
               h('button', {

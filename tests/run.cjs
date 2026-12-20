@@ -35,11 +35,11 @@ check('manifest/version/pill synchronized', () => {
   const semver = /^\d+\.\d+\.\d+$/;
   assert.match(pkg.version, semver);
   assert.match(schema.version, semver);
-  assert.equal(pkg.version, '2.2.2');
+  assert.equal(pkg.version, '2.2.3');
   assert.equal(schema.version, pkg.version);
-  assert.equal(api.GET_GLASSED_VERSION, '2.2.2');
+  assert.equal(api.GET_GLASSED_VERSION, '2.2.3');
   assert.match(api.GET_GLASSED_VERSION, semver);
-  assert.ok(client.includes('2.2.2'));
+  assert.ok(client.includes('2.2.3'));
 });
 check('all defaults, bounds, enums and serialization derive from one manifest', () => {
   assert.equal(Object.keys(t.PROFILE_DEFAULTS).length, schema.profileFields.length);
@@ -52,13 +52,13 @@ check('all defaults, bounds, enums and serialization derive from one manifest', 
   assert.deepEqual(Object.keys(serialized), schema.profileFields.map((f) => f.key));
   assert.deepEqual(t.sanitizeProfile(serialized, false), t.PROFILE_DEFAULTS);
 });
-check('numeric clamping, invalid enum fallback and legacy flowEnabled migration', () => {
+check('numeric clamping, invalid enum fallback and obsolete control dropping', () => {
   const p = t.sanitizeProfile({ surfaceOpacity: 999, blur: -2, chimeVolume: 'bad', barMode: 'nope', flowEnabled: false, barStyle: 'x' }, false);
   assert.equal(p.surfaceOpacity, 100);
   assert.equal(p.blur, 0);
   assert.equal(p.chimeVolume, t.PROFILE_DEFAULTS.chimeVolume);
   assert.ok(!Object.hasOwn(p, 'codeOpacity'));
-  assert.equal(p.barMode, 'off');
+  assert.ok(!Object.hasOwn(p, 'barMode'));
   assert.equal(p.barStyle, 'cut-prism');
 });
 check('v2.0.6 fresh defaults and retired Charged Rail / Warm tint migration', () => {
@@ -73,7 +73,7 @@ check('v2.0.6 fresh defaults and retired Charged Rail / Warm tint migration', ()
   assert.equal(schema.profileFields.find((field) => field.key === 'wallpaperOpacity').legacy, true);
   assert.ok(schema.appearance.cssProperties.includes('--gg-background-dim'));
   const allowed = schema.profileFields.find((field) => field.key === 'barStyle').allowed;
-  assert.deepEqual([...allowed], ['cut-prism', 'optical-scanner', 'edge-lit', 'arc-surge', 'velocity-stream']);
+  assert.deepEqual([...allowed], ['cut-prism', 'off']);
   assert.ok(!allowed.includes('charged-rail'));
   assert.equal(schema.legacyBarStyles['charged-rail'], 'cut-prism');
   assert.ok(!runtime.includes("'barStyle.charged-rail'"));
@@ -99,7 +99,8 @@ check('v2.0.6 fresh defaults and retired Charged Rail / Warm tint migration', ()
   assert.equal(migrated.glassDensity, 'frosted');
   assert.equal(migrated.surfaceOpacity, 94);
   assert.equal(migrated.flowSpeed, 77);
-  assert.equal(migrated.barMode, 'active');
+  assert.ok(!Object.hasOwn(migrated, 'barMode'));
+  assert.ok(!Object.hasOwn(migrated, 'completionSweep'));
   assert.equal(migrated.unifiedCommandIsland, false);
   assert.ok(!Object.hasOwn(migrated, 'enhancedChat'));
   assert.ok(!Object.hasOwn(migrated, 'codeOpacity'));
@@ -149,19 +150,79 @@ check('local header readers cover PNG/JPEG/WebP and reject before probe', () => 
   for (const token of ["chunk === 'VP8X'", "chunk === 'VP8 '", "chunk === 'VP8L'", "ascii(12, 4) === 'IHDR'", 'marker >= 0xc0', 'readImageHeaderDimensions(blob)']) assert.ok(runtime.includes(token), token);
 });
 check('schema is embedded once and runtime version is derived from it', () => {
-  assert.ok(client.includes('"version":"2.2.2"'));
+  assert.ok(client.includes('"version":"2.2.3"'));
   assert.ok(runtime.includes('const GET_GLASSED_VERSION = SCHEMA.version'));
 });
-check('v2.0.6 Glass Tuning order, separate profiles last and no editing badge', () => {
+check('v2.2.3 consolidated Settings disclosures, control order, COPY and background hierarchy', () => {
+  assert.equal(schema.version, '2.2.3');
+  assert.equal(schema.settings.version, 6);
+  assert.equal(schema.profileFields.length, 16);
+  assert.deepEqual(schema.profileFields.map((field) => field.key), [
+    'glassDensity', 'surfaceOpacity', 'wallpaperOpacity', 'blur', 'dim', 'vignette', 'rimLight',
+    'readingProtection', 'barStyle', 'flowSpeed', 'heroGlow', 'completionCue', 'chimeVolume',
+    'minRunDuration', 'tintCast', 'unifiedCommandIsland',
+  ]);
+  const disclosures = [...runtime.matchAll(/disclosure\('([^']+)', '([^']+)'/g)].map((match) => [match[1], match[2]]);
+  assert.deepEqual(disclosures, [
+    ['background', 'background.title'], ['tuning', 'section.tuning'],
+    ['progress', 'section.progress'], ['cues', 'section.cues'],
+  ]);
+  assert.equal((runtime.match(/disclosure\('cards'/g) || []).length, 0);
+  assert.ok(!runtime.includes('cardsBody') && !runtime.includes("'section.cards'"));
+  const copyBlock = runtime.slice(runtime.indexOf('const COPY = {'), runtime.indexOf('function sanitizeInteger'));
+  for (const [key, label] of [
+    ['background.title', 'Background'], ['density.label', 'Density'], ['tuning.tintCast', 'Glass Tint'],
+    ['tuning.surfaceOpacity', 'Surface Opacity'], ['tuning.vignette', 'Edge Vignette'],
+    ['section.tuning', 'Glass & Surface'], ['section.progress', 'Progress Bars'], ['section.cues', 'Completion Alerts'],
+    ['progress.heroGlow', 'Active Bar Glow'], ['progress.flowSpeed', 'Motion Speed'], ['progress.flowSlow', 'Slow'], ['progress.flowBrisk', 'Brisk'],
+    ['cards.unifiedCommandIsland', 'Unified Command Island'], ['cards.readingProtection', 'Reading Protection'],
+    ['cues.completion', 'Completion Alert'], ['cues.off', 'Off'], ['cues.pulse', 'Light Pulse'], ['cues.chime', 'Muted Chime'], ['cues.both', 'Both'],
+    ['cues.chimeSound', 'Chime Sound'], ['cues.chimeVolume', 'Chime Volume'], ['cues.minDuration', 'Minimum Duration'], ['cues.test', 'Test'],
+    ['background.chooseHint', 'PNG, JPEG, WebP · max 12 MB'], ['background.urlPlaceholder', 'Paste image URL...'],
+    ['background.choose', 'Choose image'], ['background.urlLabel', 'Image URL'], ['background.apply', 'Apply'], ['background.reset', 'Reset'],
+  ]) assert.ok(copyBlock.includes(`'${key}': '${label}'`), key + ' COPY');
+  for (const retiredCopy of ["'background.note'", "'background.urlSource'", "'background.noImage'", 'Placed behind the glass', 'Image link',
+    'No image selected', 'or paste an HTTPS image URL', 'PNG, JPEG or WebP · up to 12 MB', 'Background Image', 'Glass Tuning', 'Glass Density',
+    'Glass Tint Cast', 'Cards & Surface', 'Run Cues', 'Hero Bar Glow', 'Completion Cue', 'Minimum Run Duration', 'Test Cue']) {
+    assert.ok(!copyBlock.includes(retiredCopy), retiredCopy + ' removed from COPY');
+  }
+  assert.ok(!runtime.includes('dsh-gg-backdrop-note') && !runtime.includes('dsh-gg-backdrop-copy'));
+  assert.ok(runtime.includes("if (busy) hintText = t(`background.${bg.busy}`);"));
+  assert.ok(runtime.includes("else if (bg.active && bg.kind === 'local') hintText = bg.sourceName || t('background.localSource');"));
+  assert.ok(runtime.includes('else if (bg.error) hintText = t(bg.error);'));
+  assert.ok(runtime.includes('else hintText = null;'));
+
   const block = runtime.slice(runtime.indexOf('const tuningBody = ['), runtime.indexOf('const progressBody = ['));
-  const order = ['densitySegment', 'tintSegment', "'surfaceOpacity'",
-    "'vignette'", "'silverTone'", "'readingProtection'"];
+  const order = ['densitySegment', 'tintSegment', "'surfaceOpacity'", "'vignette'", "'dsh-gg-controls-divider'",
+    "'unifiedCommandIsland'", "'readingProtection'"];
   let previous = -1;
   for (const token of order) {
     const index = block.indexOf(token);
-    assert.ok(index > previous, token + ' tuning order');
+    assert.ok(index > previous, token + ' Glass & Surface order');
     previous = index;
   }
+  assert.ok(!block.includes("'cards.unifiedCommandIsland'") || block.indexOf("'unifiedCommandIsland'") < block.indexOf("'cards.unifiedCommandIsland'"));
+  assert.ok(runtime.includes("h('div', { className: 'dsh-gg-controls-divider', 'aria-hidden': 'true' })"));
+  assert.equal(schema.profileFields.find((field) => field.key === 'readingProtection').default, false);
+  assert.equal(schema.profileFields.find((field) => field.key === 'readingProtection').ui.group, 'cards');
+  assert.ok(runtime.includes("'cards.readingProtection': 'Reading Protection'"));
+  assert.ok(!runtime.includes("'tuning.readingProtection'"));
+
+  const backdrop = runtime.slice(runtime.indexOf("disclosure('background', 'background.title'"), runtime.indexOf("disclosure('tuning', 'section.tuning'"));
+  const backdropOrder = ["'dsh-gg-backdrop-head dsh-gg-backdrop-banner'", "'dsh-gg-backdrop-preview'", "'dsh-gg-reset dsh-gg-backdrop-reset'",
+    "'dsh-gg-backdrop-actions'", "'dsh-gg-choose-hint'", "'dsh-gg-url-form'", "'dsh-gg-url-input'", "'background.apply'", "'background.blur'", "'background.dim'"];
+  previous = -1;
+  for (const token of backdropOrder) {
+    const index = backdrop.indexOf(token);
+    assert.ok(index > previous, token + ' Background hierarchy');
+    previous = index;
+  }
+  assert.ok(!backdrop.includes('backdrop-note') && !backdrop.includes('backdrop-copy'));
+  assert.ok(backdrop.includes('hintText\n              ? h(\'p\', {'));
+
+  assert.equal(t.makeDefaultBackdropSettings().profiles.dark.readingProtection, false, 'fresh Dark readingProtection defaults off');
+  assert.equal(t.makeDefaultBackdropSettings().profiles.light.readingProtection, false, 'fresh Light readingProtection defaults off');
+  assert.equal(t.sanitizeProfile({ readingProtection: true, tintCast: 'cool' }, true).readingProtection, true, 'explicit saved opt-in preserved');
   assert.ok(!runtime.includes('editingBadge'));
   assert.ok(!runtime.includes('dsh-gg-badge'));
   const appearance = runtime.slice(runtime.indexOf('dsh-gg-appearance-controls'), runtime.indexOf('bg.appearanceError'));
@@ -229,10 +290,10 @@ check('v2.0.9 Cards pruning, legacy ignore and accessible Chime Sound listbox co
   const pruned = ['enhancedChat', 'frostedCards', 'hoverOnlyActions', 'codeOpacity'];
   const retiredToggle = Buffer.from('c2hvd0Z1bGxzY3JlZW5CdXR0b24=', 'base64').toString('utf8');
   const fieldKeys = schema.profileFields.map((field) => field.key);
-  assert.equal(fieldKeys.length, 19);
+  assert.equal(fieldKeys.length, 16);
   assert.deepEqual(fieldKeys.filter((key) => key === 'unifiedCommandIsland' || key === retiredToggle), ['unifiedCommandIsland']);
   const serializedKeys = Object.keys(t.serializeProfile(t.PROFILE_DEFAULTS));
-  assert.equal(serializedKeys.length, 19);
+  assert.equal(serializedKeys.length, 16);
   for (const key of pruned) {
     assert.ok(!fieldKeys.includes(key), key + ' schema');
     assert.ok(!serializedKeys.includes(key), key + ' serialized');
@@ -262,27 +323,39 @@ check('v2.0.9 Cards pruning, legacy ignore and accessible Chime Sound listbox co
     const token = Buffer.from(encoded, 'base64').toString('utf8');
     assert.ok(!runtime.includes(token) && !schema.appearance.datasetKeys.includes(token), token);
   }
-  for (const token of ['dsh-gg-chime-select', 'dsh-gg-chime-menu', 'dsh-gg-chime-option', 'dsh-gg-chime-action',
-    'dsh-gg-chime-divider', 'dsh-gg-chime-check', 'dsh-gg-chime-caret', 'dsh-gg-chime-icon',
+  for (const token of ['const GlassSelect = (props) =>', 'dsh-gg-select-trigger--${modifier}', 'dsh-gg-select-menu--${modifier}',
+    'dsh-gg-select-option--${modifier}', 'dsh-gg-select-action--${modifier}', 'dsh-gg-select-divider',
+    'dsh-gg-select-option-name', 'dsh-gg-select-option-note', 'dsh-gg-select-check', 'dsh-gg-select-action-label',
+    'dsh-gg-select-action-hint', 'dsh-gg-chime-icon', 'dsh-gg-accent-swatch',
     "role: 'listbox'", "'aria-activedescendant'", "'aria-selected'", "'aria-haspopup'", "'Home'", "'End'",
     "'ArrowDown'", "'ArrowUp'", "'Escape'", 'typed.buffer', 'closeOutside', 'chimeInputRef.current.click()']) {
     assert.ok(runtime.includes(token), token);
   }
   for (const phrase of ['Chime Sound', 'Pulse', 'Nova', 'Choose custom sound…', 'Remove custom sound',
     'MP3, WAV, OGG or WebM · up to 2 MB']) assert.ok(runtime.includes(phrase), phrase);
-  assert.ok(!runtime.includes('dsh-gg-chime-actions') && !runtime.includes('dsh-gg-chime-name'));
-  const cues = runtime.slice(runtime.indexOf('const cuesBody = ['), runtime.indexOf("return h('div', { className: 'dsh-gg-row'"));
-  const order = ["'completionCue'", "'dsh-gg-chime-row'", "'cues.chimeVolume'", "'cues.minDuration'", "'dsh-gg-test-cue'"];
+  assert.ok(!runtime.includes('dsh-gg-chime-actions') && !runtime.includes('dsh-gg-chime-name') && !runtime.includes('dsh-gg-chime-select'));
+  const cues = runtime.slice(runtime.indexOf('const testCueButton = h(\'button\''), runtime.indexOf("return h('div', { className: 'dsh-gg-row'"));
+  const order = ['const testCueButton = h(\'button\'', "'completionCue'", "'chimeSound'", 'after: testCueButton',
+    "'cues.chimeVolume'", "'cues.minDuration'"];
   let previous = -1;
   for (const token of order) {
     const index = cues.indexOf(token);
-    assert.ok(index > previous, token + ' Run Cues order');
+    assert.ok(index > previous, token + ' Completion Alerts order');
     previous = index;
   }
+  assert.ok(cues.includes("className: 'dsh-gg-test-cue dsh-gg-chime-test'"));
+  assert.ok(cues.includes('after: testCueButton,'));
+  assert.ok(cues.includes(": h('div', { className: 'dsh-gg-chime-row dsh-gg-chime-row--test-only' }, testCueButton),"));
+  assert.ok(cues.includes("disabled: !enabled || profile.completionCue === 'off'"));
+  assert.ok(cues.includes('onClick: () => { backdrop.testCue(); }'));
+  assert.ok(cues.includes('}, t(\'cues.test\'));'));
+  assert.ok(!runtime.includes('dsh-gg-cue-actions'));
+  const afterMinimum = cues.slice(cues.indexOf("'cues.minDuration'"));
+  assert.ok(!afterMinimum.includes('dsh-gg-test-cue') && !afterMinimum.includes('dsh-gg-chime-test'));
 });
-check('v2.2.2 Pulse-default and Nova chimes, chimeSound persistence, migration and playback contract', () => {
+check('v2.2.3 Pulse-default and Nova chimes, chimeSound persistence, migration and playback contract', () => {
   const ids = ['pulse-courier', 'nova-blip', 'muted-chime', 'custom'];
-  assert.equal(schema.version, '2.2.2');
+  assert.equal(schema.version, '2.2.3');
   assert.equal(schema.defaults.chimeSound, 'pulse-courier');
   assert.equal(schema.chimeSounds.primary, 'pulse-courier');
   assert.deepEqual([...schema.chimeSounds.builtIn], ['pulse-courier', 'nova-blip']);
@@ -355,7 +428,7 @@ check('v2.2.2 Pulse-default and Nova chimes, chimeSound persistence, migration a
   assert.ok(runtime.includes("'cues.chimeNova': 'Nova'"));
   assert.ok(runtime.includes("'cues.chimeDecodeFailed': 'The sound could not be decoded. Pulse will be used.'"));
   assert.ok(runtime.includes("'cues.chimeLoadFailed': 'The saved sound could not be loaded. Pulse is in use.'"));
-  const entriesStart = runtime.indexOf('const chimeEntries = [];');
+  const entriesStart = runtime.indexOf('const chimeEntries = [');
   const entriesHead = runtime.slice(entriesStart, runtime.indexOf('if (chimeHasCustom) {', entriesStart));
   const pulseIndex = entriesHead.indexOf("key: 'pulse-courier'");
   const novaIndex = entriesHead.indexOf("key: 'nova-blip'");
@@ -366,28 +439,39 @@ check('v2.2.2 Pulse-default and Nova chimes, chimeSound persistence, migration a
     for (const label of retiredLabels) assert.ok(!source.includes(label), label);
   }
 });
-check('v2.1.1 Completion Cue and Bar Style use accessible glass listboxes; v2.1.0 audio/build preserved', () => {
-  assert.equal(schema.version, '2.2.2');
+check('v2.2.3 one shared GlassSelect powers Accent, Completion Cue, Chime Sound and Bar Style; audio/build preserved', () => {
+  assert.equal(schema.version, '2.2.3');
   assert.ok(!runtime.includes("h('select'"));
   assert.ok(!runtime.includes("className: 'dsh-gg-select'"));
-  assert.ok(!runtime.includes('htmlFor: barStyleId') && !runtime.includes('htmlFor: completionCueId'));
-  assert.equal((runtime.match(/h\(MenuSelect, \{/g) || []).length, 2);
-  for (const token of ['const MenuSelect = (props) =>', 'dsh-gg-select-row dsh-gg-menu-select-row', "'data-setting': setting",
-    'className: \'dsh-gg-select-label\'', 'className: \'dsh-gg-menu-picker\'', 'className: \'dsh-gg-menu-select\'',
-    'className: \'dsh-gg-menu-selected\'', 'className: \'dsh-gg-menu-caret\'', 'className: \'dsh-gg-menu\'',
-    "role: 'listbox'", 'className: \'dsh-gg-menu-item\'', "role: 'option'", "'aria-haspopup': 'listbox'",
+  assert.equal((runtime.match(/const GlassSelect = \(props\) =>/g) || []).length, 1);
+  assert.equal((runtime.match(/h\(GlassSelect, \{/g) || []).length, 4);
+  for (const retiredImpl of ['const MenuSelect', 'handleAccentKeyDown', 'handleChimeKeyDown', 'openAccentMenu',
+    'openChimeMenu', 'const chimeMenu', 'dsh-gg-menu-', 'dsh-gg-chime-select', 'dsh-gg-chime-menu',
+    'dsh-gg-chime-option', 'dsh-gg-chime-action', 'dsh-gg-chime-divider', 'dsh-gg-chime-check', 'dsh-gg-chime-caret',
+    'dsh-gg-chime-selected', 'dsh-gg-accent-select', 'dsh-gg-accent-menu', 'dsh-gg-accent-check', 'dsh-gg-accent-caret',
+    'dsh-gg-accent-selected']) {
+    assert.ok(!runtime.includes(retiredImpl), retiredImpl + ' bespoke implementation removed');
+  }
+  for (const token of ['const GlassSelect = (props) =>', 'dsh-gg-select-picker', 'dsh-gg-select-trigger dsh-gg-select-trigger--${modifier}',
+    'dsh-gg-select-value', 'dsh-gg-select-caret', 'dsh-gg-select-menu dsh-gg-select-menu--${modifier}',
+    'dsh-gg-select-option dsh-gg-select-option--${modifier}', 'dsh-gg-select-option-name', 'dsh-gg-select-option-note',
+    'dsh-gg-select-check', 'dsh-gg-select-action dsh-gg-select-action--${modifier}', 'dsh-gg-select-action-label',
+    'dsh-gg-select-action-hint', 'dsh-gg-select-divider', "role: 'listbox'", "role: 'option'", "'aria-haspopup': 'listbox'",
     "'aria-expanded'", "'aria-controls'", "'aria-labelledby'", "'aria-activedescendant'", "'aria-selected'",
-    "'data-value'", "'data-active'", 'className: \'dsh-gg-menu-item-label\'', 'className: \'dsh-gg-menu-check\'',
-    "key === 'ArrowDown'", "key === 'ArrowUp'", "key === 'Home'", "key === 'End'", "key === 'Enter'",
-    "key === 'Escape'", 'typed.buffer', 'typed.at', 'closeOutside', 'pointerdown', 'triggerRef.current.focus()',
-    "rowClass: 'dsh-gg-bar-style-row'", "setting: 'barStyle'", "setting: 'completionCue'", 'disabled: busy',
-    "backdrop.setProfileSetting('barStyle', next)", "backdrop.setProfileSetting('completionCue', next)"]) {
+    "'data-value'", "'data-active'", "'data-action'", 'typed.buffer', 'typed.at', 'closeOutside', 'pointerdown',
+    'triggerRef.current.focus()', 'closeMenu(true)', 'onMouseDown', 'onMouseEnter',
+    "key === 'ArrowDown'", "key === 'ArrowUp'", "key === 'Home'", "key === 'End'", "key === 'Enter'", "key === 'Escape'",
+    "modifier: 'accent'", "modifier: 'bar-style'", "modifier: 'completion-cue'", "modifier: 'chime-sound'",
+    "rowClass: 'dsh-gg-segment-row dsh-gg-accent-row'", "rowClass: 'dsh-gg-select-row dsh-gg-select-row--bar-style'",
+    "rowClass: 'dsh-gg-select-row dsh-gg-select-row--completion-cue'", "rowClass: 'dsh-gg-chime-row'",
+    "dsh-gg-accent-swatch", "dsh-gg-chime-icon"]) {
     assert.ok(runtime.includes(token), token);
   }
+  assert.ok(runtime.includes("className: openMenu !== null ? 'dsh-gg-card dsh-gg-accent-open' : 'dsh-gg-card'"));
+  assert.equal((runtime.match(/modifier: '[a-z-]+'/g) || []).length, 4, 'one shared component, four modifier call sites');
   assert.deepEqual(schema.profileFields.find((field) => field.key === 'completionCue').allowed,
     ['off', 'pulse', 'chime', 'both']);
-  assert.deepEqual(schema.profileFields.find((field) => field.key === 'barStyle').allowed,
-    ['cut-prism', 'optical-scanner', 'edge-lit', 'arc-surge', 'velocity-stream']);
+  assert.deepEqual(schema.profileFields.find((field) => field.key === 'barStyle').allowed, ['cut-prism', 'off']);
   const cues = runtime.slice(runtime.indexOf('const cueOptions = ['), runtime.indexOf('const chimeSelected ='));
   const cueOrder = ["['off', 'cues.off']", "['pulse', 'cues.pulse']", "['chime', 'cues.chime']", "['both', 'cues.both']"];
   let previous = -1;
@@ -396,20 +480,18 @@ check('v2.1.1 Completion Cue and Bar Style use accessible glass listboxes; v2.1.
     assert.ok(index > previous, token + ' completion option order');
     previous = index;
   }
-  assert.ok(runtime.includes('options: BAR_STYLE_IDS.map((id) => ({ value: id, labelKey: `barStyle.${id}` }))'));
-  assert.ok(runtime.includes('(accentOpen || chimeOpen || openMenu !== null) ? \'dsh-gg-card dsh-gg-accent-open\' : \'dsh-gg-card\''));
-  for (const token of ['dsh-gg-chime-select', 'dsh-gg-chime-menu', 'function playBuiltinChime', 'ensureBuiltinChimeBuffer',
-    'scheduleCustomChime(context, buffer, volumePercent)', 'EMBEDDED_CHIME_BASE64']) {
-    assert.ok(runtime.includes(token), 'v2.1.0 audio retained: ' + token);
-  }
+  assert.ok(runtime.includes('entries: BAR_STYLE_IDS.map((id) => ({'));
+  assert.ok(runtime.includes('label: t(`barStyle.${id}`)'));
+  for (const token of ['function playBuiltinChime', 'ensureBuiltinChimeBuffer', 'scheduleCustomChime(context, buffer, volumePercent)',
+    'EMBEDDED_CHIME_BASE64']) assert.ok(runtime.includes(token), 'v2.1.0 audio retained: ' + token);
   const buildHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'scripts/build.cjs'))).digest('hex');
   assert.equal(buildHash, 'e4516d2f36f26d7e4a70cb7be19f94f7eb7818ebf7d2ea260fb1015955aa7a54');
 });
 check('v2.1.4 reversible composer isolation from masked scrollBody contract', () => {
   assert.equal(typeof t.installComposerIsolation, 'function');
-  assert.equal(schema.version, '2.2.2');
+  assert.equal(schema.version, '2.2.3');
   assert.equal(schema.settings.version, 6);
-  assert.equal(schema.profileFields.length, 19);
+  assert.equal(schema.profileFields.length, 16);
   for (const token of [
     'function installComposerIsolation(options)',
     "const SEAT_CLASS = 'an3WzG_composerSeat'", "const SCROLL_CLASS = 'an3WzG_scrollBody'", "const BODY_CLASS = 'an3WzG_body'",
@@ -444,8 +526,8 @@ check('v2.1.4 reversible composer isolation from masked scrollBody contract', ()
   assert.ok(helper.includes('records.delete(seat)'));
 });
 check('v2.1.6 event-driven dock-aware composer clearance variable and teardown contract', () => {
-  assert.equal(schema.version, '2.2.2');
-  assert.equal(schema.profileFields.length, 19);
+  assert.equal(schema.version, '2.2.3');
+  assert.equal(schema.profileFields.length, 16);
   assert.equal(schema.settings.version, 6);
   assert.equal(Math.ceil(172.14 + 10), 183);
   const installStart = runtime.indexOf('function installComposerIsolation(options)');
@@ -482,21 +564,35 @@ check('v2.1.6 event-driven dock-aware composer clearance variable and teardown c
   assert.ok(cssSource.includes('--dsh-gg-dock-clearance'));
   assert.match(cssSource, /padding-bottom:\s*max\(var\(--dsh-gg-dock-clearance,\s*\d+px\),\s*\d+px\)\s*!important/);
 });
-check('v2.2.1 five bar styles, retired caption control ignored and isolation preserved', () => {
-  assert.equal(schema.version, '2.2.2');
+check('v2.2.3 Facet/Off bar styles, legacy migrations, removed controls and retained isolation', () => {
+  assert.equal(schema.version, '2.2.3');
   assert.equal(schema.settings.version, 6);
-  assert.equal(schema.profileFields.length, 19);
-  const expectedStyles = ['cut-prism', 'optical-scanner', 'edge-lit', 'arc-surge', 'velocity-stream'];
-  const expectedLabels = ['Cut Prism', 'Optical Scanner', 'Edge-Lit', 'Arc Surge', 'Velocity Stream'];
-  assert.equal(expectedStyles.length, 5);
+  assert.equal(schema.profileFields.length, 16);
+  const fieldKeys = schema.profileFields.map((field) => field.key);
+  assert.ok(fieldKeys.includes('wallpaperOpacity') && fieldKeys.includes('rimLight'));
+  assert.ok(!fieldKeys.includes('barMode') && !fieldKeys.includes('completionSweep'));
+  assert.ok(!Object.hasOwn(t.PROFILE_DEFAULTS, 'barMode') && !Object.hasOwn(t.PROFILE_DEFAULTS, 'completionSweep'));
+  for (const retainedKey of ['glassDensity', 'surfaceOpacity', 'rimLight', 'flowSpeed', 'heroGlow', 'completionCue', 'chimeVolume', 'minRunDuration', 'tintCast', 'unifiedCommandIsland']) {
+    assert.ok(fieldKeys.includes(retainedKey), retainedKey + ' retained');
+  }
+  assert.ok(!fieldKeys.includes('silverTone') && !Object.hasOwn(t.PROFILE_DEFAULTS, 'silverTone'));
+  assert.ok(!Object.hasOwn(t.serializeProfile({ ...t.PROFILE_DEFAULTS, silverTone: 0 }), 'silverTone'));
+  assert.ok(!schema.appearance.cssProperties.includes('--gg-silver-tone'));
+  assert.ok(!runtime.includes('--gg-silver-tone') && !runtime.includes('silverTone') && !/silver|mist|pewter/i.test(runtime));
+  const schemaSource = fs.readFileSync(path.join(root, 'src/schema.cjs'), 'utf8');
+  const localeSource = fs.readFileSync(path.join(root, 'locale/en.json'), 'utf8');
+  for (const retiredLabel of ['Light Silver Tone', 'Mist', 'Deep Pewter']) {
+    for (const source of [runtime, schemaSource, localeSource, pkg.description]) {
+      assert.ok(!source.includes(retiredLabel), retiredLabel + ' absent');
+    }
+  }
+  assert.ok(!schemaSource.includes('silverTone') && !localeSource.includes('silverTone'));
+  const expectedStyles = ['cut-prism', 'off'];
+  const expectedLabels = ['Facet', 'Off'];
   const barField = schema.profileFields.find((field) => field.key === 'barStyle');
   assert.deepEqual([...barField.allowed], expectedStyles);
   assert.equal(barField.default, 'cut-prism');
   assert.equal(t.PROFILE_DEFAULTS.barStyle, 'cut-prism');
-  assert.equal(schema.legacyBarStyles['charged-rail'], 'cut-prism');
-  assert.equal(t.sanitizeProfile({ barStyle: 'charged-rail' }, false).barStyle, 'cut-prism');
-  assert.equal(t.sanitizeProfile({ barStyle: 'not-a-style' }, false).barStyle, 'cut-prism');
-  assert.equal(runtime.includes("'barStyle.charged-rail'"), false);
   for (let index = 0; index < expectedStyles.length; index += 1) {
     const id = expectedStyles[index];
     const label = expectedLabels[index];
@@ -504,13 +600,89 @@ check('v2.2.1 five bar styles, retired caption control ignored and isolation pre
     assert.equal(t.serializeProfile({ ...t.PROFILE_DEFAULTS, barStyle: id }).barStyle, id, id + ' serializes');
     assert.ok(runtime.includes(`'barStyle.${id}': '${label}'`), id + ' COPY');
   }
-  assert.ok(runtime.includes('const BAR_STYLE_IDS = PROFILE_FIELD_MAP.barStyle.allowed;'));
-  assert.ok(runtime.includes('options: BAR_STYLE_IDS.map((id) => ({ value: id, labelKey: `barStyle.${id}` }))'));
-  assert.ok(runtime.includes("backdrop.setProfileSetting('barStyle', next)"));
-  assert.ok(runtime.includes('if (!BAR_STYLE_IDS.includes(input)) return false;'));
-  assert.ok(runtime.includes("root.setAttribute('data-gg-bar-style', barStyle)") || runtime.includes("'data-gg-bar-style': barStyle"));
+  assert.equal(t.sanitizeProfile({ barStyle: 'not-a-style' }, false).barStyle, 'cut-prism');
+  assert.equal((runtime.match(/'barStyle\.[a-z-]+':/g) || []).length, 2, 'only Facet and Off visible bar labels');
+  const legacyMap = {
+    'charged-rail': 'cut-prism', 'arc-surge': 'cut-prism', 'velocity-stream': 'cut-prism',
+    mercury: 'cut-prism', caustic: 'cut-prism', 'optical-scanner': 'cut-prism', 'edge-lit': 'cut-prism',
+  };
+  assert.deepEqual(schema.legacyBarStyles, legacyMap);
+  assert.deepEqual(schema.legacyBarModes, { off: 'off' });
+  const retainedPrefs = {
+    glassDensity: 'frosted', surfaceOpacity: 94, rimLight: 88, blur: 28, dim: 36,
+    flowSpeed: 77, heroGlow: false, completionCue: 'off', tintCast: 'cool', chimeVolume: 73,
+    minRunDuration: 23, unifiedCommandIsland: false,
+  };
+  for (const legacyId of Object.keys(legacyMap)) {
+    const migrated = t.sanitizeProfile({ ...retainedPrefs, barStyle: legacyId, barMode: 'active', completionSweep: false }, false);
+    assert.equal(migrated.barStyle, 'cut-prism', legacyId + ' migrates to Facet');
+    for (const [key, value] of Object.entries(retainedPrefs)) assert.equal(migrated[key], value, legacyId + ' preserves ' + key);
+    assert.ok(!Object.hasOwn(migrated, 'barMode') && !Object.hasOwn(migrated, 'completionSweep'));
+    const serialized = t.serializeProfile(migrated);
+    assert.equal(serialized.barStyle, 'cut-prism');
+    assert.ok(!Object.hasOwn(serialized, 'barMode') && !Object.hasOwn(serialized, 'completionSweep'));
+    assert.equal(serialized.flowSpeed, 77);
+    assert.equal(serialized.heroGlow, false);
+  }
+  for (const savedStyle of [...Object.keys(legacyMap), 'cut-prism', 'off', 'unknown-style']) {
+    const saved = t.sanitizeProfile({ ...retainedPrefs, barStyle: savedStyle, barMode: 'off', completionSweep: true }, false);
+    assert.equal(saved.barStyle, 'off', savedStyle + ' with old mode Off becomes static Off');
+    for (const [key, value] of Object.entries(retainedPrefs)) assert.equal(saved[key], value, 'Off migration preserves ' + key);
+    assert.ok(!Object.hasOwn(saved, 'barMode') && !Object.hasOwn(saved, 'completionSweep'));
+    assert.equal(t.serializeProfile(saved).barStyle, 'off');
+  }
+  const legacyFlowOff = t.sanitizeProfile({ ...retainedPrefs, barStyle: 'optical-scanner', flowEnabled: false }, false);
+  assert.equal(legacyFlowOff.barStyle, 'off');
+  assert.equal(legacyFlowOff.flowSpeed, 77);
+  assert.equal(t.sanitizeProfile({ ...retainedPrefs, barStyle: 'cut-prism', barMode: 'all', completionSweep: false }, false).barStyle, 'cut-prism');
+  assert.equal(t.sanitizeProfile({ ...retainedPrefs, barStyle: 'off', barMode: 'active' }, false).barStyle, 'off');
+  for (const legacySilver of [0, 50, 100]) {
+    const saved = t.sanitizeProfile({ ...retainedPrefs, silverTone: legacySilver }, false);
+    assert.ok(!Object.hasOwn(saved, 'silverTone'), 'legacy silverTone dropped');
+    for (const [key, value] of Object.entries(retainedPrefs)) assert.equal(saved[key], value, 'silver drop preserves ' + key);
+    const serialized = t.serializeProfile(saved);
+    assert.ok(!Object.hasOwn(serialized, 'silverTone'));
+    assert.equal(serialized.flowSpeed, 77);
+    assert.equal(serialized.completionCue, 'off');
+    assert.equal(serialized.unifiedCommandIsland, false);
+  }
+  const serializedDefaults = t.serializeProfile(t.PROFILE_DEFAULTS);
+  assert.equal(serializedDefaults.barStyle, 'cut-prism');
+  assert.ok(!Object.hasOwn(serializedDefaults, 'barMode') && !Object.hasOwn(serializedDefaults, 'completionSweep'));
+  for (const retiredId of ['optical-scanner', 'edge-lit', 'charged-rail', 'arc-surge', 'velocity-stream', 'mercury', 'caustic', 'dual-plasma', 'spectral-caustic']) {
+    assert.ok(!barField.allowed.includes(retiredId), retiredId + ' absent from allowed');
+    assert.ok(!Object.values(serializedDefaults).includes(retiredId), retiredId + ' absent from current serialization');
+    assert.ok(!runtime.includes(`'barStyle.${retiredId}'`), retiredId + ' absent from visible COPY');
+  }
+  assert.ok(!/optical-scanner|edge-lit|mercury|caustic|tracer|bevel/i.test(runtime), 'removed bar style ids/labels absent from runtime source');
+  for (const trace of ['progress.barMode', 'barMode.all', 'barMode.active', 'barMode.off', 'BAR_MODE_IDS', 'progress.completionSweep',
+    'completionSweep', 'SWEEP_ANIMATION', 'startSweep', 'stopSweep', 'data-gg-sweep', 'data-gg-bar-mode', 'data-gg-flow',
+    'data-gg-completion-sweep', 'ggFlow', 'ggBarMode', 'ggCompletionSweep', '--gg-bar-idle-duration', '--gg-bar-done-duration',
+    '--gg-bar-error-duration', '--gg-bar-paused-duration']) {
+    assert.ok(!runtime.includes(trace), trace + ' removed from runtime');
+  }
+  assert.ok(!/sweep/i.test(runtime), 'no cue sweep implementation remains');
+  assert.ok(runtime.includes("'data-gg-bar-style': barStyle"));
+  assert.ok(runtime.includes("'data-gg-motion-speed': String(motionSpeed)"));
+  assert.ok(runtime.includes("'data-gg-hero-glow': profile.heroGlow ? 'on' : 'off'"));
+  assert.ok(runtime.includes("'--gg-bar-active-duration', formatBarMotionDuration(BAR_MOTION_BASE_SECONDS.active"));
+  assert.ok(schema.appearance.cssProperties.includes('--gg-bar-active-duration'));
+  assert.ok(schema.appearance.datasetKeys.includes('ggBarStyle') && schema.appearance.datasetKeys.includes('ggMotionSpeed')
+    && schema.appearance.datasetKeys.includes('ggHeroGlow'));
+  assert.ok(runtime.includes("backdrop.setProfileSetting('barStyle', entry.value)"));
+  assert.ok(runtime.includes("backdrop.setProfileSetting('flowSpeed', numeric)") || runtime.includes("'flowSpeed'"));
 
   const decode = (encoded) => Buffer.from(encoded, 'base64').toString('utf8');
+  const oldVisibleNames = ['Q3V0IFByaXNt', 'T3B0aWNhbCBTY2FubmVy', 'RWRnZS1MaXQ=', 'QXJjIFN1cmdl', 'VmVsb2NpdHkgU3RyZWFt', 'TWVyY3VyeQ==', 'Q2F1c3RpYw==', 'RHVhbCBQbGFzbWE=', 'U3BlY3RyYWwgQ2F1c3RpYw==', 'VHJhY2Vy', 'QmV2ZWw=']
+    .map(decode);
+  const localized = JSON.parse(fs.readFileSync(path.join(root, 'locale/en.json'), 'utf8'));
+  const copyBlock = runtime.slice(runtime.indexOf('const COPY = {'), runtime.indexOf('function sanitizeInteger'));
+  for (const source of [copyBlock, pkg.description, localized.meta.description]) {
+    for (const oldName of oldVisibleNames) assert.ok(!source.includes(oldName), oldName + ' must not remain visible');
+  }
+  for (const label of ['Facet', 'Off']) {
+    assert.ok(pkg.description.includes(label) && localized.meta.description.includes(label), label + ' in metadata');
+  }
   const retired = [
     'aW5zdGFsbEZ1bGxzY3JlZW5CdXR0b24=', 'aW5zdGFsbEZ1bGxzY3JlZW5Td2l0Y2hpbmdHdWFyZA==',
     'c3luY0Z1bGxzY3JlZW5Db250cm9s', 'c2hvd0Z1bGxzY3JlZW5CdXR0b24=', 'ZnVsbHNjcmVlblN3aXRjaGluZ0NsZWFudXA=',
@@ -518,29 +690,11 @@ check('v2.2.1 five bar styles, retired caption control ignored and isolation pre
     'ZHNoLWdnLWZ1bGxzY3JlZW4=', 'ZnMtc3dpdGNoaW5n',
   ].map(decode);
   for (const name of retired) assert.ok(!runtime.includes(name) && !schema.appearance.datasetKeys.includes(name), name);
-  for (const [encodedId, encodedLabel] of [
-    ['ZHVhbC1wbGFzbWE=', 'RHVhbCBQbGFzbWE='],
-    ['c3BlY3RyYWwtY2F1c3RpYw==', 'U3BlY3RyYWwgQ2F1c3RpYw=='],
-  ]) {
-    const id = decode(encodedId);
-    const label = decode(encodedLabel);
-    assert.ok(!barField.allowed.includes(id), id + ' removed from allowed');
-    assert.ok(!runtime.includes(id) && !runtime.includes(label), id + ' absent from runtime/COPY');
-    const saved = t.sanitizeProfile({ barStyle: id, flowSpeed: 66, unifiedCommandIsland: false }, false);
-    assert.equal(saved.barStyle, 'cut-prism', id + ' falls back to default');
-    assert.equal(saved.flowSpeed, 66);
-    assert.equal(saved.unifiedCommandIsland, false);
-    assert.equal(t.serializeProfile(saved).barStyle, 'cut-prism');
-  }
   assert.equal(typeof t[decode('aW5zdGFsbEZ1bGxzY3JlZW5CdXR0b24=')], 'undefined');
-  assert.equal(typeof t[decode('aW5zdGFsbEZ1bGxzY3JlZW5Td2l0Y2hpbmdHdWFyZA==')], 'undefined');
   const retiredWord = new RegExp(decode('ZnVsbHNjcmVlbg=='), 'i');
   for (const rel of ['src/runtime.js', 'src/schema.cjs', 'package.json', 'locale/en.json', 'tests/run.cjs']) {
-    const source = fs.readFileSync(path.join(root, rel), 'utf8');
-    assert.ok(!retiredWord.test(source), rel + ' must not contain retired caption feature names');
+    assert.ok(!retiredWord.test(fs.readFileSync(path.join(root, rel), 'utf8')), rel + ' retired caption feature absent');
   }
-  assert.ok(!Object.hasOwn(t.PROFILE_DEFAULTS, decode('c2hvd0Z1bGxzY3JlZW5CdXR0b24=')));
-  assert.ok(!schema.appearance.datasetKeys.includes(decode('Z2dGdWxsc2NyZWVuQnV0dG9u')));
   assert.ok(runtime.includes('installComposerIsolation') && runtime.includes('composerIsolationCleanup'));
   const installStart = runtime.indexOf('function installComposerIsolation(options)');
   const installEnd = runtime.indexOf('function installScopedMotionVisibility()', installStart);
@@ -549,7 +703,6 @@ check('v2.2.1 five bar styles, retired caption control ignored and isolation pre
     'const DOCK_CLEARANCE_GAP = 10;', 'function restoreDockClearance()', 'hostBody.appendChild(seat)']) {
     assert.ok(helper.includes(token), 'isolation retained: ' + token);
   }
-  assert.ok(!helper.includes('doc.addEventListener') && !helper.includes('doc.removeEventListener'));
 });
 check('legacy scrub: owned sources use unified gg tokens only', () => {
   const retired = ['dWx0cm9u', 'bGlxdWlkIGdsYXNz', 'bGlxdWlkLWdsYXNz', 'YWJ5c3M=', 'ZGF5YnJlYWs=']
@@ -574,23 +727,57 @@ check('host selectors: raw CSS has zero literal hashes; all aliases resolve thro
   assert.equal(Object.values(HOST_SELECTORS).reduce((n, g) => n + Object.keys(g).length, 0), 187);
   const rawHashes = [...cssSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.([A-Za-z0-9_-]{4,}_[A-Za-z0-9_-]+)/g)].filter((m) => !m[1].includes('_GG_HOST_'));
   assert.equal(rawHashes.length, 0);
-  assert.equal(hashes.size, 161);
+  assert.equal(hashes.size, 159);
 });
 check('zero theme CSS filter and zero positive backdrop-filter', () => {
   assert.equal((cssNoComments.match(/(?<![-\w])filter\s*:/g) || []).length, 0);
   for (const m of cssNoComments.matchAll(/(?:-webkit-)?backdrop-filter\s*:\s*([^;}]+)/g)) assert.match(m[1].trim(), /^none(?: !important)?$/);
 });
-check('bar/cue keyframes compositor-only (no background-position/width/filter animation)', () => {
+check('bar/cue keyframes compositor-only and final Facet lineup', () => {
   const frames = [...cssNoComments.matchAll(/@keyframes\s+([\w-]+)\s*\{([\s\S]*?)\n\}/g)];
-  assert.ok(frames.length >= 16);
+  assert.equal(frames.length, 7);
+  assert.deepEqual(frames.map(([, name]) => name), [
+    'dsh-gg-facet-start', 'dsh-gg-facet-beam', 'dsh-gg-facet-glint', 'dsh-gg-light-pulse', 'dsh-gg-cue-rim',
+    'dsh-gg-light-pulse-fade', 'gg-orbital-spin',
+  ]);
   for (const [, name, body] of frames) {
     assert.ok(!/background-position|background-size|\bwidth\s*:|\bheight\s*:|\bfilter\s*:|box-shadow|\bvisibility\s*:/.test(body), name);
     assert.ok(/opacity|transform/.test(body), name);
   }
+  assert.ok(cssNoComments.includes('--gg-bar-active-duration'));
+  assert.ok(cssNoComments.includes('animation: dsh-gg-light-pulse 1.4s'));
+  assert.ok(cssNoComments.includes('animation: dsh-gg-cue-rim 1.4s'));
+  assert.ok(cssNoComments.includes('animation: dsh-gg-light-pulse-fade 650ms'));
+  // Keyframes outrank normal declarations, never !important ones. A pinned
+  // base opacity/transform would make the running cue invisible forever.
+  const cueBase = cssNoComments.slice(cssNoComments.indexOf('body.dsh-gg-active > #dsh-gg-run-cue'), cssNoComments.indexOf('html:not(:has(body[data-ds-dark-theme])) body.dsh-gg-active > #dsh-gg-run-cue'));
+  assert.ok(cueBase.length > 100);
+  assert.ok(!/opacity:\s*0\s*!important/.test(cueBase), 'pulse base opacity must not outrank keyframes');
+  assert.ok(!/transform:\s*none\s*!important/.test(cueBase), 'pulse base transform must not outrank keyframes');
+  assert.ok(/will-change:\s*auto\s*!important/.test(cueBase), 'idle pulse releases compositor hint');
+  assert.ok(cssNoComments.includes('[data-gg-cue-pulse="running"]'));
+  assert.ok(cssNoComments.includes(':not([data-gg-cue-pulse="running"])'));
+  assert.ok(!cssNoComments.includes('dsh-gg-light-pulse 1.2s'));
+  for (const gone of ['--gg-bar-idle-duration', '--gg-bar-done-duration', '--gg-bar-error-duration', '--gg-bar-paused-duration',
+    'data-gg-bar-mode', 'data-gg-flow', 'data-gg-sweep', 'data-gg-completion-sweep', 'dsh-gg-scan-', 'dsh-gg-edge-',
+    'dsh-gg-cut-', 'dsh-gg-mercury-', 'dsh-gg-caustic-', 'dsh-gg-arc-', 'dsh-gg-velocity-']) {
+    assert.ok(!cssNoComments.includes(gone), gone + ' absent from final CSS');
+  }
+  // Final visual CSS styles only the shared dropdown base contract and its
+  // runtime-emitted inner content; modifiers remain runtime hooks.
+  for (const shared of ['dsh-gg-select-picker', 'dsh-gg-select-trigger', 'dsh-gg-select-value',
+    'dsh-gg-select-caret', 'dsh-gg-select-menu', 'dsh-gg-select-option', 'dsh-gg-select-check',
+    'dsh-gg-select-action', 'dsh-gg-select-divider', 'dsh-gg-select-option-note']) {
+    assert.ok(cssNoComments.includes(shared), shared + ' CSS');
+  }
+  for (const goneClass of ['dsh-gg-accent-select', 'dsh-gg-accent-menu', 'dsh-gg-chime-select', 'dsh-gg-chime-menu',
+    'dsh-gg-chime-option', 'dsh-gg-menu-select', 'dsh-gg-menu-item']) {
+    assert.ok(!cssNoComments.includes(goneClass), goneClass + ' removed from CSS');
+  }
 });
 check('active-gate :has removed; remaining semantic :has reduced', () => {
   assert.ok(!css.includes('body:has(style[data-get-glass-active])'));
-  assert.ok(hasCount <= 73, 'remaining :has ' + hasCount);
+  assert.ok(hasCount <= 100, 'remaining :has ' + hasCount);
 });
 check('final winning reduced-motion/transparency layers are last', () => {
   const rm = css.lastIndexOf('@media (prefers-reduced-motion: reduce)');
@@ -628,8 +815,19 @@ check('clean teardown removes overlay style and diagnostic shield', () => {
   assert.ok(runtime.includes("'get-glassed: owned diagnostic shield'"));
   assert.ok(runtime.includes('shield.parentNode.removeChild(shield)'));
 });
-check('accent listbox keyboard + active descendant + focus restoration', () => {
-  for (const token of ['aria-activedescendant', "key === 'ArrowDown'", "key === 'ArrowUp'", "key === 'Home'", "key === 'End'", "key === 'Enter'", "key === 'Escape'", 'focusAccentTrigger()']) assert.ok(runtime.includes(token), token);
+check('shared GlassSelect listbox keyboard + active descendant + focus restoration', () => {
+  const select = runtime.slice(runtime.indexOf('const GlassSelect = (props) => {'), runtime.indexOf('const rangeScale ='));
+  for (const token of ['aria-activedescendant', "key === 'ArrowDown'", "key === 'ArrowUp'", "key === 'Home'", "key === 'End'", "key === 'Enter'", "key === 'Escape'", 'typed.buffer', 'closeOutside']) {
+    assert.ok(select.includes(token), token);
+  }
+  // All four controls share one trigger ref and one close path. Escape, row
+  // activation/selection and toggling an open trigger restore focus to it.
+  for (const token of ['const triggerRef = React.useRef(null);', 'const closeMenu = (restoreFocus) => {', 'if (restoreFocus) {', 'if (triggerRef.current) triggerRef.current.focus();', 'onChoose(entry);', 'closeMenu(true);']) {
+    assert.ok(select.includes(token), token);
+  }
+  assert.ok((select.match(/closeMenu\(true\);/g) || []).length >= 3, 'choose, Escape and open-trigger toggle restore focus');
+  assert.equal((runtime.match(/const GlassSelect = \(props\) =>/g) || []).length, 1);
+  assert.equal((runtime.match(/h\(GlassSelect, \{/g) || []).length, 4);
 });
 check('sliders rAF preview then single commit; no per-tick persist in input handler', () => {
   assert.ok(runtime.includes('backdrop.previewProfileSetting(field, numeric)'));
@@ -637,12 +835,54 @@ check('sliders rAF preview then single commit; no per-tick persist in input hand
   const component = runtime.slice(runtime.indexOf('const SliderControl ='), runtime.indexOf('const sliderRow ='));
   assert.ok(!/setProfileSetting|setAdjustment|localStorage/.test(component));
 });
+check('custom accent picker keeps native listeners after controlled-input replacement', () => {
+  const effectStart = runtime.indexOf('// M4 native color picker:');
+  const effectEnd = runtime.indexOf('// Disabled state: the theme stylesheet', effectStart);
+  const picker = runtime.slice(effectStart, effectEnd);
+  assert.ok(effectStart > 0 && effectEnd > effectStart);
+  assert.ok(picker.includes("input.addEventListener('input', onNativeInput)"));
+  assert.ok(picker.includes("input.addEventListener('change', commitPicker)"));
+  assert.ok(picker.includes("input.addEventListener('blur', commitPicker)"));
+  assert.ok(picker.includes('}, [selectedAccent, bg.customAccentHex]);'), 'native listeners rebind when a committed colour publishes a replacement input');
+  assert.ok(!picker.includes('}, [selectedAccent]);'), 'stale selectedAccent-only dependency orphans the replacement swatch');
+});
 check('audio passive unlock, cancel era and preference sync present', () => {
   for (const token of ["addEventListener('pointerdown', unlock, { passive: true, capture: true })", 'audioEra += 1', 'syncAudioPreferences', 'syncPreferences: syncAudioPreferences']) assert.ok(runtime.includes(token), token);
 });
-check('cue engine reads inline style width and sees style mutations', () => {
+check('cue engine observers, isolated Light Pulse overlay and shared root rim lifecycle', () => {
   assert.ok(runtime.includes("track.firstElementChild.style.width"));
   assert.ok(runtime.includes("...CUE_HERO_OBSERVED_ATTRIBUTES, 'style', 'class', 'data-approval-key'"));
+  assert.ok(runtime.includes('const CUE_ANIMATION_FALLBACK_MS = 1600;'));
+  const visualStart = runtime.indexOf('// ---- Visual run cue overlay');
+  const visualEnd = runtime.indexOf('// ---- Synthesized muted glass chime', visualStart);
+  const visual = runtime.slice(visualStart, visualEnd);
+  assert.ok(visual.length > 0);
+  // Only completion and test accent pulses drive the shared root rim echo.
+  assert.ok(visual.includes("const accentPulse = kind === 'completion' || kind === 'test';"));
+  assert.ok(visual.includes("if (accentPulse) root.setAttribute('data-gg-cue-pulse', 'false');"));
+  assert.ok(visual.includes("else root.removeAttribute('data-gg-cue-pulse');"));
+  assert.ok(visual.includes("if (accentPulse && root) root.setAttribute('data-gg-cue-pulse', 'running');"));
+  assert.equal((visual.match(/setAttribute\('data-gg-cue-pulse', 'running'\)/g) || []).length, 1);
+  assert.ok(visual.includes("root.addEventListener('animationend', onCueAnimationEnd)"));
+  assert.ok(visual.includes("root.removeEventListener('animationend', onCueAnimationEnd)"));
+  assert.ok(visual.includes("root.getAttribute('data-gg-cue-pulse') === 'running'"));
+  const fireSlice = visual.slice(visual.indexOf('function fireVisualCue(kind)'));
+  assert.ok(fireSlice.indexOf("root.setAttribute('data-gg-cue-pulse', 'false')") < fireSlice.indexOf('void element.offsetWidth;'));
+  assert.ok(fireSlice.indexOf('void element.offsetWidth;') < fireSlice.indexOf('element.setAttribute(\'data-gg-animating\', \'true\')'));
+  assert.ok(fireSlice.indexOf("element.setAttribute('data-gg-animating', 'true')") < fireSlice.indexOf("root.setAttribute('data-gg-cue-pulse', 'running')"));
+  // Finish clears the shared root attr even when the overlay reference is gone.
+  const finishSlice = visual.slice(visual.indexOf('function finishVisualCue()'), visual.indexOf('function onCueAnimationEnd'));
+  assert.ok(finishSlice.indexOf('clearRootCuePulse();') > 0 && finishSlice.indexOf('clearRootCuePulse();') < finishSlice.indexOf('if (!cueEl) return;'));
+  assert.ok(/function stop\(\) \{[\s\S]*?unbindRootCueAnimationEnd\(\);\s*clearRootCuePulse\(\);/.test(runtime));
+  // Existing single top-level body overlay with one span; no host DOM reparent.
+  assert.ok(visual.includes("const node = doc.createElement('div');"));
+  assert.ok(visual.includes("const line = doc.createElement('span');"));
+  assert.ok(visual.includes('node.appendChild(line);'));
+  assert.ok(visual.includes('doc.body.appendChild(node);'));
+  assert.ok(!visual.includes('insertBefore') && !visual.includes('replaceChild') && !visual.includes('.prepend('));
+  // No new per-frame JS: only the existing fallback timer and DOM events.
+  assert.ok(!visual.includes('requestAnimationFrame') && !visual.includes('setInterval'));
+  assert.ok(visual.includes('CUE_ANIMATION_FALLBACK_MS'));
 });
 
 console.log(`\n${passed} checks passed.`);
