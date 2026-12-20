@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#070b14">
+  <title>Progress Lab — Get Glassed!</title>
+  <meta name="description" content="An interactive live simulation of the five Get Glassed! progress-bar effects for DeepSeek Harness.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="demo.css">
+  <script src="demo.js" defer></script>
+</head>
+<body data-accent="ruby">
+  <a class="skip-link" href="#all-styles">Skip to the progress bars</a>
+  <div class="ambient" aria-hidden="true">
+    <span class="orb-a"></span>
+    <span class="orb-b"></span>
+    <span class="orb-c"></span>
+    <span class="grain"></span>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="../" aria-label="Get Glassed! repository">
+        <img src="icon.svg" alt="" width="34" height="34">
+        <span>Get Glassed!</span><span class="slash">/</span><span class="sub">Progress Lab</span>
+      </a>
+      <nav class="top-links" aria-label="Project links">
+        <a href="./screenshots/v2/dark-home.webp">Screenshot</a>
+        <a href="https://github.com/Slopzilla/Get-Glassed">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+
+    <section class="hero glass" aria-labelledby="hero-title">
+      <p class="eyebrow">Live interactive simulation</p>
+      <h1 id="hero-title">Progress bars,<br><span>with a pulse.</span></h1>
+      <p class="lede">Five optical effects, one native progress value. Watch the stock <strong>Get Glassed!</strong> bar styles run right here—then try another gemstone accent or slow the motion down.</p>
+      <div class="hero-actions">
+        <button class="btn primary" id="playToggle" type="button" aria-pressed="false">
+          <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>
+          <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.25a.8.8 0 0 1 1.2-.69l8.2 5.05a.8.8 0 0 1 0 1.36l-8.2 5.05A.8.8 0 0 1 4 12.33V2.25Z"/></svg>
+          <span id="playLabel">Pause motion</span>
+        </button>
+        <a class="btn" href="#all-styles">Explore the five styles <span aria-hidden="true">↓</span></a>
+        <span class="hero-note"><i aria-hidden="true"></i> Simulated in your browser · no filters</span>
+      </div>
+    </section>
+
+    <section class="controls glass" aria-label="Preview controls">
+      <div class="control-group">
+        <span class="control-label" id="accent-label">Gemstone accent</span>
+        <div class="swatches" role="group" aria-labelledby="accent-label">
+          <button class="swatch" type="button" data-pick="ruby" aria-label="Ruby accent" aria-pressed="true" title="Ruby"></button>
+          <button class="swatch" type="button" data-pick="sapphire" aria-label="Sapphire accent" aria-pressed="false" title="Sapphire"></button>
+          <button class="swatch" type="button" data-pick="emerald" aria-label="Emerald accent" aria-pressed="false" title="Emerald"></button>
+          <button class="swatch" type="button" data-pick="amethyst" aria-label="Amethyst accent" aria-pressed="false" title="Amethyst"></button>
+          <button class="swatch" type="button" data-pick="amber" aria-label="Amber accent" aria-pressed="false" title="Amber"></button>
+        </div>
+      </div>
+      <div class="control-group speed-control">
+        <label class="control-label" for="speed">Motion speed</label>
+        <input id="speed" type="range" min="0.35" max="1.8" step="0.05" value="1" aria-describedby="speedHelp">
+        <output class="speed-output" id="speedOut" for="speed">1.00×</output>
+      </div>
+      <span class="controls-foot" id="speedHelp">Slower ← → Brisk</span>
+    </section>
+
+    <section class="lineup" id="all-styles" aria-labelledby="styles-title">
+      <header class="section-head">
+        <div>
+          <p class="eyebrow">The line-up</p>
+          <h2 id="styles-title">Five ways to finish.</h2>
+        </div>
+        <p>Each bar is a live CSS simulation. Watch it climb, reach 100%, then settle into its quiet completed state before the next run.</p>
+      </header>
+
+      <div class="style-list">
+        <article class="style-card glass" data-style="cut-prism" data-state="active">
+          <header class="style-head">
+            <div>
+              <div class="style-title"><span class="style-index">01</span><h3>Cut Prism</h3></div>
+              <p class="style-tag">Machined crystal facets chase the fill, then leave a cool glint at completion.</p>
+            </div>
+            <span class="status"><i aria-hidden="true"></i><span data-status>Running</span></span>
+          </header>
+          <div class="bar-wrap">
+            <div class="bar" data-style="cut-prism" data-state="active" role="progressbar" aria-label="Cut Prism simulated progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="28">
+              <div class="fill"><span class="fx fx1"></span><span class="fx fx2"></span></div>
+            </div>
+            <div class="bar-meta"><span class="state-note">Faceted light sweeps · quiet prism glint when done</span><span class="value"><strong data-value>28</strong><small>%</small></span></div>
+          </div>
+        </article>
+
+        <article class="style-card glass" data-style="optical-scanner" data-state="active">
+          <header class="style-head">
+            <div>
+              <div class="style-title"><span class="style-index">02</span><h3>Optical Scanner</h3></div>
+              <p class="style-tag">A bright photon tip rides the leading edge while a soft light packet travels behind it.</p>
+            </div>
+            <span class="status"><i aria-hidden="true"></i><span data-status>Running</span></span>
+          </header>
+          <div class="bar-wrap">
+            <div class="bar" data-style="optical-scanner" data-state="active" role="progressbar" aria-label="Optical Scanner simulated progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="28">
+              <div class="fill"><span class="fx fx1"></span><span class="fx fx2"></span></div>
+            </div>
+            <div class="bar-meta"><span class="state-note">Photon tip follows the fill · light packet in motion</span><span class="value"><strong data-value>28</strong><small>%</small></span></div>
+          </div>
+        </article>
+
+        <article class="style-card glass" data-style="edge-lit" data-state="active">
+          <header class="style-head">
+            <div>
+              <div class="style-title"><span class="style-index">03</span><h3>Edge-Lit</h3></div>
+              <p class="style-tag">Illuminated bevels, a breathing top rim and a warm leading flare with a gentle authority.</p>
+            </div>
+            <span class="status"><i aria-hidden="true"></i><span data-status>Running</span></span>
+          </header>
+          <div class="bar-wrap">
+            <div class="bar" data-style="edge-lit" data-state="active" role="progressbar" aria-label="Edge-Lit simulated progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="28">
+              <div class="fill"><span class="fx fx1"></span><span class="fx fx2"></span></div>
+            </div>
+            <div class="bar-meta"><span class="state-note">Breathing top rim · luminous flare leads the way</span><span class="value"><strong data-value>28</strong><small>%</small></span></div>
+          </div>
+        </article>
+
+        <article class="style-card glass" data-style="arc-surge" data-state="active">
+          <header class="style-head">
+            <div>
+              <div class="style-title"><span class="style-index">04</span><h3>Arc Surge</h3></div>
+              <p class="style-tag">A jagged electric train cracks across the bar with micro-sparks jumping at the tip.</p>
+            </div>
+            <span class="status"><i aria-hidden="true"></i><span data-status>Running</span></span>
+          </header>
+          <div class="bar-wrap">
+            <div class="bar" data-style="arc-surge" data-state="active" role="progressbar" aria-label="Arc Surge simulated progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="28">
+              <div class="fill"><span class="fx fx1"></span><span class="fx fx2"></span></div>
+            </div>
+            <div class="bar-meta"><span class="state-note">Jagged energy train · snapping sparks · calm hairline done</span><span class="value"><strong data-value>28</strong><small>%</small></span></div>
+          </div>
+        </article>
+
+        <article class="style-card glass" data-style="velocity-stream" data-state="active">
+          <header class="style-head">
+            <div>
+              <div class="style-title"><span class="style-index">05</span><h3>Velocity Stream</h3></div>
+              <p class="style-tag">Seamless speed chevrons stream toward the finish beneath a bright comet flare.</p>
+            </div>
+            <span class="status"><i aria-hidden="true"></i><span data-status>Running</span></span>
+          </header>
+          <div class="bar-wrap">
+            <div class="bar" data-style="velocity-stream" data-state="active" role="progressbar" aria-label="Velocity Stream simulated progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="28">
+              <div class="fill"><span class="fx fx1"></span><span class="fx fx2"></span></div>
+            </div>
+            <div class="bar-meta"><span class="state-note">24px chevron stream · white-hot comet · quiet afterglow</span><span class="value"><strong data-value>28</strong><small>%</small></span></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="page-foot">
+      <span>Interactive simulation of Get Glassed! v2.2.2 progress effects. Not a screenshot or a live harness session.</span>
+      <span><a href="https://github.com/Slopzilla/Get-Glassed#readme">README</a> · <a href="https://github.com/Slopzilla/Get-Glassed/blob/main/LICENSE">MIT</a> · © 2026 Slopzilla</span>
+    </footer>
+  </main>
+</body>
+</html>
