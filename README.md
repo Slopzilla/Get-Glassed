@@ -22,6 +22,11 @@ An interactive browser demo of all five progress-bar styles. Switch colors, chan
 </tr>
 </table>
 
+<p>
+<img src="docs/screenshots/v2/unified-message-block.webp" alt="Get Glassed! unified message block showing the Workspace setup task, Ruby progress bar at 100 percent and generic Default Model High selector">
+<br><sub><b>Unified message block</b> &middot; Workspace setup with the Ruby progress bar.</sub>
+</p>
+
 ## Core features
 
 ### Two looks, one theme
