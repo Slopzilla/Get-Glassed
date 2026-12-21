@@ -7238,6 +7238,149 @@ body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_selection_bar_bar__ .__G
 }
 
 /* ======================================================================
+   v2.2.9 — shared native DSH Modal shell (Add plugin, New automation task,
+   confirmations and sibling dialogs). Dense neutral non-ghosting sheet with
+   restrained static sheen/rim/elevation; Settings modal keeps its own final
+   material. Nested controls stay quieter than the outer dialog.
+   ====================================================================== */
+body.dsh-gg-active .__GG_HOST_modal_dialog__:not([data-shortcut-modal="settings"]) {
+  background:linear-gradient(140deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.018) 30%,transparent 62%,rgba(255,255,255,.028) 100%),linear-gradient(180deg,rgba(var(--gg-neu-hi),.988) 0%,rgba(var(--gg-neu-mid),.988) 100%) !important;
+  border:0 !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 0 0 1px color-mix(in srgb,rgb(var(--gg-neu-hi)) 78%,#ffffff),0 28px 68px -24px rgba(0,0,0,.80),0 0 44px -30px rgba(var(--gg-neu-hi),.26) !important;
+  color:var(--dsw-alias-label-primary) !important;
+  text-shadow:none !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_modal_dialog__:not([data-shortcut-modal="settings"]) {
+  background:linear-gradient(140deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,.045) 31%,transparent 64%,rgba(255,255,255,.06) 100%),linear-gradient(180deg,rgba(var(--gg-neu-hi),.989) 0%,rgba(var(--gg-neu-mid),.987) 100%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.68),0 0 0 1px color-mix(in srgb,rgb(var(--gg-neu-lo)) 78%,#000000),0 26px 60px -24px rgba(0,0,0,.38),0 0 42px -28px rgba(var(--gg-neu-lo),.30) !important;
+}
+body.dsh-gg-active .__GG_HOST_modal_dialog__:not([data-shortcut-modal="settings"]) :is(.__GG_HOST_modal_title__,.__GG_HOST_modal_description__,.__GG_HOST_modal_body__,.__GG_HOST_modal_content__) {
+  color:var(--dsw-alias-label-primary) !important;text-shadow:none !important;
+}
+body.dsh-gg-active .__GG_HOST_modal_dialog__:not([data-shortcut-modal="settings"]) .__GG_HOST_modal_close__ {
+  background:transparent !important;border:0 !important;box-shadow:none !important;color:var(--dsw-alias-label-secondary) !important;
+}
+body.dsh-gg-active .__GG_HOST_modal_dialog__:not([data-shortcut-modal="settings"]) .__GG_HOST_modal_close__:is(:hover,:focus-visible) {
+  background:rgba(var(--gg-neu-hi),.20) !important;color:var(--dsw-alias-label-primary) !important;border-radius:8px !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_modal_dialog__:not([data-shortcut-modal="settings"]) .__GG_HOST_modal_close__:is(:hover,:focus-visible) {
+  background:rgba(var(--gg-neu-lo),.14) !important;
+}
+
+/* Quiet crisp fields/selectors inside native dialogs. The native Input
+   wrapper is the single painted recessed box; direct textareas/selects use
+   the same quiet neutral trough. */
+body.dsh-gg-active .__GG_HOST_modal_dialog__:not([data-shortcut-modal="settings"]) :is(.__GG_HOST_native_controls_input_wrap__,textarea,select) {
+  background:rgba(var(--gg-neu-lo),.36) !important;
+  border:1px solid rgba(var(--gg-neu-hi),.28) !important;
+  border-radius:10px !important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.20) !important;
+  color:var(--dsw-alias-label-primary) !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_modal_dialog__:not([data-shortcut-modal="settings"]) :is(.__GG_HOST_native_controls_input_wrap__,textarea,select) {
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.10) !important;
+}
+body.dsh-gg-active .__GG_HOST_modal_dialog__:not([data-shortcut-modal="settings"]) :is(.__GG_HOST_native_controls_input_wrap__,textarea,select):focus-within {
+  border-color:color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 52%,rgba(var(--gg-neu-hi),.36)) !important;
+}
+body.dsh-gg-active .__GG_HOST_modal_dialog__:not([data-shortcut-modal="settings"]) .__GG_HOST_modal_warning__ :is(svg,.__GG_HOST_modal_warning_icon__) {
+  flex:none;
+}
+body.dsh-gg-active .__GG_HOST_modal_dialog__:not([data-shortcut-modal="settings"]) .__GG_HOST_modal_footer__ :is(button,[role="button"]) {
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  min-height:32px;height:32px;padding:0 13px !important;
+  background:var(--gg-s2-fill-hover) !important;background-image:var(--gg-s2-fill-hover) !important;
+  border:1px solid var(--gg-s2-border) !important;border-radius:9px !important;
+  box-shadow:inset 0 1px 0 var(--gg-s2-hairline) !important;
+  color:var(--dsw-alias-label-primary) !important;font-size:13px !important;font-weight:500 !important;line-height:20px !important;text-shadow:none !important;
+}
+body.dsh-gg-active .__GG_HOST_modal_dialog__:not([data-shortcut-modal="settings"]) .__GG_HOST_modal_footer__ :is(button,[role="button"]):is(:hover,:focus-visible):not(:disabled) {
+  background:var(--gg-s3-fill) !important;background-image:var(--gg-s3-fill) !important;
+  border-color:color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 42%,var(--gg-s2-border)) !important;
+  color:var(--dsw-alias-label-primary) !important;
+}
+body.dsh-gg-active .__GG_HOST_modal_dialog__:not([data-shortcut-modal="settings"]) .__GG_HOST_modal_footer__ :is(button,[role="button"]):focus-visible {
+  outline:2px solid var(--gg-accent-focus,var(--gg-accent-mid)) !important;outline-offset:2px !important;
+}
+
+/* ======================================================================
+   v2.2.9 — Settings control polish. Unselected palette tiles rest as subtle
+   symmetric smoked glass; the selected tile keeps its accent rim/elevation.
+   Progress gets the shared two-way segmented pill, disabled Motion Speed
+   dims in place, and Sound + Test share one right-aligned trailing group.
+   ====================================================================== */
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-palette:not([aria-pressed="true"]) {
+  border:1px solid rgba(var(--gg-neu-hi),.34) !important;
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.20) 0%,rgba(var(--gg-neu-mid),.12) 100%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 4px 12px -10px rgba(0,0,0,.30) !important;
+  color:var(--dsw-alias-label-primary) !important;
+}
+@media (hover:hover) {
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-palette:not([aria-pressed="true"]):hover {
+    border-color:rgba(var(--gg-neu-hi),.48) !important;
+    background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.30) 0%,rgba(var(--gg-neu-mid),.18) 100%) !important;
+  }
+}
+/* Progress two-way radio pill mirrors the neutral raised pressed pill. */
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-segment-btn.dsh-gg-bar-mode-btn[aria-checked="true"] {
+  border:1px solid var(--gg-active-rim) !important;
+  background:var(--gg-s2-fill) !important;background-image:var(--gg-s2-fill) !important;
+  box-shadow:var(--gg-active-shadow) !important;
+  color:var(--dsw-alias-label-primary) !important;
+}
+@media (hover:hover) {
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-segment-btn.dsh-gg-bar-mode-btn[aria-checked="true"]:hover:not(:disabled) {
+    border-color:var(--gg-active-rim) !important;
+    background:var(--gg-s3-fill) !important;background-image:var(--gg-s3-fill) !important;
+    box-shadow:var(--gg-active-shadow) !important;
+    color:var(--dsw-alias-label-primary) !important;
+  }
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-bar-mode-btn[aria-checked="false"]:hover:not(:disabled) {
+  background:rgba(var(--gg-neu-hi),.18) !important;color:var(--dsw-alias-label-primary) !important;
+}
+/* Static/off or busy Motion Speed: dim in place, retain exact grid/row height. */
+.dsh-gg-flow-speed--disabled,
+.dsh-gg-flow-speed--disabled .dsh-gg-slider-row,
+.dsh-gg-flow-speed--disabled .dsh-gg-range-scale {opacity:.52 !important;}
+.dsh-gg-flow-speed--disabled .dsh-gg-slider-label,
+.dsh-gg-flow-speed--disabled .dsh-gg-value,
+.dsh-gg-flow-speed--disabled .dsh-gg-range-end {color:var(--dsw-alias-label-tertiary) !important;}
+.dsh-gg-flow-speed--disabled .dsh-gg-range {cursor:default !important;}
+
+/* Completion Sound + Test: one trailing group flush with Alert Mode/readouts. */
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row[data-setting="chimeSound"] {
+  display:flex !important;align-items:center !important;justify-content:flex-start !important;flex-wrap:nowrap !important;
+  gap:8px !important;box-sizing:border-box !important;width:100% !important;min-width:0 !important;margin:0 !important;padding:8px 0 !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row[data-setting="chimeSound"] > .dsh-gg-chime-label {
+  flex:0 1 auto !important;min-width:0 !important;margin:0 !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;
+  color:var(--dsw-alias-label-primary) !important;font-size:13px !important;font-weight:500 !important;line-height:20px !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row[data-setting="chimeSound"] > .dsh-gg-chime-controls {
+  display:flex !important;flex:1 1 auto !important;align-items:center !important;justify-content:flex-end !important;gap:8px !important;
+  min-width:0 !important;max-width:100% !important;margin-left:auto !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-controls > .dsh-gg-select-picker {
+  position:relative !important;flex:0 1 208px !important;width:208px !important;min-width:0 !important;max-width:208px !important;margin:0 !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-controls > .dsh-gg-select-picker > .dsh-gg-select-trigger {min-width:0 !important;}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row[data-setting="chimeSound"] > .dsh-gg-chime-controls > .dsh-gg-chime-test,
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row--test-only > .dsh-gg-chime-controls > .dsh-gg-chime-test {
+  display:inline-flex !important;align-items:center !important;justify-content:center !important;flex:0 0 auto !important;
+  box-sizing:border-box !important;width:auto !important;min-width:52px !important;height:32px !important;min-height:32px !important;
+  margin:0 !important;padding:0 12px !important;border-radius:10px !important;
+  font-size:12px !important;font-weight:600 !important;line-height:20px !important;white-space:nowrap !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row.dsh-gg-chime-row--test-only {
+  display:flex !important;align-items:center !important;justify-content:flex-end !important;flex-wrap:nowrap !important;
+  gap:0 !important;box-sizing:border-box !important;width:100% !important;min-width:0 !important;margin:0 !important;padding:8px 0 6px !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh-gg-chime-row--test-only > .dsh-gg-chime-controls {
+  display:flex !important;flex:1 1 auto !important;align-items:center !important;justify-content:flex-end !important;gap:0 !important;margin-left:auto !important;min-width:0 !important;
+}
+
+/* ======================================================================
    v2.2.4 — OS accessibility preferences are unconditional.
    Reduced transparency is consolidated here, after every normal and
    wallpaper/material layer, so opaque text surfaces always win regardless
@@ -7650,6 +7793,33 @@ body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_selection_bar_bar__ .__G
   ) {
     background: rgb(var(--gg-neu-mid)) !important;
     background-image: none !important;
+    box-shadow: inset 0 0 0 1px rgb(var(--gg-neu-lo)) !important;
+    color: var(--dsw-alias-label-primary) !important;
+  }
+
+  /* v2.2.9 — native Modal shell and its nested controls are 100% opaque. */
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] .__GG_HOST_modal_dialog__:not([data-shortcut-modal="settings"]) {
+    background: var(--gg-neu-solid-raised) !important;
+    background-image: none !important;
+    box-shadow: 0 0 0 1px rgb(var(--gg-neu-hi)) !important;
+    color: var(--dsw-alias-label-primary) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_modal_dialog__:not([data-shortcut-modal="settings"]) {
+    background: var(--gg-neu-solid) !important;
+    background-image: none !important;
+    box-shadow: 0 0 0 1px rgb(var(--gg-neu-lo)) !important;
+    color: var(--dsw-alias-label-primary) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_modal_dialog__:not([data-shortcut-modal="settings"]) :is(.__GG_HOST_native_controls_input_wrap__,textarea,select) {
+    background: rgb(var(--gg-neu-lo)) !important;
+    border-color: rgb(var(--gg-neu-hi)) !important;
+    box-shadow: none !important;
+    color: var(--dsw-alias-label-primary) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_modal_dialog__:not([data-shortcut-modal="settings"]) .__GG_HOST_modal_footer__ :is(button,[role="button"]) {
+    background: rgb(var(--gg-neu-hi)) !important;
+    background-image: none !important;
+    border-color: rgb(var(--gg-neu-lo)) !important;
     box-shadow: inset 0 0 0 1px rgb(var(--gg-neu-lo)) !important;
     color: var(--dsw-alias-label-primary) !important;
   }

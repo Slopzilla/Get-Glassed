@@ -1,7 +1,8 @@
-/* Get Glassed! Progress Lab v2.2.8 — drives the single Facet / Off showcase.
-   Fill width is exact: 0% -> 99% over the active ramp, then a held 100%.
-   Facet optical motion exists only between 1% and 99%; at 100% and in Off
-   the gemstone fill is completely static. */
+/* Get Glassed! Progress Lab v2.2.9 — drives the single Animated / Static showcase.
+   Visible Animated uses the internal facet mode (persisted cut-prism); visible
+   Static uses off. Fill width is exact: 0% -> 99% over the active ramp, then a
+   held 100%. Animated optical motion exists only between 1% and 99%; at 100%
+   and in Static the gemstone fill is completely static. */
 (() => {
   "use strict";
 
@@ -31,10 +32,10 @@
   const MODES = {
     facet: {
       kicker: "Optical effect · live",
-      title: "Facet",
-      desc: "Crystal-cut light facets sweep the fill while it climbs. At 100% the motion stops and the full gemstone stays crisp and opaque.",
-      aria: "Facet simulated progress",
-      effectFact: "Facet · crystal-cut optical sweep",
+      title: "Animated",
+      desc: "Animated uses crystal-cut light facets that sweep the fill while it climbs. At 100% the motion stops and the full gemstone stays crisp and opaque.",
+      aria: "Animated simulated progress",
+      effectFact: "Animated · crystal-cut optical sweep",
       motionFact: "Live crystal facets while the fill climbs from 1% to 99%",
       notes: {
         idle: "Ready · a crystal glint meets the empty track",
@@ -43,15 +44,15 @@
       }
     },
     off: {
-      kicker: "Static comparison · no effect layers",
-      title: "Off",
-      desc: "The clean accent gemstone fill with no optical effect. It stays plain and still at every percentage, including 100%.",
-      aria: "Off static comparison simulated progress",
-      effectFact: "Off · clean static gemstone fill",
+      kicker: "Static style · no effect layers",
+      title: "Static",
+      desc: "The clean accent gemstone fill in the Static style, with no optical motion. It stays plain and still at every percentage, including 100%.",
+      aria: "Static simulated progress",
+      effectFact: "Static · clean motionless gemstone fill",
       motionFact: "None · zero animation layers at any percentage",
       notes: {
-        idle: "Static comparison · clean gemstone fill, no motion",
-        active: "Static comparison · clean gemstone fill, no motion",
+        idle: "Static style · clean gemstone fill, no motion",
+        active: "Static style · clean gemstone fill, no motion",
         done: "Complete · static, crisp and opaque gemstone"
       }
     }

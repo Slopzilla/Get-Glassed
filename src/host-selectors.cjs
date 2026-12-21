@@ -298,6 +298,20 @@ const HOST_SELECTORS = {
   "selection_bar": {
     "bar": "U4oBDW_bar",
     "action": "U4oBDW_action"
+  },
+  "modal": {
+    "root": "YND1Ca_root",
+    "mask": "YND1Ca_mask",
+    "dialog": "YND1Ca_dialog",
+    "content": "YND1Ca_content",
+    "header": "YND1Ca_header",
+    "title": "YND1Ca_title",
+    "description": "YND1Ca_description",
+    "body": "YND1Ca_body",
+    "footer": "YND1Ca_footer",
+    "close": "YND1Ca_close",
+    "warning": "YND1Ca_warning",
+    "warning_icon": "YND1Ca_warningIcon"
   }
 };
 const ALIASES = Object.freeze(Object.fromEntries(Object.entries(HOST_SELECTORS).flatMap(([group, entries]) => Object.entries(entries).map(([alias, token]) => [group + '_' + alias, token]))));

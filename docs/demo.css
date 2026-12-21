@@ -1,5 +1,5 @@
-/* Get Glassed! Progress Lab v2.2.8 — one signature Facet optical bar, plus an
-   Off static gemstone comparison. Everything here is local, dark and filter-free. */
+/* Get Glassed! Progress Lab v2.2.9 — one Animated optical bar, plus a
+   Static gemstone comparison. Everything here is local, dark and filter-free. */
 :root {
   color-scheme: dark;
   --bg: #070b14;
@@ -133,7 +133,7 @@ body.is-paused .ambient span { animation-play-state: paused; }
 .hero-note { display: inline-flex; align-items: center; gap: 8px; margin-left: 5px; color: #95a5bd; font-size: 12.5px; }
 .hero-note i { width: 6px; height: 6px; border-radius: 50%; background: var(--a); box-shadow: 0 0 0 4px rgba(var(--a-rgb), 0.15); }
 
-/* Controls: Effect (Facet / Off), gemstone accent, speed */
+/* Controls: Style (Animated / Static), gemstone accent, speed */
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; margin-top: 16px; padding: 15px 21px; border-radius: 21px; }
 .control-group { display: flex; align-items: center; gap: 12px; }
 .control-label { font-size: 11px; font-weight: 690; letter-spacing: 0.095em; text-transform: uppercase; color: #8191aa; white-space: nowrap; }
@@ -214,7 +214,7 @@ body.is-paused .ambient span { animation-play-state: paused; }
 }
 .fx { display: none; position: absolute; pointer-events: none; animation: none; will-change: auto; opacity: 0; }
 
-/* Facet active 1–99%: luminous gemstone glass on the running share. */
+/* Animated (internal facet mode) active 1–99%: luminous gemstone glass. */
 .bar[data-mode="facet"][data-state="active"] .fill {
   background-color: color-mix(in srgb, var(--mid) 70%, transparent);
   background-image:
@@ -225,8 +225,8 @@ body.is-paused .ambient span { animation-play-state: paused; }
   animation: none;
 }
 
-/* Final Facet crystal motion: only the two active layers animate, and only on
-   Facet between 1% and 99%. Keyframes touch opacity + transform:translate3d. */
+/* Animated crystal motion: only the two active layers animate, and only in
+   the facet mode between 1% and 99%. Keyframes touch opacity + translate3d. */
 .bar[data-mode="facet"][data-state="active"] .fx { display: block; }
 .bar[data-mode="facet"][data-state="active"] .fx1 {
   top: -30%; bottom: -30%; left: 0; width: max(72px, 66%); z-index: 1;
@@ -243,7 +243,7 @@ body.is-paused .ambient span { animation-play-state: paused; }
   animation: gg-facet-glint calc(var(--active) * 1.42 * var(--tempo)) cubic-bezier(0.32, 0.03, 0.25, 1) calc(var(--active) * -0.34 * var(--tempo)) infinite normal;
 }
 
-/* Facet at zero: one restrained entry glint on the empty track. */
+/* Animated at zero: one restrained entry glint on the empty track. */
 .bar[data-mode="facet"][data-state="idle"]::before {
   content: ""; position: absolute; top: 1px; bottom: 1px; left: 0; z-index: 2; width: max(46px, 32%); pointer-events: none; border-radius: 999px;
   background-image: linear-gradient(104deg, transparent 0, rgba(var(--a-rgb), 0.10) 18%, var(--light) 40%, rgba(255,255,255,0.96) 50%, var(--light) 60%, rgba(var(--a-rgb), 0.10) 82%, transparent 100%);
@@ -252,7 +252,7 @@ body.is-paused .ambient span { animation-play-state: paused; }
   animation: gg-facet-start calc(var(--active) * 0.9 * var(--tempo)) cubic-bezier(0.42, 0.04, 0.30, 1) infinite normal;
 }
 
-/* Facet at 100% and every Off percentage: static, crisp, opaque gemstone.
+/* Animated at 100% and every Static/off percentage: static, crisp, opaque gemstone.
    No effect layer is displayed, no keyframe applies, no will-change remains. */
 .bar[data-state="done"] .fill,
 .bar[data-mode="off"] .fill { background-color: var(--mid); animation: none; }

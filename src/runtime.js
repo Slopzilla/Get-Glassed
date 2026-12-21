@@ -76,6 +76,29 @@ window.__ModuleLoader__.load({
     const ACCENT_PRESET_IDS = SCHEMA.accents.presets;
     const LEGACY_ACCENT_ID_MAP = SCHEMA.accents.legacyMap;
     const BAR_STYLE_IDS = PROFILE_FIELD_MAP.barStyle.allowed;
+    // Visible Progress Bars control: a two-way one-click pill. The persisted
+    // barStyle values stay cut-prism/off so host attributes, schema and saved
+    // profiles remain unchanged; cut-prism is presented as Animated and off as
+    // Static. This model is pure so the mapping and disabled semantics can be
+    // verified without a DOM or host build.
+    const BAR_MODE_OPTIONS = Object.freeze([
+      Object.freeze({ id: 'cut-prism', mode: 'animated', labelKey: 'barStyle.cut-prism' }),
+      Object.freeze({ id: 'off', mode: 'static', labelKey: 'barStyle.off' }),
+    ]);
+    function barModeControlModel(value) {
+      const selected = value === 'off' ? 'off' : 'cut-prism';
+      return {
+        value: selected,
+        mode: selected === 'off' ? 'static' : 'animated',
+        motionDisabled: selected === 'off',
+        options: BAR_MODE_OPTIONS.map((option) => ({
+          id: option.id,
+          mode: option.mode,
+          labelKey: option.labelKey,
+          checked: option.id === selected,
+        })),
+      };
+    }
     const LEGACY_BAR_STYLE_MAP = SCHEMA.legacyBarStyles || Object.freeze({});
     const LEGACY_BAR_MODE_MAP = SCHEMA.legacyBarModes || Object.freeze({});
     const TINT_CAST_IDS = PROFILE_FIELD_MAP.tintCast.allowed;
@@ -679,7 +702,7 @@ window.__ModuleLoader__.load({
         'background.active': 'Active',
         'background.none': 'None',
         'background.reset': 'Reset',
-        'background.choose': 'Choose image',
+        'background.choose': 'Choose Image',
         'background.chooseHint': 'Drop, paste, or choose PNG, JPEG, WebP · up to 12 MB',
         'background.dropLabel': 'Drop or paste wallpaper image or link',
         'background.urlPlaceholder': 'Paste image URL...',
@@ -703,7 +726,7 @@ window.__ModuleLoader__.load({
         'background.retry': 'Retry',
         'background.clear': 'Clear',
         'status.off': 'Get Glassed! is off — native appearance restored.',
-        'enable.label': 'Enable Get Glassed!',
+        'enable.label': 'Enabled',
         'appearance.saveFailed': 'Could not save this change. Your previous setting was kept.',
         'appearance.reset': 'Reset Appearance Defaults',
         'density.label': 'Density',
@@ -746,27 +769,27 @@ window.__ModuleLoader__.load({
         'section.tuning': 'Glass & Surface',
         'section.progress': 'Progress Bars',
         'section.cues': 'Completion Alerts',
-        'tuning.surfaceOpacity': 'Surface Opacity',
+        'tuning.surfaceOpacity': 'Opacity',
         'tuning.vignette': 'Edge Vignette',
-        'tuning.tintCast': 'Glass Tint',
+        'tuning.tintCast': 'Tint',
         'tint.cool': 'Cool',
         'tint.neutral': 'Neutral',
-        'progress.barStyle': 'Bar Style',
-        'barStyle.cut-prism': 'Facet',
-        'barStyle.off': 'Off',
+        'progress.barStyle': 'Style',
+        'barStyle.cut-prism': 'Animated',
+        'barStyle.off': 'Static',
         'progress.flowSpeed': 'Motion Speed',
         'progress.flowSlow': 'Slow',
-        'progress.flowBrisk': 'Brisk',
-        'progress.heroGlow': 'Active Bar Glow',
+        'progress.flowBrisk': 'Fast',
+        'progress.heroGlow': 'Active Glow',
         'cards.readingProtection': 'Reading Protection',
         'cards.unifiedCommandIsland': 'Unified Command Island',
-        'cues.completion': 'Completion Alert',
+        'cues.completion': 'Alert Mode',
         'cues.off': 'Off',
         'cues.pulse': 'Light Pulse',
         'cues.chime': 'Muted Chime',
         'cues.both': 'Both',
-        'cues.chimeVolume': 'Chime Volume',
-        'cues.chimeSound': 'Chime Sound',
+        'cues.chimeVolume': 'Volume',
+        'cues.chimeSound': 'Sound',
         'cues.chimeNova': 'Nova',
         'cues.chimePulse': 'Pulse',
         'cues.chimeMuted': 'Muted Chime',
@@ -932,9 +955,10 @@ window.__ModuleLoader__.load({
           } else if (field.kind === 'boolean') {
             value = sanitizeBoolean(raw[field.key], fallback);
           } else if (field.key === 'barStyle') {
-            // The retired Bar Animation Mode Off switch becomes the static Off
-            // style even when an older style id was also stored. Otherwise all
-            // retired optical ids fold to Facet; valid Facet/Off are preserved.
+            // The retired Bar Animation Mode Off switch becomes the static
+            // barStyle 'off' value even when an older style id was also stored.
+            // Otherwise all retired optical ids fold to the animated cut-prism
+            // value; valid persisted values are preserved unchanged.
             const legacyMode = raw.barMode === 'off'
               ? LEGACY_BAR_MODE_MAP.off
               : (raw.barMode === undefined && raw.flowEnabled === false ? LEGACY_BAR_MODE_MAP.off : null);
@@ -2753,7 +2777,7 @@ window.__ModuleLoader__.load({
           audio = new Ctor();
           audio.preload = 'auto';
           // HTMLMediaElement.volume is direct linear amplitude, matching the
-          // clamped Chime Volume percentage without extra attenuation.
+        // clamped Sound Volume percentage without extra attenuation.
           audio.volume = Math.min(1, Math.max(0.1, volumePercent / 100));
           audio.onended = () => { if (fallbackAudio === audio) stopHtmlAudioFallback(); };
           audio.onerror = () => { if (fallbackAudio === audio) stopHtmlAudioFallback(); };
@@ -5123,6 +5147,7 @@ window.__ModuleLoader__.load({
           const hexTimerRef = React.useRef(null);
           const colorInputRef = React.useRef(null);
           const hexInputRef = React.useRef(null);
+          const barModeButtonsRef = React.useRef({});
           const pickerRafRef = React.useRef(null);
           const pickerPreviewTimerRef = React.useRef(null);
           const pickerPendingHexRef = React.useRef(null);
@@ -5349,7 +5374,7 @@ window.__ModuleLoader__.load({
           }
 
           const flowDurationText = formatFlowDuration(profile.flowSpeed);
-          const blurText = `${bg.blur} px`;
+          const blurText = `${bg.blur}px`;
           const dimText = `${bg.dim}%`;
           const resetDisabled = busy
             || (bg.kind === 'none'
@@ -5485,7 +5510,7 @@ window.__ModuleLoader__.load({
             const fieldDef = PROFILE_FIELD_MAP[field];
             const format = fieldDef && fieldDef.ui ? fieldDef.ui.format : 'percent';
             if (format === 'speed') return formatFlowDuration(numeric);
-            if (format === 'px') return `${numeric} px`;
+            if (format === 'px') return `${numeric}px`;
             if (format === 'seconds') return `${numeric}s`;
             return `${numeric}%`;
           };
@@ -5552,7 +5577,11 @@ window.__ModuleLoader__.load({
               };
               try { window.addEventListener('pointerup', release, true); window.addEventListener('pointercancel', release, true); } catch (_) {}
             };
-            return h('div', { className: 'dsh-gg-slider-row' },
+            return h('div', {
+              className: disabledNow ? 'dsh-gg-slider-row dsh-gg-slider-row--disabled' : 'dsh-gg-slider-row',
+              'data-disabled': disabledNow ? 'true' : undefined,
+              'aria-disabled': disabledNow ? 'true' : undefined,
+            },
               h('label', { htmlFor: id, className: 'dsh-gg-slider-label' }, t(labelKey)),
               h('input', {
                 type: 'range', className: 'dsh-gg-range', id, ref: inputRef, min, max, step: 1, value,
@@ -5568,13 +5597,13 @@ window.__ModuleLoader__.load({
           const sliderRow = (id, labelKey, min, max, value, valueText, field, commit, disabledNow) => h(SliderControl, {
             key: id, id, labelKey, min, max, value, valueText, field, commit, disabledNow,
           });
-          const profileSlider = (field, id, labelKey, min, max, value, valueText) => sliderRow(
+          const profileSlider = (field, id, labelKey, min, max, value, valueText, disabledNow = busy) => sliderRow(
             id, labelKey, min, max, value, valueText, field,
             (next) => {
               if (field === 'blur' || field === 'dim') backdrop.setAdjustment(field, next);
               else backdrop.setProfileSetting(field, next);
             },
-            busy,
+            disabledNow,
           );
 
           const toggleRow = (field, labelKey, checked, onToggle) => h('div', {
@@ -5597,15 +5626,15 @@ window.__ModuleLoader__.load({
           // Reusable glass listbox for enum settings. It follows the accent /
           // chime keyboard model while leaving each caller's persistence
           // handler, option order and displayed COPY untouched.
-          // One shared glass listbox powers Accent, Completion Cue, Chime Sound
-          // and Bar Style. All open/close, ARIA, keyboard, typeahead, outside
+          // One shared glass listbox powers Accent, Alert Mode and Sound.
+          // All open/close, ARIA, keyboard, typeahead, outside
           // dismissal and focus restoration live here; callers supply only
           // their option/action rows and persistence callback.
           const GlassSelect = (props) => {
             const {
               controlKey, controlId, modifier, setting, rowClass, labelKey, labelClass,
               valueLabel, entries, disabled, onChoose, open, setOpen, triggerPrefix,
-              footer, after, menuPalette,
+              footer, after, trailingWrap, menuPalette,
             } = props;
             const wrapRef = React.useRef(null);
             const triggerRef = React.useRef(null);
@@ -5758,13 +5787,7 @@ window.__ModuleLoader__.load({
                 }, ...children);
               }))
               : null;
-            return h('div', {
-              className: rowClass,
-              'data-setting': setting,
-              'data-control': controlKey,
-            },
-            h('span', { className: labelClass || 'dsh-gg-select-label', id: labelId }, labelKey),
-            h('div', { className: 'dsh-gg-select-picker', ref: wrapRef },
+            const picker = h('div', { className: 'dsh-gg-select-picker', ref: wrapRef },
               h('button', {
                 type: 'button',
                 ref: triggerRef,
@@ -5788,11 +5811,29 @@ window.__ModuleLoader__.load({
               h('span', { className: 'dsh-gg-select-value', id: valueId }, valueLabel),
               h('span', { className: 'dsh-gg-select-caret', 'aria-hidden': 'true' })),
               menu,
-              footer || null),
-            after || null);
+              footer || null);
+            // Inline row actions (Completion Sound + Test) share one right-side
+            // group so the picker and action align to the same control column
+            // as every other slider, select and segmented pill.
+            const groupedAfter = trailingWrap && after
+              ? h('div', { className: trailingWrap }, picker, after)
+              : null;
+            return h('div', {
+              className: rowClass,
+              'data-setting': setting,
+              'data-control': controlKey,
+              'data-trailing-group': groupedAfter ? 'true' : undefined,
+            },
+            h('span', { className: labelClass || 'dsh-gg-select-label', id: labelId }, labelKey),
+            groupedAfter || picker,
+            groupedAfter ? null : (after || null));
           };
 
-          const rangeScale = (lowKey, highKey) => h('div', { className: 'dsh-gg-range-scale' },
+          const rangeScale = (lowKey, highKey, disabledNow) => h('div', {
+            className: disabledNow ? 'dsh-gg-range-scale dsh-gg-range-scale--disabled' : 'dsh-gg-range-scale',
+            'data-disabled': disabledNow ? 'true' : undefined,
+            'aria-disabled': disabledNow ? 'true' : undefined,
+          },
             h('span', { className: 'dsh-gg-range-end' }, t(lowKey)),
             h('span', { className: 'dsh-gg-range-end' }, t(highKey)));
 
@@ -6002,33 +6043,75 @@ window.__ModuleLoader__.load({
             ),
           ];
 
+          const barMode = barModeControlModel(profile.barStyle);
+          const motionDisabled = busy || barMode.motionDisabled;
+          const chooseBarMode = (value) => {
+            if (busy || value === barMode.value) return;
+            backdrop.setProfileSetting('barStyle', value);
+          };
+          const onBarModeKeyDown = (event, index) => {
+            if (!event || busy) return;
+            const key = event.key;
+            let next = null;
+            if (key === 'ArrowRight' || key === 'ArrowDown') next = (index + 1) % barMode.options.length;
+            else if (key === 'ArrowLeft' || key === 'ArrowUp') next = (index - 1 + barMode.options.length) % barMode.options.length;
+            else if (key === 'Home') next = 0;
+            else if (key === 'End') next = barMode.options.length - 1;
+            if (next === null) return;
+            event.preventDefault();
+            const option = barMode.options[next];
+            chooseBarMode(option.id);
+            const target = barModeButtonsRef.current[option.id];
+            if (target && typeof target.focus === 'function') {
+              try { target.focus(); } catch (_) {}
+            }
+          };
+          const barModeSegment = h('div', {
+            className: 'dsh-gg-segment-row dsh-gg-bar-mode-row',
+            'data-setting': 'barStyle',
+            'data-mode': barMode.mode,
+          },
+          h('span', {
+            className: 'dsh-gg-control-label dsh-gg-slider-label',
+            id: `${barStyleId}-label`,
+          }, t('progress.barStyle')),
+          h('div', {
+            className: 'dsh-gg-segment dsh-gg-bar-mode',
+            role: 'radiogroup',
+            'aria-labelledby': `${barStyleId}-label`,
+            'data-setting': 'barStyle',
+            'data-value': barMode.value,
+            'data-mode': barMode.mode,
+          }, barMode.options.map((option, index) => h('button', {
+            key: option.id,
+            id: `${barStyleId}-${option.mode}`,
+            ref: (node) => { barModeButtonsRef.current[option.id] = node; },
+            type: 'button',
+            className: 'dsh-gg-segment-btn dsh-gg-bar-mode-btn',
+            role: 'radio',
+            'aria-checked': option.checked ? 'true' : 'false',
+            'data-setting': 'barStyle',
+            'data-value': option.id,
+            'data-mode': option.mode,
+            disabled: busy,
+            tabIndex: option.checked ? 0 : -1,
+            onClick: () => { chooseBarMode(option.id); },
+            onKeyDown: (event) => { onBarModeKeyDown(event, index); },
+          }, t(option.labelKey)))));
+
           const progressBody = [
             h('div', { className: 'dsh-gg-controls' },
-              h(GlassSelect, {
-                key: 'barStyle',
-                controlKey: 'barStyle',
-                controlId: barStyleId,
-                modifier: 'bar-style',
-                rowClass: 'dsh-gg-select-row dsh-gg-select-row--bar-style',
-                setting: 'barStyle',
-                labelKey: t('progress.barStyle'),
-                value: BAR_STYLE_IDS.includes(profile.barStyle) ? profile.barStyle : 'cut-prism',
-                valueLabel: t(`barStyle.${BAR_STYLE_IDS.includes(profile.barStyle) ? profile.barStyle : 'cut-prism'}`),
-                entries: BAR_STYLE_IDS.map((id) => ({
-                  kind: 'option', key: id, value: id, label: t(`barStyle.${id}`),
-                  selected: (BAR_STYLE_IDS.includes(profile.barStyle) ? profile.barStyle : 'cut-prism') === id,
-                })),
-                disabled: busy,
-                onChoose: (entry) => { if (!busy) backdrop.setProfileSetting('barStyle', entry.value); },
-                open: openMenu === 'barStyle',
-                setOpen: (next) => setOpenMenu((current) => (next ? 'barStyle' : (current === 'barStyle' ? null : current))),
-              }),
-              h('div', { className: 'dsh-gg-flow-speed' },
+              barModeSegment,
+              h('div', {
+                className: motionDisabled ? 'dsh-gg-flow-speed dsh-gg-flow-speed--disabled' : 'dsh-gg-flow-speed',
+                'data-disabled': motionDisabled ? 'true' : undefined,
+                'aria-disabled': motionDisabled ? 'true' : undefined,
+              },
                 profileSlider(
                   'flowSpeed', flowSpeedId, 'progress.flowSpeed', 0, 100,
-                  profile.flowSpeed, flowDurationText,
+                  profile.flowSpeed, flowDurationText, motionDisabled,
                 ),
-                rangeScale('progress.flowSlow', 'progress.flowBrisk')),
+                rangeScale('progress.flowSlow', 'progress.flowBrisk', motionDisabled)),
               toggleRow(
                 'heroGlow',
                 'progress.heroGlow',
@@ -6142,9 +6225,15 @@ window.__ModuleLoader__.load({
                     disabled: Boolean(bg.chimeBusy),
                     onChange: handleChimeFileChange,
                   }),
+                  trailingWrap: 'dsh-gg-chime-controls',
                   after: testCueButton,
                 })
-                : h('div', { className: 'dsh-gg-chime-row dsh-gg-chime-row--test-only' }, testCueButton),
+                : h('div', {
+                  className: 'dsh-gg-chime-row dsh-gg-chime-row--test-only',
+                  'data-setting': 'chimeSound',
+                  'data-control': 'chimeSound',
+                  'data-trailing-group': 'true',
+                }, h('div', { className: 'dsh-gg-chime-controls dsh-gg-chime-controls--test-only' }, testCueButton)),
               chimeSelected && bg.chimeError
                 ? h('p', { className: 'dsh-gg-chime-error dsh-gg-backdrop-error', role: 'alert' }, t(bg.chimeError))
                 : null,
@@ -6343,7 +6432,7 @@ window.__ModuleLoader__.load({
         wallpaperFileFromClipboardData, wallpaperFileFromDataTransfer, wallpaperDataTransferHasFiles,
         backgroundPasteTargetKind, backgroundPasteAction, backgroundDropAction,
         makeDefaultBackdropSettings, sanitizeProfile, sanitizeBackdropSettings,
-        createCompletionStateMachine,
+        createCompletionStateMachine, BAR_MODE_OPTIONS, barModeControlModel,
         serializeProfile, readBackdropSettings, writeBackdropSettings, resetAppearanceSettings,
         normalizeHexColor, customHexEditorReset, customHexInputState, validateBackdropUrl, preserveCorruptBackdrop,
         persistChimeReplacement, persistChimeRemoval,

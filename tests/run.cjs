@@ -35,11 +35,11 @@ check('manifest/version/pill synchronized', () => {
   const semver = /^\d+\.\d+\.\d+$/;
   assert.match(pkg.version, semver);
   assert.match(schema.version, semver);
-  assert.equal(pkg.version, '2.2.8');
+  assert.equal(pkg.version, '2.2.9');
   assert.equal(schema.version, pkg.version);
-  assert.equal(api.GET_GLASSED_VERSION, '2.2.8');
+  assert.equal(api.GET_GLASSED_VERSION, '2.2.9');
   assert.match(api.GET_GLASSED_VERSION, semver);
-  assert.ok(client.includes('2.2.8'));
+  assert.ok(client.includes('2.2.9'));
 });
 check('all defaults, bounds, enums and serialization derive from one manifest', () => {
   assert.equal(Object.keys(t.PROFILE_DEFAULTS).length, schema.profileFields.length);
@@ -150,11 +150,11 @@ check('local header readers cover PNG/JPEG/WebP and reject before probe', () => 
   for (const token of ["chunk === 'VP8X'", "chunk === 'VP8 '", "chunk === 'VP8L'", "ascii(12, 4) === 'IHDR'", 'marker >= 0xc0', 'readImageHeaderDimensions(blob)']) assert.ok(runtime.includes(token), token);
 });
 check('schema is embedded once and runtime version is derived from it', () => {
-  assert.ok(client.includes('"version":"2.2.8"'));
+  assert.ok(client.includes('"version":"2.2.9"'));
   assert.ok(runtime.includes('const GET_GLASSED_VERSION = SCHEMA.version'));
 });
 check('v2.2.3 consolidated Settings disclosures, control order, COPY and background hierarchy', () => {
-  assert.equal(schema.version, '2.2.8');
+  assert.equal(schema.version, '2.2.9');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   assert.deepEqual(schema.profileFields.map((field) => field.key), [
@@ -171,20 +171,22 @@ check('v2.2.3 consolidated Settings disclosures, control order, COPY and backgro
   assert.ok(!runtime.includes('cardsBody') && !runtime.includes("'section.cards'"));
   const copyBlock = runtime.slice(runtime.indexOf('const COPY = {'), runtime.indexOf('function sanitizeInteger'));
   for (const [key, label] of [
-    ['background.title', 'Background'], ['density.label', 'Density'], ['tuning.tintCast', 'Glass Tint'],
-    ['tuning.surfaceOpacity', 'Surface Opacity'], ['tuning.vignette', 'Edge Vignette'],
+    ['background.title', 'Background'], ['density.label', 'Density'], ['enable.label', 'Enabled'], ['tuning.tintCast', 'Tint'],
+    ['tuning.surfaceOpacity', 'Opacity'], ['tuning.vignette', 'Edge Vignette'],
     ['section.tuning', 'Glass & Surface'], ['section.progress', 'Progress Bars'], ['section.cues', 'Completion Alerts'],
-    ['progress.heroGlow', 'Active Bar Glow'], ['progress.flowSpeed', 'Motion Speed'], ['progress.flowSlow', 'Slow'], ['progress.flowBrisk', 'Brisk'],
+    ['progress.barStyle', 'Style'], ['barStyle.cut-prism', 'Animated'], ['barStyle.off', 'Static'],
+    ['progress.heroGlow', 'Active Glow'], ['progress.flowSpeed', 'Motion Speed'], ['progress.flowSlow', 'Slow'], ['progress.flowBrisk', 'Fast'],
     ['cards.unifiedCommandIsland', 'Unified Command Island'], ['cards.readingProtection', 'Reading Protection'],
-    ['cues.completion', 'Completion Alert'], ['cues.off', 'Off'], ['cues.pulse', 'Light Pulse'], ['cues.chime', 'Muted Chime'], ['cues.both', 'Both'],
-    ['cues.chimeSound', 'Chime Sound'], ['cues.chimeVolume', 'Chime Volume'], ['cues.minDuration', 'Minimum Duration'], ['cues.test', 'Test'],
+    ['cues.completion', 'Alert Mode'], ['cues.off', 'Off'], ['cues.pulse', 'Light Pulse'], ['cues.chime', 'Muted Chime'], ['cues.both', 'Both'],
+    ['cues.chimeSound', 'Sound'], ['cues.chimeVolume', 'Volume'], ['cues.minDuration', 'Minimum Duration'], ['cues.test', 'Test'],
     ['background.chooseHint', 'Drop, paste, or choose PNG, JPEG, WebP · up to 12 MB'],
     ['background.dropLabel', 'Drop or paste wallpaper image or link'], ['background.urlPlaceholder', 'Paste image URL...'],
-    ['background.choose', 'Choose image'], ['background.urlLabel', 'Image URL'], ['background.apply', 'Apply'], ['background.reset', 'Reset'],
+    ['background.choose', 'Choose Image'], ['background.urlLabel', 'Image URL'], ['background.apply', 'Apply'], ['background.reset', 'Reset'],
   ]) assert.ok(copyBlock.includes(`'${key}': '${label}'`), key + ' COPY');
   for (const retiredCopy of ["'background.note'", "'background.urlSource'", "'background.noImage'", 'Placed behind the glass', 'Image link',
     'No image selected', 'or paste an HTTPS image URL', 'PNG, JPEG or WebP · up to 12 MB', 'Background Image', 'Glass Tuning', 'Glass Density',
-    'Glass Tint Cast', 'Cards & Surface', 'Run Cues', 'Hero Bar Glow', 'Completion Cue', 'Minimum Run Duration', 'Test Cue']) {
+    'Glass Tint Cast', 'Cards & Surface', 'Run Cues', 'Hero Bar Glow', 'Completion Cue', 'Minimum Run Duration', 'Test Cue',
+    'Glass Tint', 'Surface Opacity', 'Active Bar Glow', 'Chime Sound', 'Chime Volume', 'Choose image']) {
     assert.ok(!copyBlock.includes(retiredCopy), retiredCopy + ' removed from COPY');
   }
   assert.ok(!runtime.includes('dsh-gg-backdrop-note') && !runtime.includes('dsh-gg-backdrop-copy'));
@@ -332,7 +334,7 @@ check('v2.0.9 Cards pruning, legacy ignore and accessible Chime Sound listbox co
     "'ArrowDown'", "'ArrowUp'", "'Escape'", 'typed.buffer', 'closeOutside', 'chimeInputRef.current.click()']) {
     assert.ok(runtime.includes(token), token);
   }
-  for (const phrase of ['Chime Sound', 'Pulse', 'Nova', 'Choose custom sound…', 'Remove custom sound',
+  for (const phrase of ["'cues.chimeSound': 'Sound'", "'cues.chimeVolume': 'Volume'", "'cues.completion': 'Alert Mode'", 'Pulse', 'Nova', 'Choose custom sound…', 'Remove custom sound',
     'MP3, WAV, OGG or WebM · up to 2 MB']) assert.ok(runtime.includes(phrase), phrase);
   assert.ok(!runtime.includes('dsh-gg-chime-actions') && !runtime.includes('dsh-gg-chime-name') && !runtime.includes('dsh-gg-chime-select'));
   const cues = runtime.slice(runtime.indexOf('const testCueButton = h(\'button\''), runtime.indexOf("return h('div', { className: 'dsh-gg-row'"));
@@ -346,7 +348,11 @@ check('v2.0.9 Cards pruning, legacy ignore and accessible Chime Sound listbox co
   }
   assert.ok(cues.includes("className: 'dsh-gg-test-cue dsh-gg-chime-test'"));
   assert.ok(cues.includes('after: testCueButton,'));
-  assert.ok(cues.includes(": h('div', { className: 'dsh-gg-chime-row dsh-gg-chime-row--test-only' }, testCueButton),"));
+  assert.ok(cues.includes(": h('div', {"));
+  assert.ok(cues.includes("className: 'dsh-gg-chime-row dsh-gg-chime-row--test-only',"));
+  assert.ok(cues.includes("}, h('div', { className: 'dsh-gg-chime-controls dsh-gg-chime-controls--test-only' }, testCueButton)),"));
+  assert.ok(cues.includes("'data-trailing-group': 'true'"));
+  assert.ok(cues.includes("className: 'dsh-gg-chime-controls dsh-gg-chime-controls--test-only'"));
   assert.ok(cues.includes("disabled: !enabled || profile.completionCue === 'off'"));
   assert.ok(cues.includes('onClick: () => { backdrop.testCue(); }'));
   assert.ok(cues.includes('}, t(\'cues.test\'));'));
@@ -356,7 +362,7 @@ check('v2.0.9 Cards pruning, legacy ignore and accessible Chime Sound listbox co
 });
 check('v2.2.3 Pulse-default and Nova chimes, chimeSound persistence, migration and playback contract', () => {
   const ids = ['pulse-courier', 'nova-blip', 'muted-chime', 'custom'];
-  assert.equal(schema.version, '2.2.8');
+  assert.equal(schema.version, '2.2.9');
   assert.equal(schema.defaults.chimeSound, 'pulse-courier');
   assert.equal(schema.chimeSounds.primary, 'pulse-courier');
   assert.deepEqual([...schema.chimeSounds.builtIn], ['pulse-courier', 'nova-blip']);
@@ -439,12 +445,12 @@ check('v2.2.3 Pulse-default and Nova chimes, chimeSound persistence, migration a
     for (const label of retiredLabels) assert.ok(!source.includes(label), label);
   }
 });
-check('v2.2.3 one shared GlassSelect powers Accent, Completion Cue, Chime Sound and Bar Style; audio/build preserved', () => {
-  assert.equal(schema.version, '2.2.8');
+check('v2.2.9 one shared GlassSelect powers Accent, Alert Mode and Sound; Progress uses its own segmented radio pill; audio/build preserved', () => {
+  assert.equal(schema.version, '2.2.9');
   assert.ok(!runtime.includes("h('select'"));
   assert.ok(!runtime.includes("className: 'dsh-gg-select'"));
   assert.equal((runtime.match(/const GlassSelect = \(props\) =>/g) || []).length, 1);
-  assert.equal((runtime.match(/h\(GlassSelect, \{/g) || []).length, 4);
+  assert.equal((runtime.match(/h\(GlassSelect, \{/g) || []).length, 3);
   for (const retiredImpl of ['const MenuSelect', 'handleAccentKeyDown', 'handleChimeKeyDown', 'openAccentMenu',
     'openChimeMenu', 'const chimeMenu', 'dsh-gg-menu-', 'dsh-gg-chime-select', 'dsh-gg-chime-menu',
     'dsh-gg-chime-option', 'dsh-gg-chime-action', 'dsh-gg-chime-divider', 'dsh-gg-chime-check', 'dsh-gg-chime-caret',
@@ -461,14 +467,14 @@ check('v2.2.3 one shared GlassSelect powers Accent, Completion Cue, Chime Sound 
     "'data-value'", "'data-active'", "'data-action'", 'typed.buffer', 'typed.at', 'closeOutside', 'pointerdown',
     'triggerRef.current.focus()', 'closeMenu(true)', 'onMouseDown', 'onMouseEnter',
     "key === 'ArrowDown'", "key === 'ArrowUp'", "key === 'Home'", "key === 'End'", "key === 'Enter'", "key === 'Escape'",
-    "modifier: 'accent'", "modifier: 'bar-style'", "modifier: 'completion-cue'", "modifier: 'chime-sound'",
-    "rowClass: 'dsh-gg-segment-row dsh-gg-accent-row'", "rowClass: 'dsh-gg-select-row dsh-gg-select-row--bar-style'",
+    "modifier: 'accent'", "modifier: 'completion-cue'", "modifier: 'chime-sound'",
+    "rowClass: 'dsh-gg-segment-row dsh-gg-accent-row'",
     "rowClass: 'dsh-gg-select-row dsh-gg-select-row--completion-cue'", "rowClass: 'dsh-gg-chime-row'",
     "dsh-gg-accent-swatch", "dsh-gg-chime-icon"]) {
     assert.ok(runtime.includes(token), token);
   }
   assert.ok(runtime.includes("className: openMenu !== null ? 'dsh-gg-card dsh-gg-accent-open' : 'dsh-gg-card'"));
-  assert.equal((runtime.match(/modifier: '[a-z-]+'/g) || []).length, 4, 'one shared component, four modifier call sites');
+  assert.equal((runtime.match(/modifier: '[a-z-]+'/g) || []).length, 3, 'one shared component, three modifier call sites');
   assert.deepEqual(schema.profileFields.find((field) => field.key === 'completionCue').allowed,
     ['off', 'pulse', 'chime', 'both']);
   assert.deepEqual(schema.profileFields.find((field) => field.key === 'barStyle').allowed, ['cut-prism', 'off']);
@@ -480,8 +486,8 @@ check('v2.2.3 one shared GlassSelect powers Accent, Completion Cue, Chime Sound 
     assert.ok(index > previous, token + ' completion option order');
     previous = index;
   }
-  assert.ok(runtime.includes('entries: BAR_STYLE_IDS.map((id) => ({'));
-  assert.ok(runtime.includes('label: t(`barStyle.${id}`)'));
+  assert.ok(!runtime.includes('entries: BAR_STYLE_IDS.map'), 'Style no longer uses a listbox');
+  assert.ok(!runtime.includes('dsh-gg-select-row--bar-style'), 'retired Bar Style select row is gone');
   for (const token of ['function playBuiltinChime', 'ensureBuiltinChimeBuffer', 'scheduleCustomChime(context, buffer, volumePercent)',
     'EMBEDDED_CHIME_BASE64']) assert.ok(runtime.includes(token), 'v2.1.0 audio retained: ' + token);
   const buildHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'scripts/build.cjs'))).digest('hex');
@@ -489,7 +495,7 @@ check('v2.2.3 one shared GlassSelect powers Accent, Completion Cue, Chime Sound 
 });
 check('v2.1.4 reversible composer isolation from masked scrollBody contract', () => {
   assert.equal(typeof t.installComposerIsolation, 'function');
-  assert.equal(schema.version, '2.2.8');
+  assert.equal(schema.version, '2.2.9');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   for (const token of [
@@ -526,7 +532,7 @@ check('v2.1.4 reversible composer isolation from masked scrollBody contract', ()
   assert.ok(helper.includes('records.delete(seat)'));
 });
 check('v2.1.6 event-driven dock-aware composer clearance variable and teardown contract', () => {
-  assert.equal(schema.version, '2.2.8');
+  assert.equal(schema.version, '2.2.9');
   assert.equal(schema.profileFields.length, 16);
   assert.equal(schema.settings.version, 6);
   assert.equal(Math.ceil(172.14 + 10), 183);
@@ -565,7 +571,7 @@ check('v2.1.6 event-driven dock-aware composer clearance variable and teardown c
   assert.match(cssSource, /padding-bottom:\s*max\(var\(--dsh-gg-dock-clearance,\s*\d+px\),\s*\d+px\)\s*!important/);
 });
 check('v2.2.3 Facet/Off bar styles, legacy migrations, removed controls and retained isolation', () => {
-  assert.equal(schema.version, '2.2.8');
+  assert.equal(schema.version, '2.2.9');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   const fieldKeys = schema.profileFields.map((field) => field.key);
@@ -588,7 +594,7 @@ check('v2.2.3 Facet/Off bar styles, legacy migrations, removed controls and reta
   }
   assert.ok(!schemaSource.includes('silverTone') && !localeSource.includes('silverTone'));
   const expectedStyles = ['cut-prism', 'off'];
-  const expectedLabels = ['Facet', 'Off'];
+  const expectedLabels = ['Animated', 'Static'];
   const barField = schema.profileFields.find((field) => field.key === 'barStyle');
   assert.deepEqual([...barField.allowed], expectedStyles);
   assert.equal(barField.default, 'cut-prism');
@@ -601,7 +607,7 @@ check('v2.2.3 Facet/Off bar styles, legacy migrations, removed controls and reta
     assert.ok(runtime.includes(`'barStyle.${id}': '${label}'`), id + ' COPY');
   }
   assert.equal(t.sanitizeProfile({ barStyle: 'not-a-style' }, false).barStyle, 'cut-prism');
-  assert.equal((runtime.match(/'barStyle\.[a-z-]+':/g) || []).length, 2, 'only Facet and Off visible bar labels');
+  assert.equal((runtime.match(/'barStyle\.[a-z-]+':/g) || []).length, 2, 'only Animated and Static visible bar labels');
   const legacyMap = {
     'charged-rail': 'cut-prism', 'arc-surge': 'cut-prism', 'velocity-stream': 'cut-prism',
     mercury: 'cut-prism', caustic: 'cut-prism', 'optical-scanner': 'cut-prism', 'edge-lit': 'cut-prism',
@@ -669,7 +675,7 @@ check('v2.2.3 Facet/Off bar styles, legacy migrations, removed controls and reta
   assert.ok(schema.appearance.cssProperties.includes('--gg-bar-active-duration'));
   assert.ok(schema.appearance.datasetKeys.includes('ggBarStyle') && schema.appearance.datasetKeys.includes('ggMotionSpeed')
     && schema.appearance.datasetKeys.includes('ggHeroGlow'));
-  assert.ok(runtime.includes("backdrop.setProfileSetting('barStyle', entry.value)"));
+  assert.ok(runtime.includes("backdrop.setProfileSetting('barStyle', value)"));
   assert.ok(runtime.includes("backdrop.setProfileSetting('flowSpeed', numeric)") || runtime.includes("'flowSpeed'"));
 
   const decode = (encoded) => Buffer.from(encoded, 'base64').toString('utf8');
@@ -680,7 +686,7 @@ check('v2.2.3 Facet/Off bar styles, legacy migrations, removed controls and reta
   for (const source of [copyBlock, pkg.description, localized.meta.description]) {
     for (const oldName of oldVisibleNames) assert.ok(!source.includes(oldName), oldName + ' must not remain visible');
   }
-  for (const label of ['Facet', 'Off']) {
+  for (const label of ['Animated', 'Static']) {
     assert.ok(pkg.description.includes(label) && localized.meta.description.includes(label), label + ' in metadata');
   }
   const retired = [
@@ -732,12 +738,12 @@ const hasCount = (cssNoComments.match(/:has\(/g) || []).length;
 const hashes = new Set([...cssNoComments.matchAll(/\.([A-Za-z0-9_-]{4,}_[A-Za-z0-9_]+)/g)].map((m) => m[1]));
 check('host selectors: raw CSS has zero literal hashes; all aliases resolve through one map', () => {
   assert.equal(unresolvedAliases(cssSource).length, 0);
-  assert.equal(Object.values(HOST_SELECTORS).reduce((n, g) => n + Object.keys(g).length, 0), 251);
+  assert.equal(Object.values(HOST_SELECTORS).reduce((n, g) => n + Object.keys(g).length, 0), 263);
   assert.equal(Object.keys(HOST_SELECTORS.telemetry_popovers || {}).length, 8, 'eight shared telemetry/popover host aliases added');
   assert.equal(HOST_SELECTORS.start_guide.hero, 'p2k40q_hero', 'Start-guide watermark hero is distinct from the Start tab icon');
   const rawHashes = [...cssSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.([A-Za-z0-9_-]{4,}_[A-Za-z0-9_-]+)/g)].filter((m) => !m[1].includes('_GG_HOST_'));
   assert.equal(rawHashes.length, 0);
-  assert.equal(hashes.size, 208, 'v2.2.6 adds six unique telemetry-popover expanded host hashes');
+  assert.equal(hashes.size, 216, 'v2.2.9 modal aliases add eight unique expanded host hashes');
 });
 check('zero theme CSS filter and zero positive backdrop-filter', () => {
   assert.equal((cssNoComments.match(/(?<![-\w])filter\s*:/g) || []).length, 0);
@@ -941,14 +947,14 @@ check('shared GlassSelect listbox keyboard + active descendant + focus restorati
   for (const token of ['aria-activedescendant', "key === 'ArrowDown'", "key === 'ArrowUp'", "key === 'Home'", "key === 'End'", "key === 'Enter'", "key === 'Escape'", 'typed.buffer', 'closeOutside']) {
     assert.ok(select.includes(token), token);
   }
-  // All four controls share one trigger ref and one close path. Escape, row
+  // All three listbox controls share one trigger ref and one close path. Escape, row
   // activation/selection and toggling an open trigger restore focus to it.
   for (const token of ['const triggerRef = React.useRef(null);', 'const closeMenu = (restoreFocus) => {', 'if (restoreFocus) {', 'if (triggerRef.current) triggerRef.current.focus();', 'onChoose(entry);', 'closeMenu(true);']) {
     assert.ok(select.includes(token), token);
   }
   assert.ok((select.match(/closeMenu\(true\);/g) || []).length >= 3, 'choose, Escape and open-trigger toggle restore focus');
   assert.equal((runtime.match(/const GlassSelect = \(props\) =>/g) || []).length, 1);
-  assert.equal((runtime.match(/h\(GlassSelect, \{/g) || []).length, 4);
+  assert.equal((runtime.match(/h\(GlassSelect, \{/g) || []).length, 3);
 });
 check('sliders rAF preview then single commit; no per-tick persist in input handler', () => {
   assert.ok(runtime.includes('backdrop.previewProfileSetting(field, numeric)'));
@@ -968,7 +974,7 @@ check('custom accent picker keeps native listeners after controlled-input replac
   assert.ok(!picker.includes('}, [selectedAccent]);'), 'stale selectedAccent-only dependency orphans the replacement swatch');
 });
 check('v2.2.4 hardening: Standard parity, visual-only reset, clean hex drafts and chime transaction seams', () => {
-  assert.equal(schema.version, '2.2.8');
+  assert.equal(schema.version, '2.2.9');
   assert.equal(schema.profileFields.length, 16);
   assert.deepEqual({ ...schema.glassDensityPresets.standard }, {
     glassDensity: 'standard', surfaceOpacity: 82, rimLight: 78, blur: 18, dim: 40,
@@ -1517,6 +1523,63 @@ check('cue engine observers, isolated Light Pulse overlay and shared root rim li
   // No new per-frame JS: only the existing fallback timer and DOM events.
   assert.ok(!visual.includes('requestAnimationFrame') && !visual.includes('setInterval'));
   assert.ok(visual.includes('CUE_ANIMATION_FALLBACK_MS'));
+});
+
+check('v2.2.9 schema, simplified Settings copy, two-way Progress pill, disabled Motion Speed and Sound+Test trailing group', () => {
+  assert.equal(pkg.version, '2.2.9'); assert.equal(schema.version, '2.2.9');
+  assert.equal(schema.settings.key, 'dsh-get-glassed:backdrop:v1'); assert.equal(schema.settings.version, 6);
+  assert.deepEqual(schema.profileFields.map((field) => field.key), [
+    'glassDensity', 'surfaceOpacity', 'wallpaperOpacity', 'blur', 'dim', 'vignette', 'rimLight',
+    'readingProtection', 'barStyle', 'flowSpeed', 'heroGlow', 'completionCue', 'chimeVolume',
+    'minRunDuration', 'tintCast', 'unifiedCommandIsland',
+  ]);
+  assert.deepEqual({ ...t.PROFILE_DEFAULTS }, {
+    glassDensity: 'standard', surfaceOpacity: 82, wallpaperOpacity: 100, blur: 18, dim: 40, vignette: 22, rimLight: 78,
+    readingProtection: false, barStyle: 'cut-prism', flowSpeed: 50, heroGlow: true, completionCue: 'both',
+    chimeVolume: 60, minRunDuration: 10, tintCast: 'neutral', unifiedCommandIsland: true,
+  });
+  assert.deepEqual(schema.profileFields.find((field) => field.key === 'barStyle').allowed, ['cut-prism', 'off']);
+  assert.deepEqual(schema.profileFields.find((field) => field.key === 'completionCue').allowed, ['off', 'pulse', 'chime', 'both']);
+  assert.deepEqual(Array.from(t.BAR_MODE_OPTIONS, (option) => ({ ...option })), [
+    { id: 'cut-prism', mode: 'animated', labelKey: 'barStyle.cut-prism' },
+    { id: 'off', mode: 'static', labelKey: 'barStyle.off' },
+  ]);
+  for (const [input, expectedValue, expectedMode, motionDisabled] of [
+    ['cut-prism', 'cut-prism', 'animated', false], ['off', 'off', 'static', true],
+    ['legacy-unknown', 'cut-prism', 'animated', false], [undefined, 'cut-prism', 'animated', false],
+  ]) {
+    const model = t.barModeControlModel(input);
+    assert.equal(model.value, expectedValue); assert.equal(model.mode, expectedMode); assert.equal(model.motionDisabled, motionDisabled);
+    assert.deepEqual(Array.from(model.options, (option) => [option.id, option.mode, option.labelKey, option.checked]), [
+      ['cut-prism', 'animated', 'barStyle.cut-prism', expectedValue === 'cut-prism'],
+      ['off', 'static', 'barStyle.off', expectedValue === 'off'],
+    ]);
+  }
+  for (const [key, label] of [
+    ['enable.label', 'Enabled'], ['background.choose', 'Choose Image'], ['tuning.tintCast', 'Tint'], ['tuning.surfaceOpacity', 'Opacity'],
+    ['progress.barStyle', 'Style'], ['progress.flowSpeed', 'Motion Speed'], ['progress.flowSlow', 'Slow'], ['progress.flowBrisk', 'Fast'],
+    ['progress.heroGlow', 'Active Glow'], ['cues.completion', 'Alert Mode'], ['cues.chimeSound', 'Sound'], ['cues.chimeVolume', 'Volume'],
+    ['cues.minDuration', 'Minimum Duration'], ['barStyle.cut-prism', 'Animated'], ['barStyle.off', 'Static'], ['cues.test', 'Test'],
+  ]) assert.ok(runtime.includes(`'${key}': '${label}'`), key + ' => ' + label);
+  for (const token of ["className: 'dsh-gg-segment dsh-gg-bar-mode'", "role: 'radiogroup'", "'aria-labelledby': `${barStyleId}-label`",
+    "'data-setting': 'barStyle'", "'data-value': barMode.value", "'data-mode': barMode.mode", "className: 'dsh-gg-segment-btn dsh-gg-bar-mode-btn'",
+    "role: 'radio'", "'aria-checked': option.checked ? 'true' : 'false'", "tabIndex: option.checked ? 0 : -1",
+    "key === 'ArrowRight'", "key === 'ArrowDown'", "key === 'ArrowLeft'", "key === 'ArrowUp'", "key === 'Home'", "key === 'End'",
+    'event.preventDefault()', 'chooseBarMode(option.id)', 'target.focus()', "backdrop.setProfileSetting('barStyle', value)"]) {
+    assert.ok(runtime.includes(token), 'Progress segmented contract: ' + token);
+  }
+  for (const token of ["className: motionDisabled ? 'dsh-gg-flow-speed dsh-gg-flow-speed--disabled' : 'dsh-gg-flow-speed'",
+    "'aria-disabled': motionDisabled ? 'true' : undefined", "'flowSpeed', flowSpeedId, 'progress.flowSpeed'", 'motionDisabled,', "'progress.flowSlow', 'progress.flowBrisk', motionDisabled",
+    'disabled: Boolean(disabledNow)']) {
+    assert.ok(runtime.includes(token), 'Motion Speed disabled state: ' + token);
+  }
+  assert.ok(runtime.includes("'dsh-gg-slider-row dsh-gg-slider-row--disabled'"));
+  assert.ok(runtime.includes("'dsh-gg-range-scale dsh-gg-range-scale--disabled'"));
+  for (const token of ["trailingWrap: 'dsh-gg-chime-controls'", "after: testCueButton", "'data-trailing-group': groupedAfter ? 'true' : undefined",
+    "className: 'dsh-gg-chime-row dsh-gg-chime-row--test-only'", "'data-trailing-group': 'true'", "h('div', { className: 'dsh-gg-chime-controls dsh-gg-chime-controls--test-only' }, testCueButton)"]) {
+    assert.ok(runtime.includes(token), 'Sound + Test trailing group: ' + token);
+  }
+  for (const rel of ['README.md', 'docs/index.html', 'docs/demo.js', 'docs/demo.css']) assert.ok(fs.readFileSync(path.join(root, rel), 'utf8').includes('2.2.9'), rel + ' current 2.2.9 label');
 });
 
 console.log(`\n${passed} checks passed.`);

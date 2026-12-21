@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#070b14">
-  <title>Progress Lab v2.2.8 — Facet | Get Glassed!</title>
-  <meta name="description" content="Progress Lab v2.2.8: watch Facet, one glass-native optical progress-bar effect from Get Glassed!, then switch to Off for a static gemstone comparison.">
+  <title>Progress Lab v2.2.9 — Animated | Get Glassed!</title>
+  <meta name="description" content="Progress Lab v2.2.9: watch Animated, the glass-native optical progress-bar style from Get Glassed!, then switch to Static for a motionless gemstone comparison.">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="demo.css">
   <script src="demo.js" defer></script>
@@ -33,9 +33,9 @@
     </header>
 
     <section class="hero glass" aria-labelledby="hero-title">
-      <p class="eyebrow">Live interactive showcase · v2.2.8</p>
+      <p class="eyebrow">Live interactive showcase · v2.2.9</p>
       <h1 id="hero-title">Progress bars,<br><span>with a pulse.</span></h1>
-      <p class="lede">One glass-native <strong>Facet</strong> optical effect, shown live. Crystal-cut light facets sweep the fill as it climbs from 0% to 99%, then lock into a crisp, opaque gemstone at 100%. Switch to <strong>Off</strong> for a clean static gemstone fill with no motion at all.</p>
+      <p class="lede">One glass-native <strong>Animated</strong> style, shown live. Crystal-cut light facets sweep the fill as it climbs from 0% to 99%, then lock into a crisp, opaque gemstone at 100%. Switch to <strong>Static</strong> for a clean gemstone fill with no motion at all.</p>
       <div class="hero-actions">
         <button class="btn primary" id="playToggle" type="button" aria-pressed="false">
           <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>
@@ -49,10 +49,10 @@
 
     <section class="controls glass" aria-label="Showcase controls">
       <div class="control-group">
-        <span class="control-label" id="effect-label">Effect</span>
+        <span class="control-label" id="effect-label">Style</span>
         <div class="mode-switch" role="group" aria-labelledby="effect-label">
-          <button class="mode-btn" type="button" data-mode="facet" aria-pressed="true">Facet</button>
-          <button class="mode-btn" type="button" data-mode="off" aria-pressed="false">Off</button>
+          <button class="mode-btn" type="button" data-mode="facet" aria-pressed="true">Animated</button>
+          <button class="mode-btn" type="button" data-mode="off" aria-pressed="false">Static</button>
         </div>
       </div>
       <div class="control-group">
@@ -66,11 +66,11 @@
         </div>
       </div>
       <div class="control-group speed-control">
-        <label class="control-label" for="speed">Motion speed</label>
+        <label class="control-label" for="speed">Motion Speed</label>
         <input id="speed" type="range" min="0.35" max="1.8" step="0.05" value="1" aria-describedby="speedHelp">
         <output class="speed-output" id="speedOut" for="speed">1.00×</output>
       </div>
-      <span class="controls-foot" id="speedHelp">Slower ← → Brisk</span>
+      <span class="controls-foot" id="speedHelp">Slow ← → Fast</span>
     </section>
 
     <section class="showcase" id="showcase" aria-labelledby="showcase-heading">
@@ -79,15 +79,15 @@
           <p class="eyebrow">The showcase</p>
           <h2 id="showcase-heading">One bar. Two views.</h2>
         </div>
-        <p>Facet shows the full optical effect. Off shows the same gemstone fill with every effect layer turned off, so you can see exactly what the facets add.</p>
+        <p>Animated shows the full optical effect. Static shows the same gemstone fill with every effect layer turned off, so you can see exactly what the facets add.</p>
       </header>
 
       <article class="stage glass" data-style="cut-prism" data-mode="facet" data-state="idle" aria-labelledby="stageTitle">
         <header class="stage-head">
           <div class="stage-copy">
             <p class="stage-kicker" id="stageKicker">Optical effect · live</p>
-            <h3 class="stage-title" id="stageTitle">Facet</h3>
-            <p class="stage-desc" id="stageDesc">Crystal-cut light facets sweep the fill while it climbs. At 100% the motion stops and the full gemstone stays crisp and opaque.</p>
+            <h3 class="stage-title" id="stageTitle">Animated</h3>
+            <p class="stage-desc" id="stageDesc">Animated uses crystal-cut facets that sweep the fill while it climbs. At 100% the motion stops and the full gemstone stays crisp and opaque.</p>
           </div>
           <div class="stage-aside">
             <span class="status" role="status"><i aria-hidden="true"></i><span data-status>Running</span></span>
@@ -99,7 +99,7 @@
         </header>
 
         <div class="bar-wrap">
-          <div class="bar" data-style="cut-prism" data-mode="facet" data-state="idle" role="progressbar" aria-label="Facet simulated progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="bar" data-style="cut-prism" data-mode="facet" data-state="idle" role="progressbar" aria-label="Animated simulated progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div class="fill"><span class="fx fx1"></span><span class="fx fx2"></span></div>
           </div>
           <div class="bar-meta">
@@ -109,7 +109,7 @@
         </div>
 
         <footer class="stage-foot">
-          <div class="fact"><span class="fact-label">Effect</span><span class="fact-value" data-effect-fact>Facet · crystal-cut optical sweep</span></div>
+          <div class="fact"><span class="fact-label">Style</span><span class="fact-value" data-effect-fact>Animated · crystal-cut optical sweep</span></div>
           <div class="fact"><span class="fact-label">Motion</span><span class="fact-value" data-motion-fact>Live crystal facets while the fill climbs from 1% to 99%</span></div>
           <div class="fact"><span class="fact-label">Finish</span><span class="fact-value">Static, crisp and opaque at 100%</span></div>
         </footer>
@@ -117,7 +117,7 @@
     </section>
 
     <footer class="page-foot">
-      <span>Interactive simulation of Get Glassed! v2.2.8: one Facet optical progress effect, with an Off static comparison. Not a screenshot or a live harness session.</span>
+      <span>Interactive simulation of Get Glassed! v2.2.9: the Animated optical progress style, with a Static motionless comparison. Not a screenshot or a live harness session.</span>
       <span><a href="https://github.com/Slopzilla/Get-Glassed#readme">README</a> · <a href="https://github.com/Slopzilla/Get-Glassed/blob/main/LICENSE">MIT</a> · © 2026 Slopzilla</span>
     </footer>
   </main>

@@ -1,5 +1,5 @@
 'use strict';
-// Executable behavioral checks for Get Glassed! v2.2.8 visual cohesion.
+// Executable behavioral checks for Get Glassed! v2.2.9 controls and glass finish.
 // Dependency-free (Node built-ins only). Complements tests/run.cjs:
 //   * production CSS is parsed and cascaded against simulated DOM / OS media,
 //   * runtime code is captured from the built client and executed with fake
@@ -674,17 +674,18 @@ test('CSS accessibility', 'reduced transparency forces opaque fixed solids on ev
     // var(--gg-canvas) here would resolve to an invalid bare triplet in Light.
     ['reading pane', hostClass('chat', 'root_2'), 'rgb(var(--gg-neu-lo))'],
     ['right dock panel', hostClass('timeline_tools', 'panel'), '--gg-panel-solid'],
-    ['tools dialog', hostClass('timeline_tools', 'dialog'), '--gg-dialog-solid'],
+    ['tools dialog', hostClass('timeline_tools', 'dialog'), (scheme) => scheme === 'dark' ? 'var(--gg-neu-solid-raised)' : 'var(--gg-neu-solid)'],
     ['chat header', hostClass('chat', 'header'), '--gg-header-solid'],
     ['user bubble', '_0b_jRq_bubble', '--gg-bubble-solid'],
   ];
   for (const scheme of ['dark', 'light']) {
-    for (const [label, cls, token] of surfaces) {
+    for (const [label, cls, tokenSpec] of surfaces) {
+      const token = typeof tokenSpec === 'function' ? tokenSpec(scheme) : tokenSpec;
       const doc = makeDocument({ scheme, readingProtection: 'off', surfaceOpacity: '0.10' });
       const el = addSurface(doc, cls);
       const bg = css.longhand(el, 'background-color', { media: MEDIA_REDUCE });
       assert.equal(bg.important, true, `${scheme}/${label}: OS fallback must win with !important (winner ${bg.selector})`);
-      const expectedRaw = token.startsWith('rgb(') ? token : `var(${token})`;
+      const expectedRaw = token.startsWith('rgb(') || token.startsWith('var(') ? token : `var(${token})`;
       assert.equal(bg.raw, expectedRaw, `${scheme}/${label}: OS reduce must select fixed opaque token, got ${bg.raw} via ${bg.selector}`);
       assert.match(bg.resolved, OPAQUE_LITERAL, `${scheme}/${label}: token ${token} must resolve to an opaque literal, got ${bg.resolved}`);
     }
@@ -1472,12 +1473,12 @@ test('Custom chime transactions', 'Cordis-style ctx.chimeStore reads that throw 
 // ===========================================================================
 // 6. Schema, presets, reset scope and legacy migration
 // ===========================================================================
-test('Schema, presets & reset', 'v2.2.8 manifest agrees everywhere and the Standard density preset (dim 40) equals a fresh default profile', async () => {
-  assert.equal(pkg.version, '2.2.8');
+test('Schema, presets & reset', 'v2.2.9 manifest agrees everywhere and the Standard density preset (dim 40) equals a fresh default profile', async () => {
+  assert.equal(pkg.version, '2.2.9');
   assert.equal(schema.version, pkg.version);
   assert.equal(t.SCHEMA.version, pkg.version);
   assert.equal(api.GET_GLASSED_VERSION, pkg.version);
-  assert.ok(clientSource.includes('"version":"2.2.8"'));
+  assert.ok(clientSource.includes('"version":"2.2.9"'));
   const preset = schema.glassDensityPresets.standard;
   const runtimePreset = t.GLASS_DENSITY_PRESETS.standard;
   assert.deepEqual({ ...preset }, { glassDensity: 'standard', surfaceOpacity: 82, rimLight: 78, blur: 18, dim: 40 });
@@ -2825,7 +2826,7 @@ test('Workbench maximized layout', 'normal right dock stays translucent tint-awa
   }
 });
 
-test('Workbench maximized layout', 'v2.2.8 stylesheet metrics: 68 :has(), zero CSS filters/positive backdrop effects, seven keyframes, final importance and all 251 host aliases resolved', () => {
+test('Workbench maximized layout', 'v2.2.9 stylesheet metrics: 68 :has(), zero CSS filters/positive backdrop effects, seven keyframes, final importance and all 263 host aliases resolved', () => {
   const code = stripCssComments(expandedCss);
   assert.equal((code.match(/:has\(/g) || []).length, 68, ':has() count after v2.2.8 dead-CSS cleanup');
   assert.equal((code.match(/(?<![-\w])filter\s*:/g) || []).length, 0, 'zero theme CSS filter properties');
@@ -2834,9 +2835,9 @@ test('Workbench maximized layout', 'v2.2.8 stylesheet metrics: 68 :has(), zero C
   }
   const frames = [...code.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)].map((match) => match[1]);
   assert.deepEqual(frames, ['dsh-gg-facet-start', 'dsh-gg-facet-beam', 'dsh-gg-facet-glint', 'dsh-gg-light-pulse', 'dsh-gg-cue-rim', 'dsh-gg-light-pulse-fade', 'gg-orbital-spin']);
-  assert.equal((code.match(/!important/g) || []).length, 1992, 'final v2.2.8 importance count after Context injection assistant-material alignment');
+  assert.equal((code.match(/!important/g) || []).length, 2139, 'final v2.2.9 importance count after modal and Settings polish');
   assert.equal((code.match(/__GG_HOST_/g) || []).length, 0, 'every host alias in production CSS expanded');
-  assert.equal(Object.values(HOST_SELECTORS).reduce((count, group) => count + Object.keys(group).length, 0), 251, 'registry exposes 251 host aliases');
+  assert.equal(Object.values(HOST_SELECTORS).reduce((count, group) => count + Object.keys(group).length, 0), 263, 'registry exposes 263 host aliases');
 });
 
 // ===========================================================================
@@ -3315,7 +3316,7 @@ test('Polish Start guide', 'active-theme hero watermark is display:none in Dark/
   const heroClass = hostClass('start_guide', 'hero');
   assert.equal(heroClass, 'p2k40q_hero', 'Start guide hero host alias added');
   assert.equal(ALIASES.start_guide_hero, 'p2k40q_hero');
-  assert.equal(Object.keys(ALIASES).length, 251, 'v2.2.8 alias map adds 55 verified native-surface, polish, copy and process-row classes');
+  assert.equal(Object.keys(ALIASES).length, 263, 'v2.2.9 modal registry adds twelve verified native dialog classes');
   assert.deepEqual(unresolvedAliases(rawCss), [], 'all production aliases resolve');
   const heroRule = sheet.rules.find((rule) => rule.selector === 'body.dsh-gg-active .p2k40q_hero');
   assert.ok(heroRule, 'production active-theme hero rule exists');
@@ -6051,9 +6052,10 @@ test('v2.2.8 visual cohesion', 'dead CSS removed without touching diff or non-Pw
   assert.deepEqual(Object.keys(HOST_SELECTORS.tool_details).sort(), ['caption', 'list', 'root']);
   assert.deepEqual(Object.keys(HOST_SELECTORS.code_block).sort(), ['copy_button']);
   assert.deepEqual(Object.keys(HOST_SELECTORS.selection_bar).sort(), ['action', 'bar']);
+  assert.deepEqual(Object.keys(HOST_SELECTORS.modal).sort(), ['body', 'close', 'content', 'description', 'dialog', 'footer', 'header', 'mask', 'root', 'title', 'warning', 'warning_icon']);
   assert.equal(HOST_SELECTORS.review_page.search, '_acXkG_search'); assert.equal(HOST_SELECTORS.review_page.ready_action, '_acXkG_readyAction');
   assert.equal(HOST_SELECTORS.plugins_page.add_more, 'V7pFBG_addMore'); assert.equal(HOST_SELECTORS.native_controls.input_wrap, 'dqzJAG_wrap');
-  for (const cls of ['olCj9W_page', 'olCj9W_tile', 'olCj9W_createGroup', 'olCj9W_createPrimary', 'olCj9W_createMore', 'olCj9W_headerAction', 'V7pFBG_pageBar', 'V7pFBG_pageTabList', 'V7pFBG_addPrimary', 'V7pFBG_addMore', '_095geW_tabs', '_095geW_indicator', '_095geW_tab', 'dqzJAG_wrap', '_acXkG_search', '_acXkG_list', '_acXkG_item', '_acXkG_compactItem', '_acXkG_notice', '_acXkG_noticeActions', '_acXkG_actions', '_acXkG_readyAction', 'iFrn8G_body', 'hE4tRW_root', 'BE0jCW_root', 'BE0jCW_title', 'BE0jCW_body', 'V4vHZW_toBottom', 'hSzSIW_root', 'hSzSIW_header', 'hSzSIW_title', 'hSzSIW_body', 'hSzSIW_content', 'VJlF5q_root', 'VJlF5q_row', 'WnIAvG_header', '_1h1PMq_root', 'AhNOcG_copyButton', 'YktDMq_copyButton', 'U4oBDW_bar', 'U4oBDW_action']) {
+  for (const cls of ['olCj9W_page', 'olCj9W_tile', 'olCj9W_createGroup', 'olCj9W_createPrimary', 'olCj9W_createMore', 'olCj9W_headerAction', 'V7pFBG_pageBar', 'V7pFBG_pageTabList', 'V7pFBG_addPrimary', 'V7pFBG_addMore', '_095geW_tabs', '_095geW_indicator', '_095geW_tab', 'dqzJAG_wrap', '_acXkG_search', '_acXkG_list', '_acXkG_item', '_acXkG_compactItem', '_acXkG_notice', '_acXkG_noticeActions', '_acXkG_actions', '_acXkG_readyAction', 'iFrn8G_body', 'hE4tRW_root', 'BE0jCW_root', 'BE0jCW_title', 'BE0jCW_body', 'V4vHZW_toBottom', 'hSzSIW_root', 'hSzSIW_header', 'hSzSIW_title', 'hSzSIW_body', 'hSzSIW_content', 'VJlF5q_root', 'VJlF5q_row', 'WnIAvG_header', '_1h1PMq_root', 'AhNOcG_copyButton', 'YktDMq_copyButton', 'U4oBDW_bar', 'U4oBDW_action', 'YND1Ca_dialog', 'YND1Ca_title', 'YND1Ca_description', 'YND1Ca_body', 'YND1Ca_content', 'YND1Ca_close', 'YND1Ca_footer', 'YND1Ca_warning', 'YND1Ca_warningIcon']) {
     assert.ok(expandedCss.includes(cls), `expanded production CSS carries registry-backed class ${cls}`);
   }
   // Scope audit of the new code/Pwsh recipe: only these timeline_tools aliases are referenced.
@@ -6066,9 +6068,9 @@ test('v2.2.8 visual cohesion', 'dead CSS removed without touching diff or non-Pw
   const nativeEnd = rawCss.indexOf('v2.2.4 — OS accessibility preferences are unconditional.', nativeStart);
   assert.ok(nativeEnd > nativeStart);
   const nativeSlice = rawCss.slice(nativeStart, nativeEnd);
-  const nativeGroupNames = ['automation_tasks', 'code_block', 'context_injection', 'floating_chat', 'native_controls', 'plugins_page', 'process_rows', 'reasoning_row', 'review_page', 'selection_bar', 'shell', 'timeline_tools', 'tool_details', 'turn_trigger'];
+  const nativeGroupNames = ['automation_tasks', 'code_block', 'context_injection', 'floating_chat', 'modal', 'native_controls', 'plugins_page', 'process_rows', 'reasoning_row', 'review_page', 'selection_bar', 'shell', 'timeline_tools', 'tool_details', 'turn_trigger'];
   const nativeGroups = new Set([...nativeSlice.matchAll(/__GG_HOST_([a-z_]+?)__/g)].map((match) => nativeGroupNames.find((group) => match[1].startsWith(`${group}_`)) || match[1]));
-  assert.deepEqual([...nativeGroups].sort(), ['automation_tasks', 'code_block', 'context_injection', 'floating_chat', 'native_controls', 'plugins_page', 'process_rows', 'reasoning_row', 'review_page', 'selection_bar', 'shell', 'timeline_tools', 'tool_details', 'turn_trigger']);
+  assert.deepEqual([...nativeGroups].sort(), ['automation_tasks', 'code_block', 'context_injection', 'floating_chat', 'modal', 'native_controls', 'plugins_page', 'process_rows', 'reasoning_row', 'review_page', 'selection_bar', 'shell', 'timeline_tools', 'tool_details', 'turn_trigger']);
   assert.ok(!/_0cITKW_|_diff-|gg-diff/.test(nativeSlice), 'new native recipes do not reach diff modules; Pwsh/copy references are explicit timeline_tools action/item/copy aliases');
   // Executable diff guard: additions/deletions keep their emerald/crimson glass and gutter inks in normal and reduce.
   const doc = makeDocument({ scheme: 'dark' });
@@ -6630,6 +6632,331 @@ test('v2.2.8 visual cohesion', 'final copy/result/selection pass: recorded resul
       assert.equal(cueRaw(css.longhand(selection, 'border-color', reduce)), dark ? 'rgb(var(--gg-neu-hi))' : 'rgb(var(--gg-neu-lo))');
       assert.equal(cueRaw(css.longhand(selection, 'box-shadow', reduce)), dark ? 'inset 0 0 0 1px rgb(var(--gg-neu-hi))' : 'inset 0 0 0 1px rgb(var(--gg-neu-lo))');
       assert.equal(cueRaw(css.longhand(selection, 'color', reduce)), 'var(--dsw-alias-label-primary)');
+    }
+  }
+});
+
+// ===========================================================================
+// 15. v2.2.9 simplified Settings controls and native glass finish
+// ===========================================================================
+test('v2.2.9 Progress controls', 'schema stays at sixteen fields/storage v6 with unchanged barStyle enums; the two-way model maps Animated/Static to facet/off, disables Motion Speed only while Static, and real controller commits preserve values through round-trip', () => {
+  assert.equal(schema.version, '2.2.9');
+  assert.equal(schema.settings.key, 'dsh-get-glassed:backdrop:v1');
+  assert.equal(schema.settings.version, 6);
+  const expectedFields = [
+    'glassDensity', 'surfaceOpacity', 'wallpaperOpacity', 'blur', 'dim', 'vignette', 'rimLight',
+    'readingProtection', 'barStyle', 'flowSpeed', 'heroGlow', 'completionCue', 'chimeVolume',
+    'minRunDuration', 'tintCast', 'unifiedCommandIsland',
+  ];
+  assert.deepEqual(schema.profileFields.map((field) => field.key), expectedFields);
+  assert.deepEqual({ ...t.PROFILE_DEFAULTS }, {
+    glassDensity: 'standard', surfaceOpacity: 82, wallpaperOpacity: 100, blur: 18, dim: 40, vignette: 22, rimLight: 78,
+    readingProtection: false, barStyle: 'cut-prism', flowSpeed: 50, heroGlow: true, completionCue: 'both',
+    chimeVolume: 60, minRunDuration: 10, tintCast: 'neutral', unifiedCommandIsland: true,
+  });
+  assert.deepEqual(Object.keys(t.serializeProfile(t.PROFILE_DEFAULTS)), expectedFields);
+  assert.deepEqual([...schema.profileFields.find((field) => field.key === 'barStyle').allowed], ['cut-prism', 'off']);
+  assert.deepEqual([...schema.profileFields.find((field) => field.key === 'completionCue').allowed], ['off', 'pulse', 'chime', 'both']);
+  assert.ok(Object.isFrozen(t.BAR_MODE_OPTIONS));
+  assert.deepEqual(Array.from(t.BAR_MODE_OPTIONS, (option) => `${option.id}:${option.mode}:${option.labelKey}`), [
+    'cut-prism:animated:barStyle.cut-prism', 'off:static:barStyle.off',
+  ]);
+  const models = (input) => {
+    const model = t.barModeControlModel(input);
+    return {
+      value: model.value, mode: model.mode, motionDisabled: model.motionDisabled,
+      options: Array.from(model.options, (option) => ({ ...option })),
+    };
+  };
+  assert.deepEqual(models('cut-prism'), {
+    value: 'cut-prism', mode: 'animated', motionDisabled: false,
+    options: [
+      { id: 'cut-prism', mode: 'animated', labelKey: 'barStyle.cut-prism', checked: true },
+      { id: 'off', mode: 'static', labelKey: 'barStyle.off', checked: false },
+    ],
+  });
+  assert.deepEqual(models('off'), {
+    value: 'off', mode: 'static', motionDisabled: true,
+    options: [
+      { id: 'cut-prism', mode: 'animated', labelKey: 'barStyle.cut-prism', checked: false },
+      { id: 'off', mode: 'static', labelKey: 'barStyle.off', checked: true },
+    ],
+  });
+  for (const invalid of ['unknown', '', null, undefined, 0, false]) assert.equal(models(invalid).value, 'cut-prism', `invalid ${String(invalid)} safely maps Animated`);
+  // Runtime COPY exposes the shortened visible control language.
+  for (const [key, value] of [
+    ['enable.label', 'Enabled'], ['background.choose', 'Choose Image'], ['tuning.tintCast', 'Tint'], ['tuning.surfaceOpacity', 'Opacity'],
+    ['progress.barStyle', 'Style'], ['progress.barStyle', 'Style'], ['barStyle.cut-prism', 'Animated'], ['barStyle.off', 'Static'],
+    ['progress.flowSpeed', 'Motion Speed'], ['progress.flowSlow', 'Slow'], ['progress.flowBrisk', 'Fast'], ['progress.heroGlow', 'Active Glow'],
+    ['cues.completion', 'Alert Mode'], ['cues.chimeSound', 'Sound'], ['cues.chimeVolume', 'Volume'], ['cues.minDuration', 'Minimum Duration'], ['cues.test', 'Test'],
+  ]) assert.ok(runtimeSource.includes(`'${key}': '${value}'`), `${key} visible label ${value}`);
+  // Source wiring for the keyboard radio pill + in-place disabled state + trailing group.
+  for (const token of ["className: 'dsh-gg-segment dsh-gg-bar-mode'", "role: 'radiogroup'", "role: 'radio'", "'aria-checked': option.checked ? 'true' : 'false'",
+    "tabIndex: option.checked ? 0 : -1", 'event.preventDefault()', 'chooseBarMode(option.id)', 'target.focus()',
+    "backdrop.setProfileSetting('barStyle', value)", "'flowSpeed', flowSpeedId, 'progress.flowSpeed'", "motionDisabled ? 'true' : undefined",
+    "className: 'dsh-gg-chime-controls dsh-gg-chime-controls--test-only'", "'data-trailing-group': 'true'"]) {
+    assert.ok(runtimeSource.includes(token), `v2.2.9 UI hook: ${token}`);
+  }
+  for (const token of ['const blurText = `${bg.blur}px`;', "if (format === 'px') return `${numeric}px`;", "if (format === 'seconds') return `${numeric}s`;", 'return `${numeric}%`;', "if (format === 'speed') return formatFlowDuration(numeric);"]) {
+    assert.ok(runtimeSource.includes(token), `compact readout formatting: ${token}`);
+  }
+  assert.ok(!runtimeSource.includes('} px') && !runtimeSource.includes('} px`'), 'no spaced px suffix remains');
+  // Real controller: commits persist, Animated restores Motion Speed, Static dims without destroying its saved value.
+  const first = makeControllerHarness({ saved: t.makeDefaultBackdropSettings() });
+  let persistedOff;
+  try {
+    const controller = first.controller;
+    assert.equal(first.root.getAttribute('data-gg-bar-style'), 'cut-prism');
+    assert.equal(first.snapshot().profile.barStyle, 'cut-prism');
+    assert.equal(models(first.snapshot().profile.barStyle).motionDisabled, false);
+    assert.equal(controller.setProfileSetting('flowSpeed', 73), true);
+    assert.equal(controller.setProfileSetting('heroGlow', false), true);
+    assert.equal(controller.setProfileSetting('barStyle', 'off'), true);
+    assert.equal(first.root.getAttribute('data-gg-bar-style'), 'off', 'Static commits the root bar-style attribute');
+    assert.equal(first.snapshot().profile.barStyle, 'off');
+    assert.equal(first.snapshot().profile.flowSpeed, 73, 'Static does not reset Motion Speed value');
+    assert.equal(first.snapshot().profile.heroGlow, false, 'sibling Active Glow retained');
+    assert.equal(models(first.snapshot().profile.barStyle).motionDisabled, true);
+    assert.equal(first.persisted().profiles.dark.barStyle, 'off');
+    assert.equal(first.persisted().profiles.dark.flowSpeed, 73);
+    assert.equal(first.persisted().profiles.dark.heroGlow, false);
+    persistedOff = first.persisted();
+    // Animated is one click/keyboard commit away and restores the untouched Motion Speed control.
+    assert.equal(controller.setProfileSetting('barStyle', 'cut-prism'), true);
+    assert.equal(first.root.getAttribute('data-gg-bar-style'), 'cut-prism');
+    assert.equal(first.snapshot().profile.barStyle, 'cut-prism');
+    assert.equal(first.snapshot().profile.flowSpeed, 73);
+    assert.equal(models(first.snapshot().profile.barStyle).motionDisabled, false);
+    assert.equal(first.persisted().profiles.dark.barStyle, 'cut-prism');
+    assert.equal(first.persisted().profiles.dark.flowSpeed, 73);
+    // Round-trip a stored Static document through a fresh controller.
+    assert.equal(controller.setProfileSetting('barStyle', 'off'), true);
+    persistedOff = first.persisted();
+  } finally { first.controller.dispose(); }
+  const second = makeControllerHarness({ saved: persistedOff });
+  try {
+    assert.equal(second.root.getAttribute('data-gg-bar-style'), 'off', 'persisted Static rehydrates root attribute');
+    assert.equal(second.snapshot().profile.barStyle, 'off');
+    assert.equal(models(second.snapshot().profile.barStyle).mode, 'static');
+    assert.equal(models(second.snapshot().profile.barStyle).motionDisabled, true);
+    assert.equal(second.snapshot().profile.flowSpeed, 73, 'disabled saved Motion Speed round-trips intact');
+    assert.equal(second.snapshot().profile.heroGlow, false);
+    assert.equal(second.controller.setProfileSetting('barStyle', 'cut-prism'), true);
+    assert.equal(second.persisted().profiles.dark.barStyle, 'cut-prism');
+    assert.equal(second.persisted().profiles.dark.flowSpeed, 73);
+    assert.equal(models(second.snapshot().profile.barStyle).motionDisabled, false, 'Animated restores the control after rehydrate');
+  } finally { second.controller.dispose(); }
+});
+
+test('v2.2.9 visual glass', 'shared native dialogs use dense static 140-degree tinted glass with restrained rim/elevation, quiet nested fields and buttons, and 100% opaque solids at EOF; unselected palette tiles, Progress radio states, disabled Motion Speed and Sound+Test trailing layout resolve as specified', () => {
+  for (const scheme of ['dark', 'light']) {
+    for (const tint of ['neutral', 'cool']) {
+      const ramp = (tint === 'neutral' ? NEUTRAL_RAMP : COOL_RAMP)[scheme];
+      const dark = scheme === 'dark';
+      const doc = makeDocument({ scheme });
+      applyRamp(doc, scheme, tint);
+      const normal = { media: MEDIA_NORMAL };
+      const reduce = { media: MEDIA_REDUCE };
+      const desktop = { media: { ...MEDIA_NORMAL, hover: 'hover' } };
+      // --- Shared native Modal shell (not the separately styled Settings shortcut). ---
+      const dialog = append(doc.body, h('div', { classes: [hostClass('modal', 'dialog')] }));
+      const bg = css.longhand(dialog, 'background', normal);
+      assert.equal(bg.important, true, `${scheme}/${tint}: native dialog uses its dense v2.2.9 recipe`);
+      assert.ok(bg.selector.includes(hostClass('modal', 'dialog')) && bg.selector.includes(':not([data-shortcut-modal="settings"])'));
+      assert.ok(cueRaw(bg).includes(dark ? 'linear-gradient(140deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.018) 30%,transparent 62%,rgba(255,255,255,.028) 100%)' : 'linear-gradient(140deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,.045) 31%,transparent 64%,rgba(255,255,255,.06) 100%)'), `${scheme}/${tint}: static 140deg neutral sheen`);
+      assert.ok(cueRaw(bg).includes(`rgba(var(--gg-neu-hi),${dark ? '.988' : '.989'}) 0%,rgba(var(--gg-neu-mid),${dark ? '.988' : '.987'}) 100%`), `${scheme}/${tint}: dense .985-.994 neutral fill`);
+      assert.ok(cueResolved(bg).includes(`rgba(${ramp.hi.join(', ')},${dark ? '.988' : '.989'})`), `${scheme}/${tint}: dialog hi fill tint`);
+      assert.ok(cueResolved(bg).includes(`rgba(${ramp.mid.join(', ')},${dark ? '.988' : '.987'})`), `${scheme}/${tint}: dialog mid fill tint`);
+      assert.ok(!/navy|24, 33, 47|18, 27, 40/.test(cueResolved(bg)), `${scheme}/${tint}: dialog avoids navy`);
+      assert.equal(cueRaw(css.longhand(dialog, 'border', normal)), '0');
+      assert.equal(css.longhand(dialog, 'animation-name', normal).raw, null, `${scheme}/${tint}: sheen is static, never animated`);
+      assert.equal(cueRaw(css.longhand(dialog, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      assert.equal(cueRaw(css.longhand(dialog, 'text-shadow', normal)), 'none');
+      const shadow = css.longhand(dialog, 'box-shadow', normal);
+      assert.equal(shadow.important, true);
+      const sh = cueRaw(shadow);
+      assert.ok(sh.includes(dark ? 'inset 0 1px 0 rgba(255,255,255,.26)' : 'inset 0 1px 0 rgba(255,255,255,.68)'), `${scheme}/${tint}: restrained top lip`);
+      assert.ok(sh.includes(dark ? '0 0 0 1px color-mix(in srgb,rgb(var(--gg-neu-hi)) 78%,#ffffff)' : '0 0 0 1px color-mix(in srgb,rgb(var(--gg-neu-lo)) 78%,#000000)'), `${scheme}/${tint}: tint-aware hairline ring`);
+      assert.ok(sh.includes(dark ? '0 28px 68px -24px rgba(0,0,0,.80)' : '0 26px 60px -24px rgba(0,0,0,.38)'), `${scheme}/${tint}: restrained elevation`);
+      assert.ok(cueResolved(shadow).includes(`rgb(${(dark ? ramp.hi : ramp.lo).join(', ')}) 78%`), `${scheme}/${tint}: shadow ring follows ramp`);
+      // Nested fields are quieter: one painted recessed wrapper or direct textarea/select trough.
+      const wrap = append(dialog, h('div', { classes: [hostClass('native_controls', 'input_wrap')] }));
+      const area = append(dialog, h('textarea'));
+      const select = append(dialog, h('select'));
+      for (const [label, field] of [['input wrap', wrap], ['textarea', area], ['select', select]]) {
+        const fieldBg = css.longhand(field, 'background', normal);
+        assert.equal(fieldBg.important, true);
+        assert.equal(cueRaw(fieldBg), 'rgba(var(--gg-neu-lo),.36)', `${scheme}/${tint}/${label}: quiet neutral trough`);
+        assert.equal(cueResolved(fieldBg), `rgba(${ramp.lo.join(', ')},.36)`);
+        assert.equal(cueRaw(css.longhand(field, 'border-color', normal)), 'rgba(var(--gg-neu-hi),.28)');
+        assert.equal(css.longhand(field, 'border-radius', normal).raw, '10px');
+        assert.equal(cueRaw(css.longhand(field, 'box-shadow', normal)), dark ? 'inset 0 1px 2px rgba(0,0,0,.20)' : 'inset 0 1px 2px rgba(0,0,0,.10)');
+        assert.equal(cueRaw(css.longhand(field, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      }
+      const focusField = css.longhand(wrap, 'border-color', { media: MEDIA_NORMAL, states: new Set(['focus-within']) });
+      assert.equal(cueRaw(focusField), 'color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 52%,rgba(var(--gg-neu-hi),.36))');
+      assert.equal(focusField.important, true);
+      // Footer buttons: S2 frosted neutral face, primary ink, S3/accent hover and focus outline.
+      const footer = append(dialog, h('div', { classes: [hostClass('modal', 'footer')] }));
+      const footerButton = append(footer, h('button'));
+      const footerRole = append(footer, h('span', { attrs: { role: 'button' } }));
+      for (const button of [footerButton, footerRole]) {
+        for (const prop of ['background', 'background-image']) {
+          const fill = css.longhand(button, prop, normal);
+          assert.equal(fill.important, true); assert.equal(cueRaw(fill), 'var(--gg-s2-fill-hover)');
+          assert.ok(cueResolved(fill).includes(`rgba(${ramp.hi.join(', ')}`), `${scheme}/${tint}: footer face follows tint`);
+        }
+        assert.equal(cueRaw(css.longhand(button, 'border-color', normal)), 'var(--gg-s2-border)');
+        assert.equal(css.longhand(button, 'border-radius', normal).raw, '9px');
+        assert.equal(cueRaw(css.longhand(button, 'box-shadow', normal)), 'inset 0 1px 0 var(--gg-s2-hairline)');
+        assert.equal(cueRaw(css.longhand(button, 'color', normal)), 'var(--dsw-alias-label-primary)');
+        assert.equal(css.longhand(button, 'height', normal).raw, '32px');
+        assert.equal(cueRaw(css.longhand(button, 'text-shadow', normal)), 'none');
+        const hover = { media: desktop.media, states: new Set(['hover']) };
+        assert.equal(cueRaw(css.longhand(button, 'background', hover)), 'var(--gg-s3-fill)');
+        assert.equal(cueRaw(css.longhand(button, 'border-color', hover)), 'color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 42%,var(--gg-s2-border))');
+      }
+      const close = append(dialog, h('button', { classes: [hostClass('modal', 'close')] }));
+      assert.equal(cueRaw(css.longhand(close, 'background', normal)), 'transparent');
+      assert.equal(cueRaw(css.longhand(close, 'border', normal)), '0');
+      assert.equal(cueRaw(css.longhand(close, 'box-shadow', normal)), 'none');
+      assert.equal(cueRaw(css.longhand(close, 'color', normal)), 'var(--dsw-alias-label-secondary)');
+      const closeHover = css.longhand(close, 'background', { media: desktop.media, states: new Set(['hover']) });
+      assert.equal(cueRaw(closeHover), dark ? 'rgba(var(--gg-neu-hi),.20)' : 'rgba(var(--gg-neu-lo),.14)');
+      assert.equal(css.longhand(close, 'border-radius', { media: desktop.media, states: new Set(['hover']) }).raw, '8px');
+      // EOF reduced transparency: 100% opaque tinted solid dialog, nested quiet controls become opaque neutral solids.
+      const opaque = css.longhand(dialog, 'background', reduce);
+      assert.equal(opaque.important, true);
+      assert.equal(cueRaw(opaque), dark ? 'var(--gg-neu-solid-raised)' : 'var(--gg-neu-solid)');
+      assert.match(cueResolved(opaque), OPAQUE_LITERAL, `${scheme}/${tint}: EOF dialog is fully opaque solid`);
+      assert.ok(!/rgba\(|gradient|transparent|navy/.test(cueResolved(opaque)));
+      assert.equal(cueRaw(css.longhand(dialog, 'background-image', reduce)), 'none');
+      assert.equal(cueRaw(css.longhand(dialog, 'box-shadow', reduce)), dark ? '0 0 0 1px rgb(var(--gg-neu-hi))' : '0 0 0 1px rgb(var(--gg-neu-lo))');
+      assert.equal(cueRaw(css.longhand(dialog, 'color', reduce)), 'var(--dsw-alias-label-primary)');
+      for (const [label, field] of [['input wrap', wrap], ['textarea', area], ['select', select]]) {
+        const solid = css.longhand(field, 'background', reduce);
+        assert.equal(solid.important, true); assert.equal(cueRaw(solid), 'rgb(var(--gg-neu-lo))', `${scheme}/${tint}/${label}: EOF opaque neutral field`);
+        assert.equal(cueResolved(solid), `rgb(${ramp.lo.join(', ')})`);
+        assert.equal(cueRaw(css.longhand(field, 'border-color', reduce)), 'rgb(var(--gg-neu-hi))');
+        assert.equal(cueRaw(css.longhand(field, 'box-shadow', reduce)), 'none');
+        assert.equal(cueRaw(css.longhand(field, 'color', reduce)), 'var(--dsw-alias-label-primary)');
+      }
+      for (const button of [footerButton, footerRole]) {
+        const solid = css.longhand(button, 'background', reduce);
+        assert.equal(solid.important, true); assert.equal(cueRaw(solid), 'rgb(var(--gg-neu-hi))');
+        assert.equal(cueResolved(solid), `rgb(${ramp.hi.join(', ')})`);
+        assert.equal(cueRaw(css.longhand(button, 'background-image', reduce)), 'none');
+        assert.equal(cueRaw(css.longhand(button, 'border-color', reduce)), 'rgb(var(--gg-neu-lo))');
+        assert.equal(cueRaw(css.longhand(button, 'box-shadow', reduce)), 'inset 0 0 0 1px rgb(var(--gg-neu-lo))');
+        assert.equal(cueRaw(css.longhand(button, 'color', reduce)), 'var(--dsw-alias-label-primary)');
+      }
+
+      // --- Unselected palette tiles rest as neutral smoked glass; selected accent tile keeps its own recipe. ---
+      const paletteRest = append(doc.body, h('button', { classes: ['dsh-gg-palette'], attrs: { 'aria-pressed': 'false' } }));
+      const paletteOn = append(doc.body, h('button', { classes: ['dsh-gg-palette'], attrs: { 'aria-pressed': 'true' } }));
+      const palBg = css.longhand(paletteRest, 'background', normal);
+      assert.equal(palBg.important, true);
+      assert.equal(cueRaw(palBg), 'linear-gradient(180deg,rgba(var(--gg-neu-hi),.20) 0%,rgba(var(--gg-neu-mid),.12) 100%)', `${scheme}/${tint}: unselected resting surface`);
+      assert.ok(cueResolved(palBg).includes(`rgba(${ramp.hi.join(', ')},.20) 0%`) && cueResolved(palBg).includes(`rgba(${ramp.mid.join(', ')},.12) 100%`), `${scheme}/${tint}: resting palette follows Dark/Light tint ramp`);
+      assert.equal(cueRaw(css.longhand(paletteRest, 'border-color', normal)), 'rgba(var(--gg-neu-hi),.34)');
+      assert.equal(cueRaw(css.longhand(paletteRest, 'box-shadow', normal)), 'inset 0 1px 0 rgba(255,255,255,.10),0 4px 12px -10px rgba(0,0,0,.30)');
+      assert.equal(cueRaw(css.longhand(paletteRest, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      const palHover = css.longhand(paletteRest, 'background', { media: desktop.media, states: new Set(['hover']) });
+      assert.equal(cueRaw(palHover), 'linear-gradient(180deg,rgba(var(--gg-neu-hi),.30) 0%,rgba(var(--gg-neu-mid),.18) 100%)');
+      assert.equal(cueRaw(css.longhand(paletteRest, 'border-color', { media: desktop.media, states: new Set(['hover']) })), 'rgba(var(--gg-neu-hi),.48)');
+      assert.ok(!(css.longhand(paletteOn, 'background', normal).selector || '').includes('dsh-gg-palette:not([aria-pressed="true"])'), `${scheme}/${tint}: selected palette is not repainted by unselected resting recipe`);
+
+      // --- Progress two-way radio pill states. ---
+      const radioOn = append(doc.body, h('button', { classes: ['dsh-gg-segment-btn', 'dsh-gg-bar-mode-btn'], attrs: { 'aria-checked': 'true' } }));
+      const radioOff = append(doc.body, h('button', { classes: ['dsh-gg-segment-btn', 'dsh-gg-bar-mode-btn'], attrs: { 'aria-checked': 'false' } }));
+      const checkedBg = css.longhand(radioOn, 'background', normal);
+      assert.equal(checkedBg.important, true); assert.equal(cueRaw(checkedBg), 'var(--gg-s2-fill)');
+      assert.equal(cueRaw(css.longhand(radioOn, 'background-image', normal)), 'var(--gg-s2-fill)');
+      assert.equal(cueRaw(css.longhand(radioOn, 'border', normal)), '1px solid var(--gg-active-rim)');
+      assert.equal(cueRaw(css.longhand(radioOn, 'box-shadow', normal)), 'var(--gg-active-shadow)');
+      assert.equal(cueRaw(css.longhand(radioOn, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      assert.ok(cueResolved(checkedBg).includes(`rgba(${ramp.hi.join(', ')}`), `${scheme}/${tint}: pressed radio uses raised neutral glass`);
+      const checkedHover = css.longhand(radioOn, 'background', { media: desktop.media, states: new Set(['hover']) });
+      assert.equal(cueRaw(checkedHover), 'var(--gg-s3-fill)');
+      assert.equal(cueRaw(css.longhand(radioOn, 'border-color', { media: desktop.media, states: new Set(['hover']) })), 'var(--gg-active-rim)');
+      assert.equal(cueRaw(css.longhand(radioOn, 'box-shadow', { media: desktop.media, states: new Set(['hover']) })), 'var(--gg-active-shadow)');
+      const uncheckedHover = css.longhand(radioOff, 'background', { media: desktop.media, states: new Set(['hover']) });
+      assert.equal(cueRaw(uncheckedHover), 'rgba(var(--gg-neu-hi),.18)', `${scheme}/${tint}: unselected radio only gains quiet neutral hover wash`);
+      assert.equal(cueResolved(uncheckedHover), `rgba(${ramp.hi.join(', ')},.18)`);
+      assert.equal(cueRaw(css.longhand(radioOff, 'color', { media: desktop.media, states: new Set(['hover']) })), 'var(--dsw-alias-label-primary)');
+
+      // --- Static disables/dims Motion Speed in place; Animated/enabled has no dim rule. ---
+      const enabledWrap = append(doc.body, h('div', { classes: ['dsh-gg-flow-speed'] }));
+      const disabledWrap = append(doc.body, h('div', { classes: ['dsh-gg-flow-speed', 'dsh-gg-flow-speed--disabled'], attrs: { 'data-disabled': 'true', 'aria-disabled': 'true' } }));
+      const disabledRow = append(disabledWrap, h('div', { classes: ['dsh-gg-slider-row', 'dsh-gg-slider-row--disabled'], attrs: { 'data-disabled': 'true', 'aria-disabled': 'true' } }));
+      const disabledScale = append(disabledWrap, h('div', { classes: ['dsh-gg-range-scale', 'dsh-gg-range-scale--disabled'], attrs: { 'data-disabled': 'true', 'aria-disabled': 'true' } }));
+      const disabledLabel = append(disabledRow, h('label', { classes: ['dsh-gg-slider-label'] }));
+      const disabledValue = append(disabledRow, h('output', { classes: ['dsh-gg-value'] }));
+      const disabledEnd = append(disabledScale, h('span', { classes: ['dsh-gg-range-end'] }));
+      const disabledInput = append(disabledRow, h('input', { classes: ['dsh-gg-range'] }));
+      assert.equal(css.longhand(enabledWrap, 'opacity', normal).raw, null, `${scheme}/${tint}: Animated Motion Speed stays full render opacity`);
+      for (const [label, el] of [['wrapper', disabledWrap], ['slider row', disabledRow], ['range scale', disabledScale]]) {
+        const dim = css.longhand(el, 'opacity', normal);
+        assert.equal(dim.important, true); assert.equal(Number(dim.raw), 0.52, `${scheme}/${tint}/${label}: Static dims in place to .52`);
+      }
+      for (const [label, el] of [['label', disabledLabel], ['value output', disabledValue], ['range end', disabledEnd]]) {
+        const tone = css.longhand(el, 'color', normal);
+        assert.equal(tone.important, true); assert.equal(cueRaw(tone), 'var(--dsw-alias-label-tertiary)', `${scheme}/${tint}/${label}: disabled text uses tertiary ink`);
+      }
+      assert.equal(css.longhand(disabledInput, 'cursor', normal).raw, 'default');
+      assert.equal(css.longhand(disabledInput, 'cursor', normal).important, true);
+      for (const prop of ['display', 'grid-template-columns', 'height', 'min-height']) {
+        assert.equal(css.longhand(disabledWrap, prop, normal).raw, css.longhand(enabledWrap, prop, normal).raw, `${scheme}/${tint}: disabled Motion Speed keeps layout geometry (${prop})`);
+      }
+
+      // --- Completion Sound + Test share one right-aligned control column. ---
+      const chimeRow = append(doc.body, h('div', { classes: ['dsh-gg-chime-row'], attrs: { 'data-setting': 'chimeSound', 'data-control': 'chimeSound', 'data-trailing-group': 'true' } }));
+      const chimeLabel = append(chimeRow, h('span', { classes: ['dsh-gg-select-label', 'dsh-gg-chime-label'] }));
+      const chimeControls = append(chimeRow, h('div', { classes: ['dsh-gg-chime-controls'] }));
+      const picker = append(chimeControls, h('div', { classes: ['dsh-gg-select-picker'] }));
+      append(picker, h('button', { classes: ['dsh-gg-select-trigger'] }));
+      const chimeTest = append(chimeControls, h('button', { classes: ['dsh-gg-test-cue', 'dsh-gg-chime-test'] }));
+      const assertVal = (el, prop, expected, label) => {
+        const got = css.longhand(el, prop, normal);
+        assert.equal(cueRaw(got), expected, label); assert.equal(got.important, true, label + ' important');
+      };
+      assertVal(chimeRow, 'display', 'flex', `${scheme}/${tint}: Sound row flex`);
+      assertVal(chimeRow, 'align-items', 'center', `${scheme}/${tint}: Sound row vertical alignment`);
+      assertVal(chimeRow, 'justify-content', 'flex-start', `${scheme}/${tint}: label/controls group starts in control column`);
+      assertVal(chimeRow, 'gap', '8px', `${scheme}/${tint}: trailing gap`);
+      assertVal(chimeRow, 'width', '100%', `${scheme}/${tint}: row spans control width`);
+      assertVal(chimeLabel, 'flex', '0 1 auto', `${scheme}/${tint}: label intrinsic but shrinkable`);
+      assertVal(chimeLabel, 'color', 'var(--dsw-alias-label-primary)', `${scheme}/${tint}: chime label primary ink`);
+      assertVal(chimeLabel, 'font-size', '13px', `${scheme}/${tint}: chime label size`);
+      assertVal(chimeControls, 'display', 'flex', `${scheme}/${tint}: trailing controls group flex`);
+      assertVal(chimeControls, 'flex', '1 1 auto', `${scheme}/${tint}: controls group fills remainder`);
+      assertVal(chimeControls, 'justify-content', 'flex-end', `${scheme}/${tint}: picker + Test flush right`);
+      assertVal(chimeControls, 'gap', '8px', `${scheme}/${tint}: picker/Test gap`);
+      assertVal(chimeControls, 'margin-left', 'auto', `${scheme}/${tint}: right-column auto alignment`);
+      assertVal(picker, 'position', 'relative', `${scheme}/${tint}: picker positioned`);
+      assertVal(picker, 'flex', '0 1 208px', `${scheme}/${tint}: picker flexible 208px basis`);
+      assertVal(picker, 'width', '208px', `${scheme}/${tint}: picker width`);
+      assertVal(picker, 'max-width', '208px', `${scheme}/${tint}: picker max width`);
+      assertVal(chimeTest, 'display', 'inline-flex', `${scheme}/${tint}: Test button inline flex`);
+      assertVal(chimeTest, 'align-items', 'center', `${scheme}/${tint}: Test centers label`);
+      assertVal(chimeTest, 'justify-content', 'center', `${scheme}/${tint}: Test centers label horizontally`);
+      assertVal(chimeTest, 'flex', '0 0 auto', `${scheme}/${tint}: Test does not shrink/grow`);
+      assertVal(chimeTest, 'min-width', '52px', `${scheme}/${tint}: Test minimum width`);
+      assertVal(chimeTest, 'height', '32px', `${scheme}/${tint}: Test height`);
+      assertVal(chimeTest, 'padding', '0 12px', `${scheme}/${tint}: Test padding`);
+      assertVal(chimeTest, 'border-radius', '10px', `${scheme}/${tint}: Test rounded glass`);
+      assertVal(chimeTest, 'font-size', '12px', `${scheme}/${tint}: Test label size`);
+      assertVal(chimeTest, 'font-weight', '600', `${scheme}/${tint}: Test weight`);
+      // When Sound is absent, the standalone Test row still aligns its nested controls to the same right edge.
+      const testOnlyRow = append(doc.body, h('div', { classes: ['dsh-gg-chime-row', 'dsh-gg-chime-row--test-only'], attrs: { 'data-setting': 'chimeSound', 'data-trailing-group': 'true' } }));
+      const testOnlyControls = append(testOnlyRow, h('div', { classes: ['dsh-gg-chime-controls', 'dsh-gg-chime-controls--test-only'] }));
+      const testOnlyButton = append(testOnlyControls, h('button', { classes: ['dsh-gg-test-cue', 'dsh-gg-chime-test'] }));
+      assertVal(testOnlyRow, 'justify-content', 'flex-end', `${scheme}/${tint}: test-only row right aligned`);
+      assertVal(testOnlyControls, 'flex', '1 1 auto', `${scheme}/${tint}: test-only controls group fills right column`);
+      assertVal(testOnlyControls, 'justify-content', 'flex-end', `${scheme}/${tint}: test-only controls right aligned`);
+      assertVal(testOnlyControls, 'margin-left', 'auto', `${scheme}/${tint}: test-only controls auto pushed right`);
+      assert.equal(cueRaw(css.longhand(testOnlyButton, 'min-width', normal)), '52px');
+      assert.equal(cueRaw(css.longhand(testOnlyButton, 'border-radius', normal)), '10px');
     }
   }
 });
