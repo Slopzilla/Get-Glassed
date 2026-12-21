@@ -1,5 +1,5 @@
 'use strict';
-// Executable behavioral checks for Get Glassed! v2.2.7 hardening.
+// Executable behavioral checks for Get Glassed! v2.2.8 visual cohesion.
 // Dependency-free (Node built-ins only). Complements tests/run.cjs:
 //   * production CSS is parsed and cascaded against simulated DOM / OS media,
 //   * runtime code is captured from the built client and executed with fake
@@ -839,7 +839,7 @@ test('CSS motion & cue states', 'running overlay chooses travel pulse normally a
   }
 });
 
-test('CSS motion & cue states', 'v2.2.7 unfocused or background-hidden windows keep an active pulse running (travel normally, opacity fade under reduced motion) instead of freezing', () => {
+test('CSS motion & cue states', 'v2.2.8 unfocused or background-hidden windows keep an active pulse running (travel normally, opacity fade under reduced motion) instead of freezing', () => {
   for (const variant of [{ paused: true }, { hidden: true }, { paused: true, hidden: true }]) {
     const label = JSON.stringify(variant);
     {
@@ -1472,12 +1472,12 @@ test('Custom chime transactions', 'Cordis-style ctx.chimeStore reads that throw 
 // ===========================================================================
 // 6. Schema, presets, reset scope and legacy migration
 // ===========================================================================
-test('Schema, presets & reset', 'v2.2.7 manifest agrees everywhere and the Standard density preset (dim 40) equals a fresh default profile', async () => {
-  assert.equal(pkg.version, '2.2.7');
+test('Schema, presets & reset', 'v2.2.8 manifest agrees everywhere and the Standard density preset (dim 40) equals a fresh default profile', async () => {
+  assert.equal(pkg.version, '2.2.8');
   assert.equal(schema.version, pkg.version);
   assert.equal(t.SCHEMA.version, pkg.version);
   assert.equal(api.GET_GLASSED_VERSION, pkg.version);
-  assert.ok(clientSource.includes('"version":"2.2.7"'));
+  assert.ok(clientSource.includes('"version":"2.2.8"'));
   const preset = schema.glassDensityPresets.standard;
   const runtimePreset = t.GLASS_DENSITY_PRESETS.standard;
   assert.deepEqual({ ...preset }, { glassDensity: 'standard', surfaceOpacity: 82, rimLight: 78, blur: 18, dim: 40 });
@@ -2825,14 +2825,18 @@ test('Workbench maximized layout', 'normal right dock stays translucent tint-awa
   }
 });
 
-test('Workbench maximized layout', 'v2.2.7 stylesheet metrics: 76 :has() after cue focus-gate removal, zero CSS filters, seven keyframes, all host aliases resolved', () => {
+test('Workbench maximized layout', 'v2.2.8 stylesheet metrics: 68 :has(), zero CSS filters/positive backdrop effects, seven keyframes, final importance and all 251 host aliases resolved', () => {
   const code = stripCssComments(expandedCss);
-  assert.equal((code.match(/:has\(/g) || []).length, 76, ':has() count reflects removal of four cue focus/hidden gates');
+  assert.equal((code.match(/:has\(/g) || []).length, 68, ':has() count after v2.2.8 dead-CSS cleanup');
   assert.equal((code.match(/(?<![-\w])filter\s*:/g) || []).length, 0, 'zero theme CSS filter properties');
+  for (const match of code.matchAll(/(?:-webkit-)?backdrop-filter\s*:\s*([^;}]+)/g)) {
+    assert.match(match[1].trim(), /^none(?:\s*!important)?$/i, `only backdrop-filter:none is allowed, got ${match[1].trim()}`);
+  }
   const frames = [...code.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)].map((match) => match[1]);
   assert.deepEqual(frames, ['dsh-gg-facet-start', 'dsh-gg-facet-beam', 'dsh-gg-facet-glint', 'dsh-gg-light-pulse', 'dsh-gg-cue-rim', 'dsh-gg-light-pulse-fade', 'gg-orbital-spin']);
-  assert.equal((code.match(/!important/g) || []).length, 1491, 'final v2.2.7 importance count (visual cue cleanup)');
+  assert.equal((code.match(/!important/g) || []).length, 1992, 'final v2.2.8 importance count after Context injection assistant-material alignment');
   assert.equal((code.match(/__GG_HOST_/g) || []).length, 0, 'every host alias in production CSS expanded');
+  assert.equal(Object.values(HOST_SELECTORS).reduce((count, group) => count + Object.keys(group).length, 0), 251, 'registry exposes 251 host aliases');
 });
 
 // ===========================================================================
@@ -3311,7 +3315,7 @@ test('Polish Start guide', 'active-theme hero watermark is display:none in Dark/
   const heroClass = hostClass('start_guide', 'hero');
   assert.equal(heroClass, 'p2k40q_hero', 'Start guide hero host alias added');
   assert.equal(ALIASES.start_guide_hero, 'p2k40q_hero');
-  assert.equal(Object.keys(ALIASES).length, 196, 'v2.2.6 alias map adds the eight telemetry popover classes (188 + 8)');
+  assert.equal(Object.keys(ALIASES).length, 251, 'v2.2.8 alias map adds 55 verified native-surface, polish, copy and process-row classes');
   assert.deepEqual(unresolvedAliases(rawCss), [], 'all production aliases resolve');
   const heroRule = sheet.rules.find((rule) => rule.selector === 'body.dsh-gg-active .p2k40q_hero');
   assert.ok(heroRule, 'production active-theme hero rule exists');
@@ -4324,9 +4328,9 @@ test('v2.2.6 cue threshold', 'hero active-to-done completion obeys default Minim
 });
 
 // ===========================================================================
-// 13. v2.2.7 authoritative completion state machine
+// 13. v2.2.8 authoritative completion state machine
 // ===========================================================================
-test('v2.2.7 completion state machine', 'idle baseline, observed run transitions, wall-clock minimum boundaries, dedupe and new-turn retrigger behave deterministically', () => {
+test('v2.2.8 completion state machine', 'idle baseline, observed run transitions, wall-clock minimum boundaries, dedupe and new-turn retrigger behave deterministically', () => {
   assert.equal(typeof t.createCompletionStateMachine, 'function');
   let now = 1000;
   const machine = t.createCompletionStateMachine({ now: () => now });
@@ -4400,7 +4404,7 @@ test('v2.2.7 completion state machine', 'idle baseline, observed run transitions
   assert.equal(instantDefault.outcome, 'completed');
 });
 
-test('v2.2.7 completion state machine', 'baseline-active boot/hydration closes silently; forget/reset re-baseline; diagnostics are bounded and defensive copies', () => {
+test('v2.2.8 completion state machine', 'baseline-active boot/hydration closes silently; forget/reset re-baseline; diagnostics are bounded and defensive copies', () => {
   let now = 0;
   const machine = t.createCompletionStateMachine({ now: () => now });
   // Boot/hydration/reload already running: baseline active never fires.
@@ -4462,7 +4466,7 @@ test('v2.2.7 completion state machine', 'baseline-active boot/hydration closes s
   assert.equal(machine.getObserved()[0].running, true, 'getObserved returns copies');
 });
 
-test('v2.2.7 completion state machine', 'error tokens, prompt/agent failures and non-completed outcomes suppress the turn; clean runs recover and wall-clock threshold is inclusive', () => {
+test('v2.2.8 completion state machine', 'error tokens, prompt/agent failures and non-completed outcomes suppress the turn; clean runs recover and wall-clock threshold is inclusive', () => {
   let now = 0;
   const machine = t.createCompletionStateMachine({ now: () => now });
   // Mid-run agent error marks the run failed even if later cleared before done.
@@ -4627,7 +4631,7 @@ function eventState(engine, id) {
   return snap ? { ...snap } : null;
 }
 
-test('v2.2.7 native sessions', 'ordinary chat with no timeline hero cues from authoritative running state across multi-step tool activity, honors wall-clock minimum/dedupe, and retriggers on the next turn', () => {
+test('v2.2.8 native sessions', 'ordinary chat with no timeline hero cues from authoritative running state across multi-step tool activity, honors wall-clock minimum/dedupe, and retriggers on the next turn', () => {
   let now = 0;
   const sessions = createFakeSessionsService({ useScopes: true });
   const chat = sessions.add('chat-main', { snapshot: { running: false } });
@@ -4715,7 +4719,7 @@ test('v2.2.7 native sessions', 'ordinary chat with no timeline hero cues from au
   } finally { h.engine.stop(); h.restore(); }
 });
 
-test('v2.2.7 native sessions', 'list/binding fallback tracks only retained sessions; unfocused/hidden windows fire completion immediately and wall-timer/fallback cleanup clears everything', () => {
+test('v2.2.8 native sessions', 'list/binding fallback tracks only retained sessions; unfocused/hidden windows fire completion immediately and wall-timer/fallback cleanup clears everything', () => {
   let now = 1000;
   const sessions = createFakeSessionsService({ useScopes: false });
   const main = sessions.add('retained-main', { snapshot: { running: false }, retained: true });
@@ -4787,7 +4791,7 @@ test('v2.2.7 native sessions', 'list/binding fallback tracks only retained sessi
   } finally { h.engine.stop(); h.restore(); }
 });
 
-test('v2.2.7 native sessions', 'boot/hydration and hot-reload baselines never fire; session switches to already-running sessions are silent; subagents excluded; newly observed turns fire and removal is clean', () => {
+test('v2.2.8 native sessions', 'boot/hydration and hot-reload baselines never fire; session switches to already-running sessions are silent; subagents excluded; newly observed turns fire and removal is clean', () => {
   let now = 10000;
   const sessions = createFakeSessionsService({ useScopes: true });
   // Boot/hydration: retained ordinary session is already running, with a replayed completed turn/end already in event history.
@@ -4883,7 +4887,7 @@ test('v2.2.7 native sessions', 'boot/hydration and hot-reload baselines never fi
   } finally { h.engine.stop(); h.restore(); }
 });
 
-test('v2.2.7 native sessions', 'abort/error/cancelled/blocked outcomes and agent or prompt error tokens suppress real engine cues, then clean runs recover; max-tokens is clean', () => {
+test('v2.2.8 native sessions', 'abort/error/cancelled/blocked outcomes and agent or prompt error tokens suppress real engine cues, then clean runs recover; max-tokens is clean', () => {
   let now = 0;
   const sessions = createFakeSessionsService({ useScopes: true });
   const chat = sessions.add('outcomes', { snapshot: { running: false } });
@@ -4959,7 +4963,7 @@ test('v2.2.7 native sessions', 'abort/error/cancelled/blocked outcomes and agent
   } finally { h.engine.stop(); h.restore(); }
 });
 
-test('v2.2.7 native sessions', 'late native sessions service: bounded 100ms retries acquire it when it appears, suppress DOM hero fallback throughout, stop at the 30s wall deadline, and cancel cleanly on engine stop', () => {
+test('v2.2.8 native sessions', 'late native sessions service: bounded 100ms retries acquire it when it appears, suppress DOM hero fallback throughout, stop at the 30s wall deadline, and cancel cleanly on engine stop', () => {
   const originalWarn = console.warn;
   const warnings = [];
   console.warn = (...args) => { warnings.push(args.map(String).join(' ')); };
@@ -5122,7 +5126,7 @@ function createFakeHtmlAudioEnv() {
   return env;
 }
 
-test('v2.2.7 audio cache', 'successful unlock proactively decodes and caches Pulse, Nova and custom audio on a running AudioContext; repeated previews reuse cached buffers without re-decoding', async () => {
+test('v2.2.8 audio cache', 'successful unlock proactively decodes and caches Pulse, Nova and custom audio on a running AudioContext; repeated previews reuse cached buffers without re-decoding', async () => {
   const profile = { ...t.PROFILE_DEFAULTS, completionCue: 'both', chimeVolume: 60, minRunDuration: 0 };
   for (const [sound, expectedBytes, duration] of [['pulse-courier', 178604, 0.62], ['nova-blip', 138284, 0.48]]) {
     const audio = createFakeAudioEnv({ resumeQueue: ['run'], decodeDuration: duration });
@@ -5198,7 +5202,7 @@ test('v2.2.7 audio cache', 'successful unlock proactively decodes and caches Pul
   } finally { h.engine.stop(); h.restore(); }
 });
 
-test('v2.2.7 HTMLAudio fallback', 'missing WebAudio, blocked activation, and pending/rejected/throwing resume use clean HTMLAudioElement fallback with embedded src and linear volume; ended/error/reject/teardown clean resources', async () => {
+test('v2.2.8 HTMLAudio fallback', 'missing WebAudio, blocked activation, and pending/rejected/throwing resume use clean HTMLAudioElement fallback with embedded src and linear volume; ended/error/reject/teardown clean resources', async () => {
   const profile = { ...t.PROFILE_DEFAULTS, completionCue: 'both', chimeVolume: 60, minRunDuration: 0 };
   const originalWarn = console.warn;
   console.warn = () => {};
@@ -5322,7 +5326,7 @@ test('v2.2.7 HTMLAudio fallback', 'missing WebAudio, blocked activation, and pen
   } finally { console.warn = originalWarn; }
 });
 
-test('v2.2.7 HTMLAudio fallback', 'custom chime HTMLAudio uses an object URL, revokes it on ended/teardown/rejection, and retries with built-in Pulse when custom playback rejects', async () => {
+test('v2.2.8 HTMLAudio fallback', 'custom chime HTMLAudio uses an object URL, revokes it on ended/teardown/rejection, and retries with built-in Pulse when custom playback rejects', async () => {
   const profile = { ...t.PROFILE_DEFAULTS, completionCue: 'chime', chimeVolume: 60, minRunDuration: 0 };
   const customBlob = new Blob([Buffer.alloc(2048, 1)], { type: 'audio/wav' });
   const originalWarn = console.warn;
@@ -5406,7 +5410,7 @@ test('v2.2.7 HTMLAudio fallback', 'custom chime HTMLAudio uses an object URL, re
   } finally { console.warn = originalWarn; }
 });
 
-test('v2.2.7 chime integrity', 'embedded Pulse/Nova chime assets and SHA-256 digests are preserved byte-for-byte through generated client exposure', () => {
+test('v2.2.8 chime integrity', 'embedded Pulse/Nova chime assets and SHA-256 digests are preserved byte-for-byte through generated client exposure', () => {
   const crypto = require('node:crypto');
   const expected = [
     ['pulse-courier', 'pulse-courier.wav', 178604, 'c9a189f1f87337f5f7cfe2ea4c79e1ec91369b657f8120d857a61465c747ed4e'],
@@ -5431,6 +5435,1202 @@ test('v2.2.7 chime integrity', 'embedded Pulse/Nova chime assets and SHA-256 dig
   // Custom transactional seams remain exported alongside rebuilt audio.
   for (const fn of ['persistChimeReplacement', 'persistChimeRemoval', 'createCompletionStateMachine', 'createCueEngine']) {
     assert.equal(typeof t[fn], 'function', `${fn} exported`);
+  }
+});
+
+// ===========================================================================
+// 14. v2.2.8 visual cohesion and dead-CSS cleanup
+// ===========================================================================
+function cueRaw(result) { return normalizedWhitespace(result.raw); }
+function cueResolved(result) { return normalizedWhitespace(result.resolved); }
+function assertRampColors(resolved, rgb, label) {
+  const needle = rgb.join(', ');
+  assert.ok(resolved.includes(needle), `${label}: resolved value should carry ramp RGB ${needle}, got ${resolved}`);
+}
+function assertNeutralRim(raw, label) {
+  assert.ok(!/--gg-accent|--gg-danger|status-error|crimson|#e11d|\berror\b/i.test(raw), `${label}: neutral restrained rim, no accent/error paint (${raw})`);
+}
+
+test('v2.2.8 visual cohesion', 'outer Settings receives the static sheen, tint-aware rim, revised density alpha and opaque EOF fallback while nested cards keep only the quieter shared settings fill', () => {
+  for (const scheme of ['dark', 'light']) {
+    for (const tint of ['neutral', 'cool']) {
+      const ramp = (tint === 'neutral' ? NEUTRAL_RAMP : COOL_RAMP)[scheme];
+      const dark = scheme === 'dark';
+      const doc = makeDocument({ scheme, surfaceOpacity: '0.82' });
+      applyRamp(doc, scheme, tint);
+      const normal = { media: MEDIA_NORMAL };
+      // v2.2.8 revises only the derived Settings density alpha; same tint ramp.
+      const alpha = css.longhand(doc.body, '--gg-settings-alpha', normal);
+      assert.equal(cueRaw(alpha), 'clamp(0.985, calc(0.925 + var(--gg-surf) * 0.075), 0.994)', `${scheme}/${tint}: new Settings density formula`);
+      assert.ok(cueResolved(alpha).includes('0.82 * 0.075'), `${scheme}/${tint}: alpha still follows runtime surface opacity`);
+      const fill = css.longhand(doc.body, '--gg-settings-fill', normal);
+      assert.ok(cueResolved(fill).includes(`rgba(${ramp.hi.join(', ')}, clamp(0.985`), `${scheme}/${tint}: fill top uses hi ramp and new density`);
+      assert.ok(cueResolved(fill).includes(`rgba(${ramp.mid.join(', ')}, clamp(0.985`), `${scheme}/${tint}: fill bottom uses mid ramp`);
+
+      const modal = append(doc.body, h('div', { attrs: { 'data-shortcut-modal': 'settings' } }));
+      const cards = ['panel', 'generalcard', 'modelscard', 'agentcard'].map((name) => append(modal, h('div', { classes: [hostClass('settings', name)] })));
+      const bg = css.longhand(modal, 'background', normal);
+      assert.equal(cueRaw(bg), 'var(--gg-settings-sheen), var(--gg-settings-fill)', `${scheme}/${tint}: outer sheen stacks over shared fill`);
+      assert.equal(bg.important, true);
+      if (dark) assert.ok(bg.selector.includes('[data-ds-dark-theme]') && !bg.selector.includes(':not([data-ds-dark-theme])'), `${scheme}: dark outer selector`);
+      else assert.ok(bg.selector.includes(':not([data-ds-dark-theme])'), `${scheme}: light outer selector`);
+      const sheen = dark
+        ? 'linear-gradient(138deg, rgba(255, 255, 255, 0.115) 0%, rgba(255, 255, 255, 0.025) 31%, transparent 64%, rgba(255, 255, 255, 0.032) 100%)'
+        : 'linear-gradient(138deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.065) 31%, transparent 64%, rgba(255, 255, 255, 0.07) 100%)';
+      assert.ok(cueResolved(bg).startsWith(sheen), `${scheme}/${tint}: static 138deg sheen resolves verbatim`);
+      assert.ok(!/animation/.test(cueRaw(css.longhand(modal, 'animation-name', normal))), `${scheme}/${tint}: sheen is never animated`);
+      assert.equal(cueRaw(css.longhand(modal, 'animation', normal)), '', `${scheme}/${tint}: no animation declaration on outer Settings`);
+      assertRampColors(cueResolved(bg), ramp.hi, `${scheme}/${tint}/outer/hi`);
+      assertRampColors(cueResolved(bg), ramp.mid, `${scheme}/${tint}/outer/mid`);
+      // Tint-aware rim and restrained elevation/top lip; never a blur.
+      const rim = css.longhand(modal, 'border-color', normal);
+      assert.equal(rim.important, true);
+      assert.equal(cueRaw(rim), dark ? 'color-mix(in srgb, rgb(var(--gg-neu-hi)) 78%, #ffffff)' : 'color-mix(in srgb, rgb(var(--gg-neu-lo)) 78%, #000000)');
+      assertRampColors(cueResolved(rim), dark ? ramp.hi : ramp.lo, `${scheme}/${tint}/outer/rim`);
+      const shadow = css.longhand(modal, 'box-shadow', normal);
+      assert.equal(shadow.important, true);
+      const shadowText = cueResolved(shadow);
+      assert.ok(shadowText.includes(dark ? 'rgba(255, 255, 255, 0.26)' : 'rgba(255, 255, 255, 0.66)'), `${scheme}/${tint}: top lip`);
+      assert.ok(shadowText.includes(dark ? '0 26px 64px -24px rgba(0, 0, 0, 0.82)' : '0 24px 58px -24px rgba(0, 0, 0, 0.38)'), `${scheme}/${tint}: restrained elevation`);
+      assert.ok(shadowText.includes(`rgba(${(dark ? ramp.hi : ramp.lo).join(', ')}, ${dark ? '0.22' : '0.26'})`), `${scheme}/${tint}: tint-aware ring`);
+      assert.ok(shadowText.includes(`rgba(${(dark ? ramp.hi : ramp.lo).join(', ')}, ${dark ? '0.28' : '0.34'})`), `${scheme}/${tint}: restrained outer bloom`);
+      assert.equal(cueRaw(css.longhand(modal, 'backdrop-filter', normal)), 'none');
+
+      // Normal nested cards keep the quieter shared S2 fill/hairline/shadow: no sheen, no new rim/elevation.
+      for (const card of cards) {
+        const cardBg = css.longhand(card, 'background', normal);
+        assert.equal(cueRaw(cardBg), 'var(--gg-settings-fill)', `${scheme}/${tint}: nested card keeps shared settings fill only`);
+        assert.equal(cardBg.important, true);
+        assert.ok(!cueResolved(cardBg).includes('138deg'), `${scheme}/${tint}: sheen is outer-only`);
+        assert.equal(cueRaw(css.longhand(card, 'box-shadow', normal)), 'var(--gg-s2-shadow)', `${scheme}/${tint}: card keeps shared S2 shadow`);
+        assert.equal(cueRaw(css.longhand(card, 'border-color', normal)), 'var(--gg-s2-border)', `${scheme}/${tint}: card keeps shared S2 border`);
+      }
+      // End-of-file OS winning layer: outer and nested cards become the same opaque solid.
+      const reduce = { media: MEDIA_REDUCE };
+      const outerOpaque = css.longhand(modal, 'background', reduce);
+      assert.equal(cueRaw(outerOpaque), 'var(--gg-dialog-solid)', `${scheme}/${tint}: EOF opaque outer fallback`);
+      assert.equal(outerOpaque.important, true);
+      assert.match(cueResolved(outerOpaque), OPAQUE_LITERAL, `${scheme}/${tint}: outer resolves opaque`);
+      assert.equal(cueRaw(css.longhand(modal, 'backdrop-filter', reduce)), 'none');
+      for (const card of cards) {
+        const opaque = css.longhand(card, 'background', reduce);
+        assert.equal(cueRaw(opaque), 'var(--gg-dialog-solid)', `${scheme}/${tint}: EOF opaque nested card fallback`);
+        assert.equal(opaque.important, true);
+        assert.equal(cueResolved(opaque), cueResolved(outerOpaque), `${scheme}/${tint}: outer/card use the same final opaque solid`);
+        assert.equal(cueRaw(css.longhand(card, 'backdrop-filter', reduce)), 'none');
+      }
+    }
+  }
+});
+
+test('v2.2.8 visual cohesion', 'inline code chips are subtle tinted glass and Pwsh command/output wells use recessed neutral glass with a restrained neutral header rim, not accent/error paint', () => {
+  for (const scheme of ['dark', 'light']) {
+    for (const tint of ['neutral', 'cool']) {
+      const ramp = (tint === 'neutral' ? NEUTRAL_RAMP : COOL_RAMP)[scheme];
+      const dark = scheme === 'dark';
+      const doc = makeDocument({ scheme });
+      applyRamp(doc, scheme, tint);
+      const normal = { media: MEDIA_NORMAL };
+      const reduce = { media: MEDIA_REDUCE };
+      // Markdown inline code sits in a non-pre paragraph; fenced pre>code is deliberately untouched.
+      const markdown = append(doc.body, h('div', { classes: [hostClass('timeline_tools', 'markdown')] }));
+      const paragraph = append(markdown, h('p'));
+      const chip = append(paragraph, h('code'));
+      const pre = append(markdown, h('pre'));
+      const fenced = append(pre, h('code'));
+      const chipBg = css.longhand(chip, 'background', normal);
+      assert.equal(chipBg.important, true);
+      assert.equal(cueRaw(chipBg), dark ? 'rgba(var(--gg-neu-hi), 0.20)' : 'rgba(var(--gg-neu-lo), 0.16)', `${scheme}/${tint}: subtle inline chip fill`);
+      assert.equal(cueResolved(chipBg), `rgba(${(dark ? ramp.hi : ramp.lo).join(', ')}, ${dark ? '0.20' : '0.16'})`);
+      const chipBorder = css.longhand(chip, 'border-color', normal);
+      assert.equal(chipBorder.important, true);
+      assert.equal(cueRaw(chipBorder), dark ? 'rgba(var(--gg-neu-hi), 0.44)' : 'rgba(var(--gg-neu-lo), 0.46)');
+      assertRampColors(cueResolved(chipBorder), dark ? ramp.hi : ramp.lo, `${scheme}/${tint}/chip/rim`);
+      const chipShadow = css.longhand(chip, 'box-shadow', normal);
+      assert.equal(cueRaw(chipShadow), dark ? 'inset 0 1px 0 rgba(255, 255, 255, 0.10)' : 'inset 0 1px 0 rgba(255, 255, 255, 0.38)');
+      assert.equal(chipShadow.important, true);
+      assert.equal(cueRaw(css.longhand(chip, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      assert.ok(!/--gg-accent/.test(cueRaw(chipBg) + cueRaw(chipBorder)), `${scheme}/${tint}: chip stays neutral, not jewelry`);
+      for (const prop of ['background', 'border-color', 'box-shadow']) {
+        assert.equal(css.longhand(fenced, prop, normal).raw, null, `${scheme}/${tint}: fenced pre>code untouched by chip recipe (${prop})`);
+      }
+      // EOF opaque chips.
+      const opaqueChip = css.longhand(chip, 'background', reduce);
+      assert.equal(opaqueChip.important, true);
+      assert.equal(cueRaw(opaqueChip), dark ? 'rgb(var(--gg-neu-hi))' : 'rgb(var(--gg-neu-lo))');
+      assert.equal(cueResolved(opaqueChip), `rgb(${(dark ? ramp.hi : ramp.lo).join(', ')})`);
+      assert.equal(cueRaw(css.longhand(chip, 'border-color', reduce)), dark ? 'rgb(var(--gg-neu-mid))' : 'rgb(var(--gg-neu-lo))');
+      assert.equal(cueRaw(css.longhand(chip, 'box-shadow', reduce)), 'none');
+      assert.equal(css.longhand(fenced, 'background', reduce).raw, null, `${scheme}/${tint}: fenced code still untouched under reduce`);
+
+      const block = append(doc.body, h('div', { classes: [hostClass('timeline_tools', 'block_4')] }));
+      const nestedOutput = append(block, h('div', { classes: [hostClass('timeline_tools', 'output')] }));
+      const nestedCommand = append(block, h('div', { classes: [hostClass('timeline_tools', 'command')] }));
+      const standaloneOutput = append(doc.body, h('div', { classes: [hostClass('timeline_tools', 'output')] }));
+      const standaloneCommand = append(doc.body, h('div', { classes: [hostClass('timeline_tools', 'command')] }));
+      const header = append(doc.body, h('div', { classes: [hostClass('timeline_tools', 'header_2')] }));
+      const expectedRim = dark ? 'color-mix(in srgb, rgb(var(--gg-neu-hi)) 72%, #ffffff)' : 'color-mix(in srgb, rgb(var(--gg-neu-lo)) 78%, #000000)';
+      for (const [label, well] of [['block', block], ['standalone output', standaloneOutput]]) {
+        const bg = css.longhand(well, 'background', normal);
+        assert.equal(bg.important, true, `${scheme}/${tint}/${label}: glass well important`);
+        assert.equal(cueRaw(bg), dark
+          ? 'linear-gradient(180deg, rgba(var(--gg-neu-hi), 0.64) 0%, rgba(var(--gg-neu-mid), 0.76) 100%)'
+          : 'linear-gradient(180deg, rgba(var(--gg-neu-hi), 0.82) 0%, rgba(var(--gg-neu-mid), 0.68) 100%)', `${scheme}/${tint}/${label}: denser structural neutral gradient`);
+        assertRampColors(cueResolved(bg), ramp.hi, `${scheme}/${tint}/${label}/hi`);
+        assertRampColors(cueResolved(bg), ramp.mid, `${scheme}/${tint}/${label}/mid`);
+        assert.ok(cueResolved(bg).includes(`rgba(${ramp.hi.join(', ')}, ${dark ? '0.64' : '0.82'})`), `${scheme}/${tint}/${label}: dense upper glass stop`);
+        assert.ok(cueResolved(bg).includes(`rgba(${ramp.mid.join(', ')}, ${dark ? '0.76' : '0.68'})`), `${scheme}/${tint}/${label}: dense lower glass stop`);
+        assert.equal(css.longhand(well, 'border-radius', normal).raw, '16px');
+        assert.equal(css.longhand(well, 'border-radius', normal).important, true);
+        const rimVar = css.longhand(well, '--gg-pwsh-rim', normal);
+        assert.equal(cueRaw(rimVar), expectedRim, `${scheme}/${tint}/${label}: tint-aware neutral rim variable`);
+        assertRampColors(cueResolved(rimVar), dark ? ramp.hi : ramp.lo, `${scheme}/${tint}/${label}/rimVar`);
+        const border = css.longhand(well, 'border', normal);
+        assert.equal(border.important, true);
+        assert.ok(cueRaw(border).includes('var(--gg-pwsh-rim) 38%'), `${scheme}/${tint}/${label}: framed restrained neutral border recipe`);
+        if (!dark) assert.ok(cueRaw(css.longhand(well, 'border-color', normal)).includes('var(--gg-pwsh-rim) 44%'), `${scheme}/${tint}/${label}: light mode softens rim to 44% mix`);
+        assertNeutralRim(cueRaw(border) + cueResolved(border), `${scheme}/${tint}/${label}`);
+        const shadow = css.longhand(well, 'box-shadow', normal);
+        assert.equal(shadow.important, true);
+        assert.ok(cueResolved(shadow).includes(dark ? 'rgba(0, 0, 0, 0.58)' : 'rgba(255, 255, 255, 0.62)'), `${scheme}/${tint}/${label}: framed depth/lip`);
+        assertNeutralRim(cueResolved(shadow), `${scheme}/${tint}/${label}/shadow`);
+      }
+      // Final polish removes the command trough box: both outputs and commands are paint-free over the shared well.
+      for (const [label, child] of [['nested output', nestedOutput], ['nested command', nestedCommand]]) {
+        const bg = css.longhand(child, 'background', normal);
+        assert.equal(cueRaw(bg), 'transparent', `${scheme}/${tint}/${label}: transparent, no stacked trough fill`);
+        assert.equal(bg.important, true);
+        assert.equal(cueRaw(css.longhand(child, 'box-shadow', normal)), 'none');
+        if (label === 'nested output') {
+          assert.equal(cueRaw(css.longhand(child, 'border', normal)), '0', `${scheme}/${tint}: nested output drops all framing`);
+          assert.equal(css.longhand(child, 'border', normal).important, true);
+        }
+      }
+      // Standalone command input is likewise transparent with no inset box-shadow or trough geometry.
+      const commandBg = css.longhand(standaloneCommand, 'background', normal);
+      assert.equal(commandBg.important, true);
+      assert.equal(cueRaw(commandBg), 'transparent', `${scheme}/${tint}: command has no trough fill`);
+      assert.equal(cueResolved(commandBg), 'transparent');
+      assert.equal(cueRaw(css.longhand(standaloneCommand, 'background-image', normal)), 'none');
+      assert.equal(css.longhand(standaloneCommand, 'background-image', normal).important, true);
+      for (const [prop, expected] of [['border', '0'], ['border-radius', '0'], ['box-shadow', 'none']]) {
+        const clear = css.longhand(standaloneCommand, prop, normal);
+        assert.equal(cueRaw(clear), expected, `${scheme}/${tint}: command ${prop} cleared`);
+        assert.equal(clear.important, true);
+      }
+      assert.equal(cueRaw(css.longhand(standaloneCommand, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      for (const [prop, expected] of [['background', 'transparent'], ['background-image', 'none'], ['box-shadow', 'none']]) {
+        assert.equal(cueRaw(css.longhand(standaloneCommand, prop, reduce)), expected, `${scheme}/${tint}: reduced command stays paint-free (${prop})`);
+      }
+      // Expanded Pwsh header: canonical tint-aware opaque mid ramp, normal both modes; warm hardcode removed.
+      const headerBg = css.longhand(header, 'background', normal);
+      assert.equal(headerBg.important, true);
+      assert.equal(cueRaw(headerBg), 'rgb(var(--gg-neu-mid))', `${scheme}/${tint}: sticky header uses canonical tint-aware ramp`);
+      assert.equal(cueResolved(headerBg), `rgb(${ramp.mid.join(', ')})`, `${scheme}/${tint}: sticky header resolves opaque mode/tint neutral`);
+      assert.ok(!/rgba\(|transparent|gradient/.test(cueResolved(headerBg)), `${scheme}/${tint}: header mask has no alpha or gradient`);
+      assert.ok(!rawCss.includes('rgb(37, 34, 31)') && !rawCss.includes('rgb(37,34,31)'), 'hardcoded warm charcoal removed from canonical CSS');
+      if (tint === 'neutral') {
+        const neutral = cueResolved(headerBg).match(/rgb\((\d+), (\d+), (\d+)\)/).slice(1).map(Number);
+        assert.ok(neutral[0] === neutral[1] && neutral[1] === neutral[2], `${scheme}: Neutral header stays equal-channel`);
+      } else {
+        const cool = cueResolved(headerBg).match(/rgb\((\d+), (\d+), (\d+)\)/).slice(1).map(Number);
+        assert.ok(cool[2] > cool[1] && cool[1] > cool[0], `${scheme}: Cool header keeps intended slate tint`);
+      }
+      const headerImage = css.longhand(header, 'background-image', normal);
+      assert.equal(cueRaw(headerImage), 'none', `${scheme}/${tint}: sticky header clears native gradient/image wash`);
+      assert.equal(headerImage.important, true);
+      assert.equal(cueRaw(css.longhand(header, '--gg-pwsh-rim', normal)), expectedRim);
+      assert.equal(cueRaw(css.longhand(header, 'border', normal)), '0');
+      assert.equal(css.longhand(header, 'border', normal).important, true);
+      assert.equal(cueRaw(css.longhand(header, 'outline', normal)), '0');
+      const bottom = css.longhand(header, 'border-bottom', normal);
+      assert.equal(cueRaw(bottom), '1px solid color-mix(in srgb, var(--gg-pwsh-rim) 30%, transparent)');
+      if (!dark) assert.equal(cueRaw(css.longhand(header, 'border-bottom-color', normal)), 'color-mix(in srgb, var(--gg-pwsh-rim) 34%, transparent)', 'light header hairline stays restrained at 34%');
+      assertNeutralRim(cueRaw(bottom) + cueResolved(bottom), `${scheme}/${tint}/header/bottom`);
+      assert.ok(cueResolved(bottom).includes(`rgb(${(dark ? ramp.hi : ramp.lo).join(', ')}) ${dark ? '72' : '78'}%`), `${scheme}/${tint}: header hairline follows ramp`);
+      const headerShadow = css.longhand(header, 'box-shadow', normal);
+      assert.equal(headerShadow.important, true);
+      assertNeutralRim(cueRaw(headerShadow) + cueResolved(headerShadow), `${scheme}/${tint}/header/shadow`);
+      assert.ok(cueResolved(headerShadow).includes(dark ? `color-mix(in srgb, rgb(${ramp.hi.join(', ')}) 72%, #ffffff) 28%` : 'rgba(255, 255, 255, 0.56)'), `${scheme}/${tint}: restrained header lip`);
+      // Sticky stacking/mask contract: the block isolates the header's z7 sticky layer above scrolling stdout.
+      assert.equal(css.longhand(block, 'isolation', normal).raw, 'isolate', `${scheme}/${tint}: Pwsh block creates an isolated stacking context`);
+      assert.equal(cueRaw(css.longhand(block, 'overflow', normal)), 'clip', `${scheme}/${tint}: framed Pwsh block clips overflow`);
+      assert.equal(css.longhand(block, 'border-radius', normal).raw, '16px');
+      assert.equal(css.longhand(header, 'position', normal).raw, 'sticky', `${scheme}/${tint}: expanded command header remains sticky`);
+      assert.equal(css.longhand(header, 'z-index', normal).raw, '7');
+      assert.notEqual(css.longhand(standaloneOutput, 'position', normal).raw, 'sticky', `${scheme}/${tint}: stdout/output is not sticky`);
+      assert.notEqual(css.longhand(nestedOutput, 'position', normal).raw, 'sticky', `${scheme}/${tint}: nested stdout/output is not sticky`);
+      // EOF reduced transparency: opaque neutral wells/chips/header, nested regions still share the outer well.
+      const opaqueBlock = css.longhand(block, 'background', reduce);
+      assert.equal(cueRaw(opaqueBlock), dark ? 'rgb(var(--gg-neu-mid))' : 'rgb(var(--gg-neu-hi))');
+      assert.equal(cueResolved(opaqueBlock), `rgb(${(dark ? ramp.mid : ramp.hi).join(', ')})`);
+      assert.equal(cueRaw(css.longhand(block, 'border-color', reduce)), dark ? 'rgb(var(--gg-neu-hi))' : 'rgb(var(--gg-neu-lo))');
+      assert.equal(cueRaw(css.longhand(block, 'box-shadow', reduce)), 'none');
+      const opaqueOutput = css.longhand(standaloneOutput, 'background', reduce);
+      assert.equal(opaqueOutput.important, true);
+      assert.equal(cueRaw(opaqueOutput), dark ? 'rgb(var(--gg-neu-mid))' : 'rgb(var(--gg-neu-hi))');
+      assert.equal(cueResolved(opaqueOutput), `rgb(${(dark ? ramp.mid : ramp.hi).join(', ')})`);
+      assert.equal(cueRaw(css.longhand(nestedOutput, 'background', reduce)), 'transparent');
+      assert.equal(cueRaw(css.longhand(nestedCommand, 'background', reduce)), 'transparent');
+      const opaqueHeader = css.longhand(header, 'background', reduce);
+      assert.equal(opaqueHeader.important, true);
+      assert.equal(cueRaw(opaqueHeader), dark ? 'rgb(var(--gg-neu-lo))' : 'rgb(var(--gg-neu-mid))', `${scheme}/${tint}: reduced header keeps intended neutral tint`);
+      assert.equal(cueResolved(opaqueHeader), `rgb(${(dark ? ramp.lo : ramp.mid).join(', ')})`);
+      assert.equal(cueRaw(css.longhand(header, 'border-color', reduce)), 'transparent');
+      assert.equal(cueRaw(css.longhand(header, 'border-bottom-color', reduce)), dark ? 'rgb(var(--gg-neu-hi))' : 'rgb(var(--gg-neu-lo))');
+      assert.equal(cueRaw(css.longhand(header, 'box-shadow', reduce)), 'none');
+    }
+  }
+});
+
+test('v2.2.8 visual cohesion', 'Automation recommended tiles are frosted neutral glass and Plugins segmented tabs plus both Add-plugin split chevron halves share a unified fill, contrast, divider and focus treatment', () => {
+  for (const scheme of ['dark', 'light']) {
+    for (const tint of ['neutral', 'cool']) {
+      const ramp = (tint === 'neutral' ? NEUTRAL_RAMP : COOL_RAMP)[scheme];
+      const dark = scheme === 'dark';
+      const doc = makeDocument({ scheme });
+      applyRamp(doc, scheme, tint);
+      const normal = { media: MEDIA_NORMAL };
+      const reduce = { media: MEDIA_REDUCE };
+      const hover = { media: MEDIA_NORMAL, states: new Set(['hover']) };
+      const focus = { media: MEDIA_NORMAL, states: new Set(['focus-visible']) };
+      // Automation -> Recommended icon tiles.
+      const tile = append(doc.body, h('div', { classes: [hostClass('automation_tasks', 'tile')] }));
+      assert.equal(css.longhand(tile, 'width', normal).raw, '40px');
+      assert.equal(css.longhand(tile, 'height', normal).raw, '40px');
+      const tileBg = css.longhand(tile, 'background', normal);
+      assert.equal(tileBg.important, true);
+      assert.equal(cueRaw(tileBg), dark
+        ? 'linear-gradient(180deg,rgba(var(--gg-neu-hi),.30),rgba(var(--gg-neu-hi),.16))'
+        : 'linear-gradient(180deg,rgba(var(--gg-neu-hi),.66),rgba(var(--gg-neu-hi),.40))');
+      assert.ok(cueResolved(tileBg).includes(`rgba(${ramp.hi.join(', ')},.30)`) || cueResolved(tileBg).includes(`rgba(${ramp.hi.join(', ')},.66)`), `${scheme}/${tint}: tile resolves tint-aware glass top`);
+      assert.ok(cueResolved(tileBg).includes(`rgba(${ramp.hi.join(', ')},.16)`) || cueResolved(tileBg).includes(`rgba(${ramp.hi.join(', ')},.40)`), `${scheme}/${tint}: tile resolves tint-aware glass bottom`);
+      const tileBorder = css.longhand(tile, 'border-color', normal);
+      assert.equal(tileBorder.important, true);
+      assert.equal(cueRaw(tileBorder), dark ? 'rgba(var(--gg-neu-hi),.34)' : 'rgba(var(--gg-neu-lo),.42)');
+      assert.equal(cueResolved(tileBorder), `rgba(${(dark ? ramp.hi : ramp.lo).join(', ')},${dark ? '.34' : '.42'})`);
+      assert.equal(css.longhand(tile, 'border-radius', normal).raw, '12px');
+      assert.equal(css.longhand(tile, 'border-radius', normal).important, true);
+      assert.equal(css.longhand(tile, 'display', normal).raw, 'inline-flex');
+      const tileShadow = css.longhand(tile, 'box-shadow', normal);
+      assert.equal(tileShadow.important, true);
+      assert.ok(cueResolved(tileShadow).includes(dark ? 'rgba(255,255,255,.20)' : 'rgba(255,255,255,.66)'), `${scheme}/${tint}: tile top lip`);
+      assert.ok(cueResolved(tileShadow).includes(dark ? 'rgba(0,0,0,.46)' : 'rgba(0,0,0,.28)'), `${scheme}/${tint}: tile restrained depth`);
+      assert.equal(cueRaw(css.longhand(tile, 'color', normal)), 'var(--dsw-alias-label-secondary)');
+      assert.ok(!/--gg-accent/.test(cueRaw(tileBg) + cueRaw(tileBorder)), `${scheme}/${tint}: unselected icon tile stays neutral`);
+      // Automation EOF opaque neutral tile.
+      const tileOpaque = css.longhand(tile, 'background', reduce);
+      assert.equal(tileOpaque.important, true);
+      assert.equal(cueRaw(tileOpaque), dark ? 'rgb(var(--gg-neu-mid))' : 'rgb(var(--gg-neu-hi))');
+      assert.equal(cueResolved(tileOpaque), `rgb(${(dark ? ramp.mid : ramp.hi).join(', ')})`);
+      assert.equal(cueRaw(css.longhand(tile, 'border-color', reduce)), dark ? 'rgb(var(--gg-neu-hi))' : 'rgb(var(--gg-neu-lo))');
+      assert.equal(cueRaw(css.longhand(tile, 'box-shadow', reduce)), 'none');
+
+      // Plugins / native SegmentedTabs scoped to the Plugins tab list.
+      const pageList = append(doc.body, h('div', { classes: [hostClass('plugins_page', 'page_tab_list'), hostClass('native_controls', 'segmented_tabs')] }));
+      const indicator = append(pageList, h('div', { classes: [hostClass('native_controls', 'segmented_indicator')] }));
+      const selectedTab = append(pageList, h('button', { classes: [hostClass('native_controls', 'segmented_tab')], attrs: { 'aria-selected': 'true' } }));
+      const idleTab = append(pageList, h('button', { classes: [hostClass('native_controls', 'segmented_tab')], attrs: { 'aria-selected': 'false' } }));
+      const tabsBg = css.longhand(pageList, 'background', normal);
+      assert.equal(tabsBg.important, true);
+      assert.equal(cueRaw(tabsBg), 'rgba(var(--gg-neu-lo),.48)', `${scheme}/${tint}: recessed segmented track`);
+      assert.equal(cueResolved(tabsBg), `rgba(${ramp.lo.join(', ')},.48)`);
+      assert.equal(cueRaw(css.longhand(pageList, 'border-color', normal)), 'rgba(var(--gg-neu-hi),.18)');
+      assert.equal(css.longhand(pageList, 'border-radius', normal).raw, '12px');
+      assert.equal(css.longhand(pageList, 'padding', normal).raw, '4px');
+      assert.equal(cueRaw(css.longhand(pageList, 'box-shadow', normal)), dark
+        ? 'inset 0 1px 2px rgba(0,0,0,.26),inset 0 0 0 .5px rgba(var(--gg-neu-hi),.16)'
+        : 'inset 0 1px 2px rgba(0,0,0,.12),inset 0 0 0 .5px rgba(var(--gg-neu-hi),.24)');
+      const indicatorBg = css.longhand(indicator, 'background', normal);
+      assert.equal(indicatorBg.important, true);
+      assert.equal(cueRaw(indicatorBg), 'linear-gradient(180deg,rgba(var(--gg-neu-hi),.50),rgba(var(--gg-neu-hi),.32))');
+      assert.ok(cueResolved(indicatorBg).includes(`rgba(${ramp.hi.join(', ')},.50)`), `${scheme}/${tint}: frosted indicator top`);
+      assert.ok(cueResolved(indicatorBg).includes(`rgba(${ramp.hi.join(', ')},.32)`), `${scheme}/${tint}: frosted indicator bottom`);
+      const indicatorRim = css.longhand(indicator, 'border-color', normal);
+      assert.equal(indicatorRim.important, true);
+      assert.equal(cueRaw(indicatorRim), 'color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 38%,rgba(var(--gg-neu-hi),.50))');
+      assert.ok(cueResolved(indicatorRim).includes(`rgba(${ramp.hi.join(', ')},.50)`), `${scheme}/${tint}: accent hairline keeps neutral body`);
+      assert.ok(/38%/.test(cueResolved(indicatorRim)) && /#[0-9a-f]{6}|rgb\(/i.test(cueResolved(indicatorRim)), `${scheme}/${tint}: gemstone accent only as fine rim`);
+      assert.equal(css.longhand(indicator, 'border-radius', normal).raw, '8px');
+      assert.equal(cueRaw(css.longhand(indicator, 'box-shadow', normal)), 'inset 0 1px 0 rgba(255,255,255,.24),0 2px 5px -3px rgba(0,0,0,.42)');
+      assert.equal(css.longhand(selectedTab, 'height', normal).raw, '34px');
+      assert.equal(css.longhand(selectedTab, 'min-height', normal).raw, '34px');
+      assert.equal(css.longhand(selectedTab, 'border-radius', normal).raw, '8px');
+      assert.equal(css.longhand(selectedTab, 'border-radius', normal).important, true);
+      assert.equal(cueRaw(css.longhand(idleTab, 'color', normal)), 'var(--dsw-alias-label-secondary)');
+      assert.equal(css.longhand(idleTab, 'color', normal).important, true);
+      assert.equal(cueRaw(css.longhand(selectedTab, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      assert.equal(css.longhand(selectedTab, 'color', normal).important, true);
+      assert.equal(css.longhand(selectedTab, 'font-weight', normal).raw, '500');
+      assert.equal(css.longhand(selectedTab, 'font-weight', normal).important, true);
+      assert.equal(css.longhand(idleTab, 'font-weight', normal).raw, '500');
+      assert.equal(css.longhand(idleTab, 'font-weight', normal).important, false);
+      const tabHover = css.longhand(idleTab, 'background', hover);
+      assert.equal(cueRaw(tabHover), 'rgba(var(--gg-neu-hi),.18)', `${scheme}/${tint}: unselected hover wash`);
+      assert.equal(cueResolved(tabHover), `rgba(${ramp.hi.join(', ')},.18)`);
+      assert.equal(cueRaw(css.longhand(selectedTab, 'background', hover)), '', `${scheme}/${tint}: selected tab does not receive unselected hover wash`);
+      // EOF opaque tabs, pill and selected-state contrast preserved.
+      for (const [el, expectedBg, expectedBorder] of [[pageList, 'rgb(var(--gg-neu-lo))', 'rgb(var(--gg-neu-mid))'], [indicator, 'rgb(var(--gg-neu-hi))', 'rgb(var(--gg-neu-hi))']]) {
+        const opaque = css.longhand(el, 'background', reduce);
+        assert.equal(opaque.important, true);
+        assert.equal(cueRaw(opaque), expectedBg);
+        assert.equal(cueRaw(css.longhand(el, 'border-color', reduce)), expectedBorder);
+        assert.equal(cueRaw(css.longhand(el, 'box-shadow', reduce)), 'none');
+      }
+      assert.equal(cueResolved(css.longhand(pageList, 'background', reduce)), `rgb(${ramp.lo.join(', ')})`);
+      assert.equal(cueResolved(css.longhand(indicator, 'background', reduce)), `rgb(${ramp.hi.join(', ')})`);
+      assert.equal(cueRaw(css.longhand(selectedTab, 'color', reduce)), 'var(--dsw-alias-label-primary)', 'selected ink survives opaque fallback');
+      assert.equal(cueRaw(css.longhand(idleTab, 'color', reduce)), 'var(--dsw-alias-label-secondary)', 'secondary ink survives opaque fallback');
+
+      // Add plugin split dropdown: primary and chevron share one neutral face and one primary ink.
+      const addGroup = append(doc.body, h('div', { classes: [hostClass('plugins_page', 'add_group')] }));
+      const primary = append(addGroup, h('button', { classes: [hostClass('plugins_page', 'add_primary')] }));
+      const chevron = append(addGroup, h('button', { classes: [hostClass('plugins_page', 'add_more')] }));
+      assert.equal(cueRaw(css.longhand(addGroup, 'display', normal)), 'inline-flex');
+      assert.equal(cueRaw(css.longhand(addGroup, 'align-items', normal)), 'stretch');
+      assert.equal(css.longhand(addGroup, 'gap', normal).raw, '0');
+      for (const [label, half] of [['primary', primary], ['chevron', chevron]]) {
+        for (const prop of ['background', 'background-image']) {
+          const fillWinner = css.longhand(half, prop, normal);
+          assert.equal(cueRaw(fillWinner), 'var(--gg-s2-fill-hover)', `${scheme}/${tint}/${label}: shared split-button fill (${prop})`);
+          assert.equal(fillWinner.important, true);
+          assert.ok(cueResolved(fillWinner).includes(`rgba(${ramp.hi.join(', ')}`), `${scheme}/${tint}/${label}: frosted face uses tint-aware hi ramp`);
+        }
+        assert.equal(css.longhand(half, 'height', normal).raw, '32px');
+        assert.equal(css.longhand(half, 'min-height', normal).raw, '32px');
+        assert.equal(cueRaw(css.longhand(half, 'border', normal)), '1px solid var(--gg-s2-border)');
+        assert.equal(cueRaw(css.longhand(half, 'color', normal)), 'var(--dsw-alias-label-primary)', `${scheme}/${tint}/${label}: both halves primary ink`);
+        assert.equal(css.longhand(half, 'color', normal).important, true);
+        assert.equal(cueRaw(css.longhand(half, 'text-shadow', normal)), 'none');
+        assert.equal(cueRaw(css.longhand(half, 'font-weight', normal)), '500');
+        assert.ok(cueResolved(css.longhand(half, 'box-shadow', normal)).includes(dark ? 'rgba(255, 255, 255, 0.135)' : 'rgba(238, 245, 251, 0.38)'), `${scheme}/${tint}/${label}: shared neutral top lip`);
+      }
+      assert.equal(css.longhand(primary, 'padding', normal).raw, '0 12px');
+      assert.equal(css.longhand(primary, 'border-radius', normal).raw, '10px 0 0 10px');
+      assert.equal(css.longhand(primary, 'border-right', normal).raw, '0');
+      assert.equal(css.longhand(chevron, 'width', normal).raw, '32px');
+      assert.equal(css.longhand(chevron, 'min-width', normal).raw, '32px');
+      assert.equal(css.longhand(chevron, 'padding', normal).raw, '0');
+      assert.equal(css.longhand(chevron, 'border-radius', normal).raw, '0 10px 10px 0');
+      assert.equal(cueRaw(css.longhand(chevron, 'border-left', normal)), '1px solid var(--gg-s2-border)');
+      assert.ok(cueResolved(css.longhand(chevron, 'border-left', normal)).includes(`rgba(${(dark ? ramp.hi : ramp.lo).join(', ')}, ${dark ? '0.36' : '0.58'})`), `${scheme}/${tint}: divider uses same S2 border ramp`);
+      for (const [label, half] of [['primary', primary], ['chevron', chevron]]) {
+        const hoverBg = css.longhand(half, 'background', hover);
+        assert.equal(cueRaw(hoverBg), 'var(--gg-s3-fill)', `${scheme}/${tint}/${label}: shared hover face`);
+        assert.ok(cueResolved(hoverBg).includes(`rgba(${ramp.hi.join(', ')}`), `${scheme}/${tint}/${label}: hover fill follows ramp`);
+        assert.equal(cueRaw(css.longhand(half, 'background-image', hover)), 'var(--gg-s3-fill)');
+        const hoverBorder = css.longhand(half, 'border-color', hover);
+        assert.equal(cueRaw(hoverBorder), 'color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 42%,var(--gg-s2-border))');
+        assert.ok(/42%/.test(cueResolved(hoverBorder)), `${scheme}/${tint}/${label}: accent hover rim stays 42% mix`);
+        assert.equal(cueRaw(css.longhand(half, 'color', hover)), 'var(--dsw-alias-label-primary)');
+      }
+      const primaryOutline = css.longhand(primary, 'outline', focus);
+      assert.equal(cueRaw(primaryOutline), '2px solid var(--gg-accent-focus,var(--gg-accent-mid))');
+      assert.equal(primaryOutline.important, true);
+      assert.equal(css.longhand(primary, 'outline-offset', focus).raw, '2px');
+      const chevOutline = css.longhand(chevron, 'outline', focus);
+      assert.equal(cueRaw(chevOutline), '2px solid var(--gg-accent-focus,var(--gg-accent-mid))');
+      assert.equal(chevOutline.important, true);
+      assert.equal(css.longhand(chevron, 'outline-offset', focus).raw, '2px');
+      // EOF opaque split halves retain the divider/radii and primary ink.
+      for (const half of [primary, chevron]) {
+        const opaque = css.longhand(half, 'background', reduce);
+        assert.equal(opaque.important, true);
+        assert.equal(cueRaw(opaque), dark ? 'rgb(var(--gg-neu-mid))' : 'rgb(var(--gg-neu-hi))');
+        assert.equal(cueResolved(opaque), `rgb(${(dark ? ramp.mid : ramp.hi).join(', ')})`);
+        assert.equal(cueRaw(css.longhand(half, 'border-color', reduce)), dark ? 'rgb(var(--gg-neu-hi))' : 'rgb(var(--gg-neu-lo))');
+        assert.equal(cueRaw(css.longhand(half, 'box-shadow', reduce)), 'none');
+        assert.equal(cueRaw(css.longhand(half, 'color', reduce)), 'var(--dsw-alias-label-primary)');
+      }
+    }
+  }
+});
+
+test('v2.2.8 visual cohesion', 'Code review search, result lists/cards, notices and action buttons use tint-aware glass with accessible primary ink, outlined hover/focus, then opaque neutral solids under OS reduce', () => {
+  for (const scheme of ['dark', 'light']) {
+    for (const tint of ['neutral', 'cool']) {
+      const ramp = (tint === 'neutral' ? NEUTRAL_RAMP : COOL_RAMP)[scheme];
+      const dark = scheme === 'dark';
+      const doc = makeDocument({ scheme });
+      applyRamp(doc, scheme, tint);
+      const normal = { media: MEDIA_NORMAL };
+      const reduce = { media: MEDIA_REDUCE };
+      const sel = (name) => hostClass('review_page', name);
+      const search = append(doc.body, h('div', { classes: [sel('search')] }));
+      const directInput = append(search, h('input'));
+      const inputWrap = append(search, h('div', { classes: [hostClass('native_controls', 'input_wrap')] }));
+      const wrappedInput = append(inputWrap, h('input'));
+      const list = append(doc.body, h('div', { classes: [sel('list')] }));
+      const item = append(list, h('div', { classes: [sel('item')] }));
+      const compact = append(list, h('div', { classes: [sel('compact_item')] }));
+      const selectedItem = append(list, h('div', { classes: [sel('item')], attrs: { 'aria-selected': 'true' } }));
+      const notices = append(doc.body, h('div', { classes: [sel('notices')] }));
+      const notice = append(notices, h('div', { classes: [sel('notice')] }));
+      const noticeActions = append(notice, h('div', { classes: [sel('notice_actions')] }));
+      const noticeButton = append(noticeActions, h('button'));
+      const noticeRoleButton = append(noticeActions, h('span', { attrs: { role: 'button' } }));
+      const noticesButton = append(notices, h('button'));
+      const actions = append(doc.body, h('div', { classes: [sel('actions')] }));
+      const actionButton = append(actions, h('button'));
+      const actionRoleButton = append(actions, h('div', { attrs: { role: 'button' } }));
+      const ready = append(doc.body, h('button', { classes: [sel('ready_action')] }));
+      // Only the native wrapper paints the recessed neutral well. Inner inputs are paint-free so
+      // they cannot stack a second dark/opaque fill or square native border over the rounded frame.
+      const wrapBg = css.longhand(inputWrap, 'background-color', normal);
+      assert.equal(wrapBg.important, true);
+      assert.equal(cueRaw(wrapBg), 'rgba(var(--gg-neu-lo),.36)', `${scheme}/${tint}: outer wrapper owns recessed well fill`);
+      assert.equal(cueResolved(wrapBg), `rgba(${ramp.lo.join(', ')},.36)`);
+      assert.equal(cueRaw(css.longhand(inputWrap, 'border-color', normal)), 'rgba(var(--gg-neu-hi),.28)');
+      assert.equal(css.longhand(inputWrap, 'border-radius', normal).raw, '10px');
+      assert.equal(css.longhand(inputWrap, 'border-radius', normal).important, true);
+      assert.equal(cueRaw(css.longhand(inputWrap, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      assert.equal(cueRaw(css.longhand(inputWrap, 'text-shadow', normal)), 'none');
+      assert.equal(cueRaw(css.longhand(inputWrap, 'box-shadow', normal)), dark
+        ? 'inset 0 1px 2px rgba(0,0,0,.22),inset 0 0 0 .5px rgba(var(--gg-neu-hi),.14)'
+        : 'inset 0 1px 2px rgba(0,0,0,.10),inset 0 0 0 .5px rgba(var(--gg-neu-hi),.24)');
+      for (const [label, input] of [['direct input', directInput], ['wrapped input', wrappedInput]]) {
+        for (const prop of ['background', 'background-color']) {
+          const clear = css.longhand(input, prop, normal);
+          assert.equal(cueRaw(clear), 'transparent', `${scheme}/${tint}/${label}: inner ${prop} must stay transparent`);
+          assert.equal(clear.important, true);
+        }
+        assert.equal(cueRaw(css.longhand(input, 'background-image', normal)), 'none');
+        for (const [prop, expected] of [['border', '0'], ['border-radius', '0'], ['box-shadow', 'none'], ['outline', 'none']]) {
+          const cleared = css.longhand(input, prop, normal);
+          assert.equal(cueRaw(cleared), expected, `${scheme}/${tint}/${label}: inner ${prop} cleared`);
+          assert.equal(cleared.important, true);
+        }
+        assert.equal(cueRaw(css.longhand(input, 'color', normal)), 'var(--dsw-alias-label-primary)');
+        assert.equal(cueRaw(css.longhand(input, 'text-shadow', normal)), 'none');
+      }
+      const focused = css.longhand(inputWrap, 'border-color', { media: MEDIA_NORMAL, states: new Set(['focus-within']) });
+      assert.equal(cueRaw(focused), 'color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 56%,rgba(var(--gg-neu-hi),.36))', `${scheme}/${tint}: wrapper owns focus accent rim`);
+      assert.equal(focused.important, true);
+      assert.equal(cueRaw(css.longhand(inputWrap, 'outline', { media: MEDIA_NORMAL, states: new Set(['focus-within']) })), 'none');
+      assert.equal(cueRaw(css.longhand(directInput, 'border', { media: MEDIA_NORMAL, states: new Set(['focus']) })), '0', `${scheme}/${tint}: focused inner input still paints no border`);
+      assert.equal(cueRaw(css.longhand(directInput, 'background', { media: MEDIA_NORMAL, states: new Set(['focus']) })), 'transparent');
+      // List container.
+      const listBg = css.longhand(list, 'background', normal);
+      assert.equal(listBg.important, true);
+      assert.equal(cueRaw(listBg), 'rgba(var(--gg-neu-lo),.20)');
+      assert.equal(cueResolved(listBg), `rgba(${ramp.lo.join(', ')},.20)`);
+      assert.equal(cueRaw(css.longhand(list, 'border-color', normal)), 'rgba(var(--gg-neu-hi),.22)');
+      assert.equal(css.longhand(list, 'border-radius', normal).raw, '12px');
+      assert.equal(cueRaw(css.longhand(list, 'box-shadow', normal)), 'inset 0 1px 0 rgba(var(--gg-neu-hi),.16)');
+      // Result cards, including compact representation.
+      for (const [label, card] of [['item', item], ['compact item', compact]]) {
+        const bg = css.longhand(card, 'background', normal);
+        assert.equal(bg.important, true);
+        assert.equal(cueRaw(bg), 'rgba(var(--gg-neu-hi),.09)', `${scheme}/${tint}/${label}: quiet glass card`);
+        assert.equal(cueResolved(bg), `rgba(${ramp.hi.join(', ')},.09)`);
+        assert.equal(cueRaw(css.longhand(card, 'border-color', normal)), 'rgba(var(--gg-neu-hi),.16)');
+        assert.equal(css.longhand(card, 'border-radius', normal).raw, '10px');
+        assert.equal(cueRaw(css.longhand(card, 'color', normal)), 'var(--dsw-alias-label-primary)');
+        assert.equal(cueRaw(css.longhand(card, 'text-shadow', normal)), 'none');
+        assert.ok(!/--gg-accent/.test(cueRaw(bg) + cueRaw(css.longhand(card, 'border-color', normal))), `${scheme}/${tint}/${label}: resting card remains neutral`);
+      }
+      // Hover / focus-within / selected share the tinted raised wash with a fine gemstone rim.
+      for (const [label, card, states] of [['item hover', item, new Set(['hover'])], ['item focus-within', item, new Set(['focus-within'])], ['item selected', selectedItem, null]]) {
+        const env = states ? { media: MEDIA_NORMAL, states } : normal;
+        const bg = css.longhand(card, 'background', env);
+        assert.equal(bg.important, true);
+        assert.equal(cueRaw(bg), 'rgba(var(--gg-neu-hi),.20)', `${scheme}/${tint}/${label}: raised card wash`);
+        assert.equal(cueResolved(bg), `rgba(${ramp.hi.join(', ')},.20)`);
+        const border = css.longhand(card, 'border-color', env);
+        assert.equal(cueRaw(border), 'color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 34%,rgba(var(--gg-neu-hi),.36))', `${scheme}/${tint}/${label}: gemstone-tinted responsive rim`);
+        assert.ok(cueResolved(border).includes(`rgba(${ramp.hi.join(', ')},.36)`), `${scheme}/${tint}/${label}: rim keeps tint-aware neutral base`);
+        assert.ok(/34%/.test(cueResolved(border)), `${scheme}/${tint}/${label}: accent is a fine 34% mix`);
+      }
+      // Notices: frosted neutral gradient, mode-specific stronger light face.
+      const noticeBg = css.longhand(notice, 'background', normal);
+      assert.equal(noticeBg.important, true);
+      assert.equal(cueRaw(noticeBg), dark
+        ? 'linear-gradient(180deg,rgba(var(--gg-neu-hi),.24),rgba(var(--gg-neu-lo),.18))'
+        : 'linear-gradient(180deg,rgba(var(--gg-neu-hi),.58),rgba(var(--gg-neu-lo),.24))');
+      assert.ok(cueResolved(noticeBg).includes(`rgba(${ramp.hi.join(', ')},${dark ? '.24' : '.58'})`), `${scheme}/${tint}: notice high stop`);
+      assert.ok(cueResolved(noticeBg).includes(`rgba(${ramp.lo.join(', ')},${dark ? '.18' : '.24'})`), `${scheme}/${tint}: notice low stop`);
+      assert.equal(cueRaw(css.longhand(notice, 'border-color', normal)), dark ? 'rgba(var(--gg-neu-hi),.30)' : 'rgba(var(--gg-neu-lo),.42)');
+      assert.equal(css.longhand(notice, 'border-radius', normal).raw, '10px');
+      assert.equal(cueRaw(css.longhand(notice, 'box-shadow', normal)), dark ? 'inset 0 1px 0 rgba(255,255,255,.14)' : 'inset 0 1px 0 rgba(255,255,255,.56)');
+      assert.equal(cueRaw(css.longhand(notice, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      assert.equal(cueRaw(css.longhand(notice, 'text-shadow', normal)), 'none');
+      // Action buttons: notice actions button, general actions button and standalone ready action share S2 frosted fill/primary ink.
+      const reviewButtons = [['notice action', noticeButton], ['notice role=button', noticeRoleButton], ['notices button', noticesButton], ['actions button', actionButton], ['actions role=button', actionRoleButton], ['ready action', ready]];
+      for (const [label, button] of reviewButtons) {
+        for (const prop of ['background', 'background-image']) {
+          const fillWinner = css.longhand(button, prop, normal);
+          assert.equal(fillWinner.important, true);
+          assert.equal(cueRaw(fillWinner), 'var(--gg-s2-fill-hover)', `${scheme}/${tint}/${label}: S2 frosted button face (${prop})`);
+          assert.ok(cueResolved(fillWinner).includes(`rgba(${ramp.hi.join(', ')}`), `${scheme}/${tint}/${label}: button face follows tint ramp`);
+          assert.ok(!/(?:24, 33, 47|18, 27, 40|20, 30, 44|8, 12, 19|16, 24, 36)/.test(cueResolved(fillWinner)), `${scheme}/${tint}/${label}: no retired navy in button fill (${cueResolved(fillWinner)})`);
+        }
+        assert.equal(cueRaw(css.longhand(button, 'border-color', normal)), 'var(--gg-s2-border)');
+        assert.ok(!/navy|--gg-accent/.test(cueRaw(css.longhand(button, 'border-color', normal))), `${scheme}/${tint}/${label}: resting button border neutral S2`);
+        assert.equal(cueRaw(css.longhand(button, 'box-shadow', normal)), 'inset 0 1px 0 var(--gg-s2-hairline)');
+        assert.equal(css.longhand(button, 'border-radius', normal).raw, '9px');
+        assert.equal(cueRaw(css.longhand(button, 'color', normal)), 'var(--dsw-alias-label-primary)', `${scheme}/${tint}/${label}: primary ink contrast`);
+        assert.equal(css.longhand(button, 'color', normal).important, true);
+        assert.equal(cueRaw(css.longhand(button, 'text-shadow', normal)), 'none');
+        assert.equal(cueRaw(css.longhand(button, 'font-size', normal)), '12px');
+        assert.equal(cueRaw(css.longhand(button, 'font-weight', normal)), '500');
+      }
+      const buttonHover = css.longhand(actionButton, 'background', { media: MEDIA_NORMAL, states: new Set(['hover']) });
+      assert.equal(buttonHover.important, true);
+      assert.equal(cueRaw(buttonHover), 'var(--gg-s3-fill)', `${scheme}/${tint}: action hover raises to S3`);
+      assert.equal(cueRaw(css.longhand(actionButton, 'background-image', { media: MEDIA_NORMAL, states: new Set(['hover']) })), 'var(--gg-s3-fill)');
+      assert.equal(cueRaw(css.longhand(actionButton, 'border-color', { media: MEDIA_NORMAL, states: new Set(['hover']) })), 'color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 42%,var(--gg-s2-border))');
+      assert.equal(cueRaw(css.longhand(ready, 'background', { media: MEDIA_NORMAL, states: new Set(['focus-visible']) })), 'var(--gg-s3-fill)', 'ready action focus-visible shares accent hover');
+      assert.equal(cueRaw(css.longhand(ready, 'color', { media: MEDIA_NORMAL, states: new Set(['hover']) })), 'var(--dsw-alias-label-primary)');
+      // EOF reduced transparency: opaque neutral wells/cards/notices and frosted buttons remain readable.
+      const opaqueWrap = css.longhand(inputWrap, 'background', reduce);
+      assert.equal(opaqueWrap.important, true);
+      assert.equal(cueRaw(opaqueWrap), 'rgb(var(--gg-neu-lo))', `${scheme}/${tint}: opaque EOF fill stays on wrapper only`);
+      assert.equal(cueResolved(opaqueWrap), `rgb(${ramp.lo.join(', ')})`);
+      assert.equal(cueRaw(css.longhand(inputWrap, 'border-color', reduce)), 'rgb(var(--gg-neu-hi))');
+      assert.equal(cueRaw(css.longhand(inputWrap, 'box-shadow', reduce)), 'none');
+      for (const input of [directInput, wrappedInput]) {
+        assert.equal(cueRaw(css.longhand(input, 'background', reduce)), 'transparent', `${scheme}/${tint}: opaque EOF never paints inner input`);
+        assert.equal(cueRaw(css.longhand(input, 'border', reduce)), '0');
+        assert.equal(cueRaw(css.longhand(input, 'box-shadow', reduce)), 'none');
+      }
+      for (const [label, card] of [['list', list], ['item', item], ['compact item', compact], ['notice', notice]]) {
+        const opaque = css.longhand(card, 'background', reduce);
+        assert.equal(opaque.important, true);
+        assert.equal(cueRaw(opaque), dark ? 'rgb(var(--gg-neu-mid))' : 'rgb(var(--gg-neu-hi))', `${scheme}/${tint}/${label}: opaque EOF card`);
+        assert.equal(cueResolved(opaque), `rgb(${(dark ? ramp.mid : ramp.hi).join(', ')})`);
+        assert.equal(cueRaw(css.longhand(card, 'border-color', reduce)), dark ? 'rgb(var(--gg-neu-hi))' : 'rgb(var(--gg-neu-lo))');
+        assert.equal(cueRaw(css.longhand(card, 'box-shadow', reduce)), 'none');
+      }
+      for (const card of [item, selectedItem]) {
+        const raised = css.longhand(card, 'background', { media: MEDIA_REDUCE, states: new Set(['hover']) });
+        assert.equal(raised.important, true);
+        assert.equal(cueRaw(raised), 'rgb(var(--gg-neu-hi))', `${scheme}/${tint}: hover/selected opaque raised tone`);
+        assert.equal(cueResolved(raised), `rgb(${ramp.hi.join(', ')})`);
+        assert.equal(cueRaw(css.longhand(card, 'border-color', { media: MEDIA_REDUCE, states: new Set(['hover']) })), 'rgb(var(--gg-neu-hi))');
+      }
+      for (const [, button] of reviewButtons) {
+        const opaque = css.longhand(button, 'background', reduce);
+        assert.equal(opaque.important, true);
+        assert.equal(cueRaw(opaque), 'rgb(var(--gg-neu-hi))', `${scheme}/${tint}: opaque button face`);
+        assert.equal(cueResolved(opaque), `rgb(${ramp.hi.join(', ')})`);
+        assert.equal(cueRaw(css.longhand(button, 'border-color', reduce)), 'rgb(var(--gg-neu-lo))');
+        assert.equal(cueRaw(css.longhand(button, 'box-shadow', reduce)), 'none');
+        assert.equal(cueRaw(css.longhand(button, 'color', reduce)), 'var(--dsw-alias-label-primary)', 'primary ink remains under reduce');
+      }
+    }
+  }
+});
+
+test('v2.2.8 visual cohesion', 'dead CSS removed without touching diff or non-Pwsh tools; v2.2.8 recipes use only registered aliases and evidence-based absence guards stay executable', () => {
+  // The expanded final stylesheet is free of retired declarations that had no runtime consumer.
+  const gone = [
+    '--gg-accent-menu-bg', '--gg-accent-menu-shadow', '--gg-alpha-soft', '--gg-alpha-glass',
+    '--gg-status-error-rgb', '--gg-status-error-ink', '--gg-titlebar-solid', '--gg-pane-border',
+    '--gg-card-flat', '--gg-depth-well-lip',
+    'body[data-ds-dark-theme]:has(style[data-get-glass-active]) [data-shortcut-modal="settings"]',
+    'body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) [data-shortcut-modal="settings"]',
+    'html[data-gg-backdrop="active"] body[data-ds-dark-theme]:has(style[data-get-glass-active]) [data-shortcut-modal="settings"]',
+    'rgba(18, 27, 40, 0.985)', 'rgba(18, 27, 40, 0.88)', 'rgba(188, 197, 207, 0.86)',
+  ];
+  for (const token of gone) {
+    assert.ok(!expandedCss.includes(token), `retired dead CSS removed: ${token}`);
+    assert.ok(!rawCss.includes(token), `retired dead CSS also absent from canonical source: ${token}`);
+  }
+  assert.ok(!expandedCss.includes('body:has(style[data-get-glass-active])'), 'legacy foreground-dependent Settings :has gates are gone');
+  assert.equal((stripCssComments(expandedCss).match(/:has\(/g) || []).length, 68, 'cleanup removed eight legacy :has occurrences from 76');
+  // Registry groups added for native surfaces; raw CSS may only reference registry aliases.
+  assert.deepEqual(Object.keys(HOST_SELECTORS.automation_tasks).sort(), ['create_group', 'create_more', 'create_primary', 'header_action', 'page', 'recommendation', 'tile']);
+  assert.deepEqual(Object.keys(HOST_SELECTORS.plugins_page).sort(), ['add_group', 'add_more', 'add_primary', 'page_bar', 'page_tab_list', 'toolbar_label']);
+  assert.deepEqual(Object.keys(HOST_SELECTORS.native_controls).sort(), ['input_wrap', 'segmented_indicator', 'segmented_tab', 'segmented_tabs']);
+  assert.equal(Object.keys(HOST_SELECTORS.review_page).length, 12);
+  assert.deepEqual(Object.keys(HOST_SELECTORS.context_injection).sort(), ['row', 'row_body', 'row_chevron', 'row_summary']);
+  assert.deepEqual(Object.keys(HOST_SELECTORS.process_rows).sort(), ['group_body', 'group_root', 'group_title', 'turn_process_root']);
+  assert.deepEqual(Object.keys(HOST_SELECTORS.floating_chat).sort(), ['scroll_to_bottom']);
+  assert.deepEqual(Object.keys(HOST_SELECTORS.turn_trigger).sort(), ['body', 'content', 'header', 'root', 'title']);
+  assert.deepEqual(Object.keys(HOST_SELECTORS.reasoning_row).sort(), ['header', 'root', 'row', 'summary', 'think_body', 'title']);
+  assert.deepEqual(Object.keys(HOST_SELECTORS.tool_details).sort(), ['caption', 'list', 'root']);
+  assert.deepEqual(Object.keys(HOST_SELECTORS.code_block).sort(), ['copy_button']);
+  assert.deepEqual(Object.keys(HOST_SELECTORS.selection_bar).sort(), ['action', 'bar']);
+  assert.equal(HOST_SELECTORS.review_page.search, '_acXkG_search'); assert.equal(HOST_SELECTORS.review_page.ready_action, '_acXkG_readyAction');
+  assert.equal(HOST_SELECTORS.plugins_page.add_more, 'V7pFBG_addMore'); assert.equal(HOST_SELECTORS.native_controls.input_wrap, 'dqzJAG_wrap');
+  for (const cls of ['olCj9W_page', 'olCj9W_tile', 'olCj9W_createGroup', 'olCj9W_createPrimary', 'olCj9W_createMore', 'olCj9W_headerAction', 'V7pFBG_pageBar', 'V7pFBG_pageTabList', 'V7pFBG_addPrimary', 'V7pFBG_addMore', '_095geW_tabs', '_095geW_indicator', '_095geW_tab', 'dqzJAG_wrap', '_acXkG_search', '_acXkG_list', '_acXkG_item', '_acXkG_compactItem', '_acXkG_notice', '_acXkG_noticeActions', '_acXkG_actions', '_acXkG_readyAction', 'iFrn8G_body', 'hE4tRW_root', 'BE0jCW_root', 'BE0jCW_title', 'BE0jCW_body', 'V4vHZW_toBottom', 'hSzSIW_root', 'hSzSIW_header', 'hSzSIW_title', 'hSzSIW_body', 'hSzSIW_content', 'VJlF5q_root', 'VJlF5q_row', 'WnIAvG_header', '_1h1PMq_root', 'AhNOcG_copyButton', 'YktDMq_copyButton', 'U4oBDW_bar', 'U4oBDW_action']) {
+    assert.ok(expandedCss.includes(cls), `expanded production CSS carries registry-backed class ${cls}`);
+  }
+  // Scope audit of the new code/Pwsh recipe: only these timeline_tools aliases are referenced.
+  const codeStart = rawCss.indexOf('v2.2.8 — code & Pwsh material cohesion.');
+  const nativeStart = rawCss.indexOf('v2.2.8 — Automation / Plugins / Code review native-surface cohesion.');
+  assert.ok(codeStart > 0 && nativeStart > codeStart);
+  const codeSlice = rawCss.slice(codeStart, nativeStart);
+  const touched = new Set([...codeSlice.matchAll(/__GG_HOST_([a-z0-9_]+)__/g)].map((match) => match[1]));
+  assert.deepEqual([...touched].sort(), ['timeline_tools_block_4', 'timeline_tools_command', 'timeline_tools_header_2', 'timeline_tools_markdown', 'timeline_tools_output']);
+  const nativeEnd = rawCss.indexOf('v2.2.4 — OS accessibility preferences are unconditional.', nativeStart);
+  assert.ok(nativeEnd > nativeStart);
+  const nativeSlice = rawCss.slice(nativeStart, nativeEnd);
+  const nativeGroupNames = ['automation_tasks', 'code_block', 'context_injection', 'floating_chat', 'native_controls', 'plugins_page', 'process_rows', 'reasoning_row', 'review_page', 'selection_bar', 'shell', 'timeline_tools', 'tool_details', 'turn_trigger'];
+  const nativeGroups = new Set([...nativeSlice.matchAll(/__GG_HOST_([a-z_]+?)__/g)].map((match) => nativeGroupNames.find((group) => match[1].startsWith(`${group}_`)) || match[1]));
+  assert.deepEqual([...nativeGroups].sort(), ['automation_tasks', 'code_block', 'context_injection', 'floating_chat', 'native_controls', 'plugins_page', 'process_rows', 'reasoning_row', 'review_page', 'selection_bar', 'shell', 'timeline_tools', 'tool_details', 'turn_trigger']);
+  assert.ok(!/_0cITKW_|_diff-|gg-diff/.test(nativeSlice), 'new native recipes do not reach diff modules; Pwsh/copy references are explicit timeline_tools action/item/copy aliases');
+  // Executable diff guard: additions/deletions keep their emerald/crimson glass and gutter inks in normal and reduce.
+  const doc = makeDocument({ scheme: 'dark' });
+  applyRamp(doc, 'dark', 'neutral');
+  const add = append(doc.body, h('div', { classes: [hostClass('timeline_tools', 'add_2')] }));
+  const del = append(doc.body, h('div', { classes: [hostClass('timeline_tools', 'del_2')] }));
+  const addNumber = append(add, h('span', { classes: [hostClass('timeline_tools', 'number')] }));
+  const delNumber = append(del, h('span', { classes: [hostClass('timeline_tools', 'number')] }));
+  for (const env of [{ media: MEDIA_NORMAL }, { media: MEDIA_REDUCE }]) {
+    const addBg = css.longhand(add, 'background', env);
+    assert.equal(addBg.important, true); assert.equal(cueRaw(addBg), 'var(--gg-diff-add-bg)', 'diff add keeps its own emerald token');
+    assert.ok(cueRaw(css.longhand(add, 'box-shadow', env)).includes('--gg-diff-add-marker'), 'diff add keeps its marker inset');
+    const delBg = css.longhand(del, 'background', env);
+    assert.equal(delBg.important, true); assert.equal(cueRaw(delBg), 'var(--gg-diff-del-bg)', 'diff del keeps its own crimson token');
+    assert.ok(cueRaw(css.longhand(del, 'box-shadow', env)).includes('--gg-diff-del-marker'), 'diff del keeps its marker inset');
+    for (const [number, token] of [[addNumber, 'var(--gg-diff-add-ink, var(--diff-marker))'], [delNumber, 'var(--gg-diff-del-ink, var(--diff-marker))']]) {
+      assert.equal(cueRaw(css.longhand(number, 'background-color', env)), 'var(--diff-gutter-fill)', 'diff gutter number still paints its own gutter fill');
+      assert.equal(cueRaw(css.longhand(number, 'color', env)), token, 'diff gutter ink stays green/red, not neutral Pwsh ink');
+    }
+    for (const winner of [addBg, delBg, css.longhand(add, 'box-shadow', env), css.longhand(del, 'box-shadow', env)]) {
+      assert.ok(!/pwsh|settings-sheen|gg-neu-hi/.test(winner.selector || ''), 'diff winner is never a v2.2.8 neutral recipe');
+    }
+  }
+  // Other tool/code/terminal cards keep their existing recipes; the neutral Pwsh well is not leaked onto them.
+  for (const name of ['card', 'card_2', 'card_3', 'block', 'block_2', 'block_3', 'block_5', 'block_6', 'header', 'header_3', 'header_4']) {
+    const el = append(doc.body, h('div', { classes: [hostClass('timeline_tools', name)] }));
+    for (const prop of ['background', 'border-color', 'box-shadow']) {
+      const winner = css.longhand(el, prop, { media: MEDIA_NORMAL });
+      const raw = cueRaw(winner);
+      assert.ok(!raw.includes('--gg-pwsh-rim') && !raw.includes('rgba(var(--gg-neu-hi), 0.14) 0%') && !raw.includes('rgba(var(--gg-neu-hi), 0.18), rgba(var(--gg-neu-hi), 0.08)'), `${name}.${prop}: not restyled by Pwsh recipe (${raw})`);
+    }
+  }
+});
+
+test('v2.2.8 visual cohesion', 'final correction pass: Context injection rows are recessive glass with opaque reduce; Plugins page-bar veils never paint a Light banner; Automation Light/EOF page washes stay neutral; Completed/Analysis process rows rest transparent and only gain rounded glass on hover or focus-visible', () => {
+  for (const scheme of ['dark', 'light']) {
+    for (const tint of ['neutral', 'cool']) {
+      const ramp = (tint === 'neutral' ? NEUTRAL_RAMP : COOL_RAMP)[scheme];
+      const dark = scheme === 'dark';
+      const doc = makeDocument({ scheme });
+      applyRamp(doc, scheme, tint);
+      const normal = { media: MEDIA_NORMAL };
+      const reduce = { media: MEDIA_REDUCE };
+
+      // Native desktop theme uses a hover-capable pointer; this activates the generic ghost-trigger
+      // quarantine @media (hover:hover) layer that process rows must be explicitly excluded from.
+      const desktop = { media: { ...MEDIA_NORMAL, hover: 'hover' } };
+      const desktopReduce = { media: { ...MEDIA_REDUCE, hover: 'hover' } };
+
+      // 3. Context injection expanded row body: standard dense assistant/Think material, never navy.
+      const injected = append(doc.body, h('div', { classes: [hostClass('context_injection', 'row_body')] }));
+      const injectBg = css.longhand(injected, 'background', normal);
+      assert.equal(injectBg.important, true);
+      assert.equal(cueRaw(injectBg), 'var(--gg-assistant-bg)', `${scheme}/${tint}: context injection consumes neutral assistant material`);
+      assert.ok(cueResolved(injectBg).includes(`rgba(${ramp.hi.join(', ')}, calc(`), `${scheme}/${tint}: context injection gradient follows hi ramp`);
+      assert.ok(!/(?:24, 33, 47|18, 27, 40|20, 30, 44|8, 12, 19|16, 24, 36)/.test(cueResolved(injectBg)), `${scheme}/${tint}: context injection has no navy cast (${cueResolved(injectBg)})`);
+      assert.equal(cueRaw(css.longhand(injected, 'border', normal)), '1px solid var(--gg-assistant-border)');
+      assert.equal(cueRaw(css.longhand(injected, 'box-shadow', normal)), 'var(--gg-assistant-shadow)');
+      assert.equal(css.longhand(injected, 'border-radius', normal).raw, '18px');
+      assert.equal(css.longhand(injected, 'border-radius', normal).important, true);
+      assert.equal(cueRaw(css.longhand(injected, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      assert.equal(cueRaw(css.longhand(injected, 'text-shadow', normal)), 'none');
+      const injectOpaque = css.longhand(injected, 'background', reduce);
+      assert.equal(injectOpaque.important, true);
+      assert.equal(cueRaw(injectOpaque), dark ? 'rgb(var(--gg-neu-mid))' : 'rgb(var(--gg-neu-hi))', `${scheme}/${tint}: context glass opaque EOF`);
+      assert.equal(cueResolved(injectOpaque), `rgb(${(dark ? ramp.mid : ramp.hi).join(', ')})`);
+      assert.equal(cueRaw(css.longhand(injected, 'background-image', reduce)), 'none');
+      assert.equal(cueRaw(css.longhand(injected, 'border-color', reduce)), dark ? 'rgb(var(--gg-neu-hi))' : 'rgb(var(--gg-neu-lo))');
+      assert.equal(cueRaw(css.longhand(injected, 'box-shadow', reduce)), 'none');
+
+      // 4. Plugins page bar: no native opaque white veil in Light (or Dark) normal; only EOF ::before is opaque neutral.
+      const pageBar = append(doc.body, h('div', { classes: [hostClass('plugins_page', 'page_bar')] }));
+      for (const pseudo of ['::before', '::after']) {
+        for (const prop of ['background', 'background-image', 'border-color', 'box-shadow']) {
+          const clear = css.longhand(pageBar, prop, normal, pseudo);
+          const expected = prop === 'background-image' ? 'none' : prop === 'box-shadow' ? 'none' : 'transparent';
+          assert.equal(cueRaw(clear), expected, `${scheme}/${tint}/pageBar/${pseudo}/${prop}: veil transparent, never opaque white banner`);
+          assert.equal(clear.important, true);
+        }
+      }
+      const veilBefore = css.longhand(pageBar, 'background', reduce, '::before');
+      assert.equal(veilBefore.important, true);
+      assert.equal(cueRaw(veilBefore), dark ? 'rgb(var(--gg-neu-mid))' : 'rgb(var(--gg-neu-hi))', `${scheme}/${tint}: only reduced EOF page-bar cover uses opaque neutral`);
+      assert.equal(cueResolved(veilBefore), `rgb(${(dark ? ramp.mid : ramp.hi).join(', ')})`);
+      assert.equal(cueRaw(css.longhand(pageBar, 'background-image', reduce, '::before')), 'none');
+      assert.equal(cueRaw(css.longhand(pageBar, 'background', reduce, '::after')), 'transparent', `${scheme}/${tint}: trailing veil remains clear under reduce`);
+
+      // 5. Automation page: keep native Dark base; Light wash is restrained neutral translucent; EOF opaque.
+      const automationPage = append(doc.body, h('div', { classes: [hostClass('automation_tasks', 'page')] }));
+      const autoNormal = css.longhand(automationPage, 'background', normal);
+      if (dark) {
+        assert.equal(autoNormal.raw, null, `${scheme}/${tint}: Dark native Automation page base is intentionally not overridden`);
+        assert.equal(css.longhand(automationPage, 'background-image', normal).raw, null);
+      } else {
+        assert.equal(autoNormal.important, true);
+        assert.equal(cueRaw(autoNormal), 'rgba(var(--gg-neu-hi),.24)', `${scheme}/${tint}: Light Automation page wash toned down, no opaque white veil`);
+        assert.equal(cueResolved(autoNormal), `rgba(${ramp.hi.join(', ')},.24)`);
+        assert.equal(cueRaw(css.longhand(automationPage, 'background-image', normal)), 'none');
+        assert.equal(css.longhand(automationPage, 'background-image', normal).important, true);
+      }
+      const autoOpaque = css.longhand(automationPage, 'background', reduce);
+      assert.equal(autoOpaque.important, true);
+      assert.equal(cueRaw(autoOpaque), dark ? 'rgb(var(--gg-neu-lo))' : 'rgb(var(--gg-neu-mid))', `${scheme}/${tint}: Automation page opaque EOF fallback`);
+      assert.equal(cueResolved(autoOpaque), `rgb(${(dark ? ramp.lo : ramp.mid).join(', ')})`);
+      assert.equal(cueRaw(css.longhand(automationPage, 'background-image', reduce)), 'none');
+
+      // 6. Completed turn root + Analysis group title: transparent/borderless resting rows; glass only on hover/focus-visible.
+      const completed = append(doc.body, h('button', { classes: [hostClass('process_rows', 'turn_process_root')], attrs: { 'aria-expanded': 'true' } }));
+      const analysis = append(doc.body, h('button', { classes: [hostClass('process_rows', 'group_title')], attrs: { 'aria-expanded': 'true' } }));
+      const processRoot = append(doc.body, h('div', { classes: [hostClass('process_rows', 'group_root')] }));
+      const processBody = append(doc.body, h('div', { classes: [hostClass('process_rows', 'group_body')] }));
+      const restingRows = [['Completed root', completed], ['Analysis title', analysis], ['process group root', processRoot], ['process group body', processBody]];
+      for (const [label, row] of restingRows) {
+        for (const prop of ['background', 'background-color']) {
+          const clear = css.longhand(row, prop, desktop);
+          assert.equal(cueRaw(clear), 'transparent', `${scheme}/${tint}/${label}: resting row has no box fill (${prop})`);
+          assert.equal(clear.important, true);
+        }
+        for (const [prop, expected] of [['background-image', 'none'], ['border', '0'], ['box-shadow', 'none'], ['text-shadow', 'none']]) {
+          const clear = css.longhand(row, prop, desktop);
+          assert.equal(cueRaw(clear), expected, `${scheme}/${tint}/${label}: resting ${prop} cleared`);
+          assert.equal(clear.important, true);
+        }
+        assert.equal(cueRaw(css.longhand(row, 'color', desktop)), 'var(--dsw-alias-label-primary)');
+      }
+      assert.equal(css.longhand(completed, 'border-radius', desktop).raw, '9px');
+      assert.equal(css.longhand(analysis, 'border-radius', desktop).raw, '9px');
+      assert.equal((css.longhand(completed, 'background', desktop).selector || '').includes('process_rows_turn_process_root') || (css.longhand(completed, 'background', desktop).selector || '').includes(hostClass('process_rows', 'turn_process_root')), true, 'resting Completed winner is the process-row reset, never the ghost quarantine');
+      for (const rowLabel of ['hover', 'focus-visible']) {
+        const states = new Set([rowLabel]);
+        const env = { media: desktop.media, states };
+        for (const [label, row] of [['Completed root', completed], ['Analysis title', analysis]]) {
+          const hoverBg = css.longhand(row, 'background', env);
+          assert.equal(hoverBg.important, true, `${scheme}/${tint}/${label}/${rowLabel}: subtle glass fill`);
+          assert.equal(cueRaw(hoverBg), dark ? 'rgba(var(--gg-neu-hi),.20)' : 'rgba(var(--gg-neu-lo),.14)', `${scheme}/${tint}/${label}/${rowLabel}: mode-specific glass wash`);
+          assert.equal(cueResolved(hoverBg), `rgba(${(dark ? ramp.hi : ramp.lo).join(', ')},${dark ? '.20' : '.14'})`);
+          assert.equal(css.longhand(row, 'border-radius', env).raw, '10px', `${scheme}/${tint}/${label}/${rowLabel}: rounded glass on interaction`);
+          assert.equal(css.longhand(row, 'border-radius', env).important, true);
+          const hoverShadow = css.longhand(row, 'box-shadow', env);
+          assert.equal(hoverShadow.important, true);
+          assert.equal(cueRaw(hoverShadow), dark
+            ? 'inset 0 0 0 1px rgba(var(--gg-neu-hi),.24),inset 0 1px 0 rgba(255,255,255,.12)'
+            : 'inset 0 0 0 1px rgba(var(--gg-neu-lo),.30),inset 0 1px 0 rgba(255,255,255,.48)', `${scheme}/${tint}/${label}/${rowLabel}: inset neutral rim + lip only`);
+          assert.equal(cueResolved(hoverShadow), dark
+            ? `inset 0 0 0 1px rgba(${ramp.hi.join(', ')},.24),inset 0 1px 0 rgba(255,255,255,.12)`
+            : `inset 0 0 0 1px rgba(${ramp.lo.join(', ')},.30),inset 0 1px 0 rgba(255,255,255,.48)`);
+          assert.equal(cueRaw(css.longhand(row, 'color', env)), 'var(--dsw-alias-label-primary)');
+        }
+        // Group wrappers/body are not interactive targets: they stay clear even while a sibling is hovered.
+        for (const [label, row] of [['process group root', processRoot], ['process group body', processBody]]) {
+          assert.equal(cueRaw(css.longhand(row, 'background', { media: desktop.media, states })), 'transparent', `${scheme}/${tint}/${label}: never gains interaction glass`);
+        }
+      }
+      // EOF reduce: interaction glass becomes opaque neutral with solid neutral inset ring; resting rows stay clear.
+      for (const [label, row] of [['Completed root', completed], ['Analysis title', analysis]]) {
+        assert.equal(cueRaw(css.longhand(row, 'background', desktopReduce)), 'transparent', `${scheme}/${tint}/${label}: still transparent at rest under reduce`);
+        for (const state of ['hover', 'focus-visible']) {
+          const env = { media: desktopReduce.media, states: new Set([state]) };
+          const solid = css.longhand(row, 'background', env);
+          assert.equal(solid.important, true);
+          assert.equal(cueRaw(solid), dark ? 'rgb(var(--gg-neu-mid))' : 'rgb(var(--gg-neu-hi))', `${scheme}/${tint}/${label}/${state}: solid neutral EOF interaction tone`);
+          assert.equal(cueResolved(solid), `rgb(${(dark ? ramp.mid : ramp.hi).join(', ')})`);
+          assert.equal(css.longhand(row, 'border-radius', env).raw, '10px');
+          const ring = css.longhand(row, 'box-shadow', env);
+          assert.equal(ring.important, true);
+          assert.equal(cueRaw(ring), dark ? 'inset 0 0 0 1px rgb(var(--gg-neu-hi))' : 'inset 0 0 0 1px rgb(var(--gg-neu-lo))');
+          assert.equal(cueResolved(ring), `inset 0 0 0 1px rgb(${(dark ? ramp.hi : ramp.lo).join(', ')})`);
+          assert.equal(cueRaw(css.longhand(row, 'color', env)), 'var(--dsw-alias-label-primary)');
+        }
+      }
+    }
+  }
+});
+
+test('v2.2.8 visual cohesion', 'final polish pass: scroll-to-bottom neutral glass density/hover/opaque EOF; dense subagent completed card; Think-only transparent header and interaction-only row glass; Automation +New shared frosted halves with contrast and solid EOF', () => {
+  for (const scheme of ['dark', 'light']) {
+    for (const tint of ['neutral', 'cool']) {
+      const ramp = (tint === 'neutral' ? NEUTRAL_RAMP : COOL_RAMP)[scheme];
+      const dark = scheme === 'dark';
+      const doc = makeDocument({ scheme });
+      applyRamp(doc, scheme, tint);
+      const normal = { media: MEDIA_NORMAL };
+      const reduce = { media: MEDIA_REDUCE };
+      const desktop = { media: { ...MEDIA_NORMAL, hover: 'hover' } };
+      const desktopReduce = { media: { ...MEDIA_REDUCE, hover: 'hover' } };
+
+      // 1. Floating chat scroll-to-bottom: dense neutral glass, accent-rimmed hover lift, opaque neutral EOF.
+      const scroll = append(doc.body, h('button', { classes: [hostClass('floating_chat', 'scroll_to_bottom')] }));
+      const scrollBg = css.longhand(scroll, 'background', normal);
+      assert.equal(scrollBg.important, true);
+      assert.equal(cueRaw(scrollBg), `rgba(var(--gg-neu-hi),${dark ? '.92' : '.90'})`);
+      assert.equal(cueResolved(scrollBg), `rgba(${ramp.hi.join(', ')},${dark ? '.92' : '.90'})`);
+      const scrollImage = css.longhand(scroll, 'background-image', normal);
+      assert.equal(scrollImage.important, true);
+      assert.equal(cueRaw(scrollImage), dark
+        ? 'linear-gradient(180deg,rgba(255,255,255,.10),transparent 55%)'
+        : 'linear-gradient(180deg,rgba(255,255,255,.34),transparent 60%)');
+      const scrollRim = css.longhand(scroll, 'border-color', normal);
+      assert.equal(scrollRim.important, true);
+      assert.equal(cueRaw(scrollRim), dark ? 'color-mix(in srgb,rgb(var(--gg-neu-hi)) 74%,#ffffff)' : 'color-mix(in srgb,rgb(var(--gg-neu-lo)) 78%,#000000)');
+      assert.equal(cueResolved(scrollRim), dark ? `color-mix(in srgb,rgb(${ramp.hi.join(', ')}) 74%,#ffffff)` : `color-mix(in srgb,rgb(${ramp.lo.join(', ')}) 78%,#000000)`);
+      assert.equal(css.longhand(scroll, 'border-radius', normal).raw, '100px');
+      assert.equal(css.longhand(scroll, 'border-radius', normal).important, true);
+      const scrollShadow = css.longhand(scroll, 'box-shadow', normal);
+      assert.equal(scrollShadow.important, true);
+      assert.equal(cueRaw(scrollShadow), dark
+        ? 'inset 0 1px 0 rgba(255,255,255,.20),0 8px 20px -14px rgba(0,0,0,.54)'
+        : 'inset 0 1px 0 rgba(255,255,255,.62),0 8px 20px -14px rgba(0,0,0,.34)');
+      assert.equal(cueRaw(css.longhand(scroll, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      assert.equal(css.longhand(scroll, 'color', normal).important, true);
+      assert.equal(cueRaw(css.longhand(scroll, 'text-shadow', normal)), 'none');
+      const scrollHoverEnv = { media: desktop.media, states: new Set(['hover']) };
+      const scrollHoverBg = css.longhand(scroll, 'background', scrollHoverEnv);
+      assert.equal(scrollHoverBg.important, true);
+      assert.equal(cueRaw(scrollHoverBg), 'rgba(var(--gg-neu-hi),.98)', `${scheme}/${tint}: hover brightens/densifies neutral glass`);
+      assert.equal(cueResolved(scrollHoverBg), `rgba(${ramp.hi.join(', ')},.98)`);
+      const scrollHoverRim = css.longhand(scroll, 'border-color', scrollHoverEnv);
+      assert.equal(scrollHoverRim.important, true);
+      assert.equal(cueRaw(scrollHoverRim), 'color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 46%,rgba(var(--gg-neu-hi),.54))');
+      assert.ok(/46%/.test(cueResolved(scrollHoverRim)) && cueResolved(scrollHoverRim).includes(`rgba(${ramp.hi.join(', ')},.54)`), `${scheme}/${tint}: hover accent rim keeps tint-aware neutral base`);
+      assert.equal(cueRaw(css.longhand(scroll, 'box-shadow', scrollHoverEnv)), 'inset 0 1px 0 rgba(255,255,255,.28),0 12px 24px -14px rgba(0,0,0,.62)');
+      assert.equal(css.longhand(scroll, 'transform', scrollHoverEnv).raw, 'translateY(-1px)');
+      assert.equal(css.longhand(scroll, 'transform', scrollHoverEnv).important, true);
+      const scrollOpaque = css.longhand(scroll, 'background', reduce);
+      assert.equal(scrollOpaque.important, true);
+      assert.equal(cueRaw(scrollOpaque), 'rgb(var(--gg-neu-hi))', `${scheme}/${tint}: EOF scroll control is opaque neutral`);
+      assert.equal(cueResolved(scrollOpaque), `rgb(${ramp.hi.join(', ')})`);
+      assert.equal(cueRaw(css.longhand(scroll, 'background-image', reduce)), 'none');
+      assert.equal(cueRaw(css.longhand(scroll, 'border-color', reduce)), 'rgb(var(--gg-neu-lo))');
+      assert.equal(cueRaw(css.longhand(scroll, 'box-shadow', reduce)), 'inset 0 0 0 1px rgb(var(--gg-neu-lo))');
+      assert.equal(cueRaw(css.longhand(scroll, 'color', reduce)), 'var(--dsw-alias-label-primary)');
+
+      // 2. Subagent completed trigger: dense frosted structural card, paint-free header/title/body/content.
+      const turn = append(doc.body, h('div', { classes: [hostClass('turn_trigger', 'root')] }));
+      const turnHeader = append(turn, h('div', { classes: [hostClass('turn_trigger', 'header')] }));
+      const turnTitle = append(turn, h('div', { classes: [hostClass('turn_trigger', 'title')] }));
+      const turnBody = append(turn, h('div', { classes: [hostClass('turn_trigger', 'body')] }));
+      const turnContent = append(turn, h('div', { classes: [hostClass('turn_trigger', 'content')] }));
+      const turnBg = css.longhand(turn, 'background', normal);
+      assert.equal(turnBg.important, true);
+      assert.equal(cueRaw(turnBg), dark
+        ? 'linear-gradient(180deg,rgba(var(--gg-neu-hi),.90) 0%,rgba(var(--gg-neu-mid),.78) 100%)'
+        : 'linear-gradient(180deg,rgba(var(--gg-neu-hi),.88) 0%,rgba(var(--gg-neu-mid),.76) 100%)', `${scheme}/${tint}: dense subagent card gradient`);
+      assert.ok(cueResolved(turnBg).includes(`rgba(${ramp.hi.join(', ')},${dark ? '.90' : '.88'}) 0%`), `${scheme}/${tint}: completed card top ramp`);
+      assert.ok(cueResolved(turnBg).includes(`rgba(${ramp.mid.join(', ')},${dark ? '.78' : '.76'}) 100%`), `${scheme}/${tint}: completed card dense mid bottom`);
+      assert.equal(cueRaw(css.longhand(turn, 'border-color', normal)), 'var(--gg-s2-border)');
+      assert.equal(css.longhand(turn, 'border-color', normal).important, true);
+      assert.equal(css.longhand(turn, 'border-radius', normal).raw, '16px');
+      assert.equal(css.longhand(turn, 'border-radius', normal).important, true);
+      assert.equal(cueRaw(css.longhand(turn, 'box-shadow', normal)), dark
+        ? 'inset 0 1px 0 var(--gg-s2-hairline),0 12px 28px -24px rgba(0,0,0,.58)'
+        : 'inset 0 1px 0 rgba(255,255,255,.64),0 12px 28px -24px rgba(0,0,0,.32)');
+      assert.equal(css.longhand(turn, 'box-shadow', normal).important, true);
+      assert.equal(cueRaw(css.longhand(turn, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      assert.equal(cueRaw(css.longhand(turn, 'text-shadow', normal)), 'none');
+      for (const [prop, expected] of [['background', 'transparent'], ['background-image', 'none'], ['border', '0'], ['box-shadow', 'none']]) {
+        const cleared = css.longhand(turnHeader, prop, normal);
+        assert.equal(cueRaw(cleared), expected, `${scheme}/${tint}: completed subagent header ${prop} cleared`);
+        assert.equal(cleared.important, true);
+      }
+      for (const prop of ['color', 'text-shadow']) assert.equal(css.longhand(turnHeader, prop, normal).important, true);
+      assert.equal(cueRaw(css.longhand(turnHeader, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      assert.equal(cueRaw(css.longhand(turnTitle, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      assert.equal(cueRaw(css.longhand(turnTitle, 'text-shadow', normal)), 'none');
+      for (const [label, part] of [['body', turnBody], ['content', turnContent]]) {
+        assert.equal(cueRaw(css.longhand(part, 'background', normal)), 'transparent', `${scheme}/${tint}: completed card ${label} stays paint-free`);
+        assert.equal(cueRaw(css.longhand(part, 'color', normal)), 'var(--dsw-alias-label-primary)');
+        assert.equal(cueRaw(css.longhand(part, 'text-shadow', normal)), 'none');
+      }
+      const turnOpaque = css.longhand(turn, 'background', reduce);
+      assert.equal(turnOpaque.important, true);
+      assert.equal(cueRaw(turnOpaque), dark ? 'var(--gg-neu-solid-raised)' : 'var(--gg-neu-solid)');
+      assert.match(cueResolved(turnOpaque), OPAQUE_LITERAL, `${scheme}/${tint}: completed card EOF resolves opaque solid`);
+      assert.ok(!/rgba\(|gradient|transparent/.test(cueResolved(turnOpaque)));
+      assert.equal(cueRaw(css.longhand(turn, 'background-image', reduce)), 'none');
+      assert.equal(cueRaw(css.longhand(turn, 'border-color', reduce)), dark ? 'rgb(var(--gg-neu-hi))' : 'rgb(var(--gg-neu-lo))');
+      assert.equal(cueRaw(css.longhand(turn, 'box-shadow', reduce)), 'none');
+      assert.equal(cueRaw(css.longhand(turn, 'color', reduce)), 'var(--dsw-alias-label-primary)');
+
+      // 3. Think/Reasoning: scoped transparent header, rest row unboxed, row glass only on hover or focus-visible.
+      const thinkRoot = append(doc.body, h('div', { classes: [hostClass('reasoning_row', 'root')], attrs: { 'data-variant': 'think' } }));
+      const thinkRow = append(thinkRoot, h('div', { classes: [hostClass('reasoning_row', 'row')] }));
+      const thinkHeader = append(thinkRow, h('div', { classes: [hostClass('reasoning_row', 'header')] }));
+      for (const [prop, expected] of [['position', 'relative'], ['top', 'auto'], ['z-index', 'auto'], ['background', 'transparent'], ['background-image', 'none'], ['border', '0'], ['box-shadow', 'none'], ['-webkit-backdrop-filter', 'none'], ['backdrop-filter', 'none']]) {
+        const reset = css.longhand(thinkHeader, prop, normal);
+        assert.equal(cueRaw(reset), expected, `${scheme}/${tint}: Think-only header ${prop} reset`);
+        assert.equal(reset.important, true);
+      }
+      // Shared/other header class is not globally flattened by the Think-scoped reset.
+      const otherRoot = append(doc.body, h('div', { classes: [hostClass('reasoning_row', 'root')], attrs: { 'data-variant': 'summary' } }));
+      const otherHeader = append(otherRoot, h('div', { classes: [hostClass('reasoning_row', 'header')] }));
+      assert.notEqual(cueRaw(css.longhand(otherHeader, 'position', normal)), 'relative', `${scheme}/${tint}: non-Think header is not scoped by Think reset`);
+      assert.equal(css.longhand(otherHeader, 'background', normal).raw, null, `${scheme}/${tint}: non-Think header keeps its own background cascade`);
+      assert.equal(cueRaw(css.longhand(thinkRow, 'background', normal)), '', `${scheme}/${tint}: Think row has no resting fill`);
+      assert.equal(cueRaw(css.longhand(thinkRow, 'box-shadow', normal)), '', `${scheme}/${tint}: Think row has no resting box/ring`);
+      assert.equal(css.longhand(thinkRow, 'border-radius', normal).raw, '10px');
+      assert.equal(css.longhand(thinkRow, 'border-radius', normal).important, true);
+      assert.equal(cueRaw(css.longhand(thinkHeader, 'background', { media: desktop.media, states: new Set(['hover']) })), 'transparent', `${scheme}/${tint}: header remains clear when row is hovered`);
+      for (const state of ['hover', 'focus-visible']) {
+        const env = { media: desktop.media, states: new Set([state]) };
+        assert.equal(cueRaw(css.longhand(thinkHeader, 'background', env)), 'transparent', `${scheme}/${tint}/${state}: only row paints, header stays transparent`);
+        assert.equal(cueRaw(css.longhand(thinkHeader, 'box-shadow', env)), 'none');
+        const rowBg = css.longhand(thinkRow, 'background', env);
+        assert.equal(rowBg.important, true);
+        assert.equal(cueRaw(rowBg), dark ? 'rgba(var(--gg-neu-hi),.18)' : 'rgba(var(--gg-neu-lo),.14)', `${scheme}/${tint}/${state}: Think row interaction glass`);
+        assert.equal(cueResolved(rowBg), `rgba(${(dark ? ramp.hi : ramp.lo).join(', ')},${dark ? '.18' : '.14'})`);
+        assert.equal(css.longhand(thinkRow, 'border-radius', env).raw, '10px');
+        const rowShadow = css.longhand(thinkRow, 'box-shadow', env);
+        assert.equal(rowShadow.important, true);
+        assert.equal(cueRaw(rowShadow), dark
+          ? 'inset 0 0 0 1px rgba(var(--gg-neu-hi),.24),inset 0 1px 0 rgba(255,255,255,.12)'
+          : 'inset 0 0 0 1px rgba(var(--gg-neu-lo),.30),inset 0 1px 0 rgba(255,255,255,.48)');
+        assert.equal(cueResolved(rowShadow), dark
+          ? `inset 0 0 0 1px rgba(${ramp.hi.join(', ')},.24),inset 0 1px 0 rgba(255,255,255,.12)`
+          : `inset 0 0 0 1px rgba(${ramp.lo.join(', ')},.30),inset 0 1px 0 rgba(255,255,255,.48)`);
+        assert.equal(cueRaw(css.longhand(thinkRow, 'outline', env)), 'none');
+      }
+      assert.equal(css.longhand(thinkRow, 'background', reduce).raw, null, `${scheme}/${tint}: reduced Think row still has no resting fill`);
+      for (const state of ['hover', 'focus-visible']) {
+        const env = { media: desktopReduce.media, states: new Set([state]) };
+        const solid = css.longhand(thinkRow, 'background', env);
+        assert.equal(solid.important, true);
+        assert.equal(cueRaw(solid), dark ? 'rgb(var(--gg-neu-mid))' : 'rgb(var(--gg-neu-hi))', `${scheme}/${tint}/${state}: EOF Think row solid interaction glass`);
+        assert.equal(cueResolved(solid), `rgb(${(dark ? ramp.mid : ramp.hi).join(', ')})`);
+        assert.equal(css.longhand(thinkRow, 'border-radius', env).raw, '10px');
+        const ring = css.longhand(thinkRow, 'box-shadow', env);
+        assert.equal(ring.important, true);
+        assert.equal(cueRaw(ring), dark ? 'inset 0 0 0 1px rgb(var(--gg-neu-hi))' : 'inset 0 0 0 1px rgb(var(--gg-neu-lo))');
+        assert.equal(cueResolved(ring), `inset 0 0 0 1px rgb(${(dark ? ramp.hi : ramp.lo).join(', ')})`);
+      }
+
+      // 4. Automation +New split: both halves share one frosted gradient, contrast and radii, never inverted.
+      const createGroup = append(doc.body, h('div', { classes: [hostClass('automation_tasks', 'create_group')] }));
+      const createPrimary = append(createGroup, h('button', { classes: [hostClass('automation_tasks', 'create_primary')] }));
+      const createMore = append(createGroup, h('button', { classes: [hostClass('automation_tasks', 'create_more')] }));
+      assert.equal(cueRaw(css.longhand(createGroup, 'display', normal)), 'inline-flex');
+      assert.equal(cueRaw(css.longhand(createGroup, 'align-items', normal)), 'stretch');
+      assert.equal(css.longhand(createGroup, 'gap', normal).raw, '0');
+      for (const [label, half] of [['primary', createPrimary], ['chevron', createMore]]) {
+        const bg = css.longhand(half, 'background', normal);
+        assert.equal(bg.important, true);
+        assert.equal(cueRaw(bg), dark
+          ? 'linear-gradient(180deg,rgba(var(--gg-neu-hi),.40),rgba(var(--gg-neu-mid),.55))'
+          : 'linear-gradient(180deg,rgba(var(--gg-neu-hi),.72),rgba(var(--gg-neu-mid),.58))', `${scheme}/${tint}/${label}: shared +New frosted face`);
+        assert.equal(cueRaw(css.longhand(half, 'background-image', normal)), cueRaw(bg));
+        assert.ok(cueResolved(bg).includes(`rgba(${ramp.hi.join(', ')},${dark ? '.40' : '.72'})`), `${scheme}/${tint}/${label}: +New hi ramp stop`);
+        assert.ok(cueResolved(bg).includes(`rgba(${ramp.mid.join(', ')},${dark ? '.55' : '.58'})`), `${scheme}/${tint}/${label}: +New mid ramp stop`);
+        assert.equal(cueRaw(css.longhand(half, 'color', normal)), dark ? '#f7f8fa' : 'var(--dsw-alias-label-primary)', `${scheme}/${tint}/${label}: dark uses light ink, Light uses theme primary ink (no inversion)`);
+        assert.equal(css.longhand(half, 'color', normal).important, true);
+        assert.equal(cueRaw(css.longhand(half, 'border-color', normal)), dark ? 'rgba(var(--gg-neu-hi),.48)' : 'rgba(var(--gg-neu-lo),.52)');
+        assert.equal(css.longhand(half, 'height', normal).raw, '32px');
+        assert.equal(css.longhand(half, 'min-height', normal).raw, '32px');
+        assert.equal(cueRaw(css.longhand(half, 'box-shadow', normal)), dark
+          ? 'inset 0 1px 0 rgba(255,255,255,.16),0 6px 14px -12px rgba(0,0,0,.48)'
+          : 'inset 0 1px 0 rgba(255,255,255,.66),0 6px 14px -12px rgba(0,0,0,.30)');
+        assert.equal(cueRaw(css.longhand(half, 'text-shadow', normal)), 'none');
+        assert.equal(cueRaw(css.longhand(half, 'font-size', normal)), '13px');
+        assert.equal(cueRaw(css.longhand(half, 'font-weight', normal)), '500');
+        const hoverEnv = { media: desktop.media, states: new Set(['hover']) };
+        const hoverBg = css.longhand(half, 'background', hoverEnv);
+        assert.equal(hoverBg.important, true);
+        assert.equal(cueRaw(hoverBg), dark
+          ? 'linear-gradient(180deg,rgba(var(--gg-neu-hi),.58),rgba(var(--gg-neu-mid),.70))'
+          : 'linear-gradient(180deg,rgba(var(--gg-neu-hi),.88),rgba(var(--gg-neu-mid),.74))', `${scheme}/${tint}/${label}: shared brighter hover face`);
+        assert.equal(cueRaw(css.longhand(half, 'border-color', hoverEnv)), dark
+          ? 'color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 46%,rgba(var(--gg-neu-hi),.48))'
+          : 'color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 46%,rgba(var(--gg-neu-lo),.52))', `${scheme}/${tint}/${label}: hover accent rim mixes with mode ramp`);
+        assert.equal(cueRaw(css.longhand(half, 'box-shadow', hoverEnv)), 'inset 0 1px 0 rgba(255,255,255,.24),0 8px 16px -12px rgba(0,0,0,.48)');
+        assert.equal(cueRaw(css.longhand(half, 'color', hoverEnv)), dark ? '#f7f8fa' : 'var(--dsw-alias-label-primary)');
+        const focusEnv = { media: desktop.media, states: new Set(['focus-visible']) };
+        const outline = css.longhand(half, 'outline', focusEnv);
+        assert.equal(cueRaw(outline), '2px solid var(--gg-accent-focus,var(--gg-accent-mid))');
+        assert.equal(outline.important, true);
+        assert.equal(css.longhand(half, 'outline-offset', focusEnv).raw, '2px');
+        for (const [state, env] of [['rest', reduce], ['hover', { media: desktopReduce.media, states: new Set(['hover']) }], ['focus-visible', { media: desktopReduce.media, states: new Set(['focus-visible']) }]]) {
+          const solid = css.longhand(half, 'background', env);
+          assert.equal(solid.important, true);
+          assert.equal(cueRaw(solid), dark ? 'rgb(var(--gg-neu-mid))' : 'rgb(var(--gg-neu-hi))', `${scheme}/${tint}/${label}/${state}: EOF solid neutral face wins even on hover/focus`);
+          assert.equal(cueResolved(solid), `rgb(${(dark ? ramp.mid : ramp.hi).join(', ')})`);
+          assert.equal(cueRaw(css.longhand(half, 'background-image', env)), 'none');
+          assert.equal(cueRaw(css.longhand(half, 'border-color', env)), dark ? 'rgb(var(--gg-neu-hi))' : 'rgb(var(--gg-neu-lo))');
+          assert.equal(cueRaw(css.longhand(half, 'box-shadow', env)), 'none');
+          assert.equal(cueRaw(css.longhand(half, 'color', env)), 'var(--dsw-alias-label-primary)', `${scheme}/${tint}/${label}/${state}: EOF primary ink contrast`);
+        }
+      }
+      assert.equal(css.longhand(createPrimary, 'padding', normal).raw, '0 12px');
+      assert.equal(css.longhand(createPrimary, 'border-radius', normal).raw, '10px 0 0 10px');
+      assert.equal(cueRaw(css.longhand(createPrimary, 'border-right', normal)), '0');
+      assert.equal(css.longhand(createMore, 'width', normal).raw, '32px');
+      assert.equal(css.longhand(createMore, 'min-width', normal).raw, '32px');
+      assert.equal(css.longhand(createMore, 'padding', normal).raw, '0');
+      assert.equal(css.longhand(createMore, 'border-radius', normal).raw, '0 10px 10px 0');
+      assert.equal(cueRaw(css.longhand(createMore, 'border-left', normal)), '1px solid rgba(var(--gg-neu-hi),.42)');
+      if (!dark) assert.equal(cueRaw(css.longhand(createMore, 'border-left-color', normal)), 'rgba(var(--gg-neu-lo),.46)', 'Light divider uses the lo-ramp hairline');
+    }
+  }
+});
+
+test('v2.2.8 visual cohesion', 'final copy/result/selection pass: recorded result uses neutral assistant glass with opaque EOF; Pwsh and code-block Copy stay quiet at rest and frosted on hover/focus; floating Copy popover and selection bar are dense neutral glass with quiet item washes and solid EOF', () => {
+  for (const scheme of ['dark', 'light']) {
+    for (const tint of ['neutral', 'cool']) {
+      const ramp = (tint === 'neutral' ? NEUTRAL_RAMP : COOL_RAMP)[scheme];
+      const dark = scheme === 'dark';
+      const doc = makeDocument({ scheme });
+      applyRamp(doc, scheme, tint);
+      const normal = { media: MEDIA_NORMAL };
+      const reduce = { media: MEDIA_REDUCE };
+      const desktop = { media: { ...MEDIA_NORMAL, hover: 'hover' } };
+      const desktopReduce = { media: { ...MEDIA_REDUCE, hover: 'hover' } };
+
+      // Recorded result / ToolDetails: same dense neutral assistant material as Think, never navy.
+      const recorded = append(doc.body, h('div', { classes: [hostClass('tool_details', 'root')] }));
+      const recBg = css.longhand(recorded, 'background', normal);
+      assert.equal(recBg.important, true);
+      assert.equal(cueRaw(recBg), 'var(--gg-assistant-bg)', `${scheme}/${tint}: recorded result consumes neutral assistant material`);
+      assert.ok(cueResolved(recBg).includes(`rgba(${ramp.hi.join(', ')}, calc(`), `${scheme}/${tint}: recorded result gradient follows hi ramp`);
+      assert.ok(!/(?:24, 33, 47|18, 27, 40|20, 30, 44|8, 12, 19|16, 24, 36)/.test(cueResolved(recBg)), `${scheme}/${tint}: recorded result has no navy cast (${cueResolved(recBg)})`);
+      assert.equal(cueRaw(css.longhand(recorded, 'border', normal)), '1px solid var(--gg-assistant-border)');
+      assert.equal(cueRaw(css.longhand(recorded, 'box-shadow', normal)), 'var(--gg-assistant-shadow)');
+      assert.equal(css.longhand(recorded, 'border-radius', normal).raw, '18px');
+      assert.equal(css.longhand(recorded, 'border-radius', normal).important, true);
+      assert.equal(cueRaw(css.longhand(recorded, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      assert.equal(cueRaw(css.longhand(recorded, 'text-shadow', normal)), 'none');
+      const recOpaque = css.longhand(recorded, 'background', reduce);
+      assert.equal(recOpaque.important, true);
+      assert.equal(cueRaw(recOpaque), 'var(--gg-assistant-solid)');
+      assert.match(cueResolved(recOpaque), OPAQUE_LITERAL, `${scheme}/${tint}: recorded result EOF opaque solid`);
+      assert.ok(!/rgba\(|gradient|navy|24, 33, 47/.test(cueResolved(recOpaque)), `${scheme}/${tint}: recorded result EOF has no alpha/navy`);
+      assert.equal(cueRaw(css.longhand(recorded, 'background-image', reduce)), 'none');
+      assert.equal(cueRaw(css.longhand(recorded, 'border-color', reduce)), dark ? 'rgb(var(--gg-neu-hi))' : 'rgb(var(--gg-neu-lo))');
+      assert.equal(cueRaw(css.longhand(recorded, 'box-shadow', reduce)), 'none');
+      assert.equal(cueRaw(css.longhand(recorded, 'color', reduce)), 'var(--dsw-alias-label-primary)');
+
+      // Both new Copy controls: quiet paint-free rest, neutral frosted pill only on hover/focus-visible, solid EOF.
+      const copies = [['Pwsh copy', append(doc.body, h('button', { classes: [hostClass('timeline_tools', 'copybutton_2')] }))], ['CodeBlock copy', append(doc.body, h('button', { classes: [hostClass('code_block', 'copy_button')] }))]];
+      for (const [label, button] of copies) {
+        assert.equal(cueRaw(css.longhand(button, 'opacity', normal)), '1', `${scheme}/${tint}/${label}: resting opacity restored to 1`);
+        assert.equal(css.longhand(button, 'opacity', normal).important, true);
+        for (const prop of ['background', 'background-color']) assert.equal(cueRaw(css.longhand(button, prop, normal)), 'transparent', `${scheme}/${tint}/${label}: rest ${prop} transparent`);
+        for (const [prop, expected] of [['background-image', 'none'], ['border', '0'], ['box-shadow', 'none']]) assert.equal(cueRaw(css.longhand(button, prop, normal)), expected, `${scheme}/${tint}/${label}: rest ${prop}`);
+        assert.equal(css.longhand(button, 'border-radius', normal).raw, '8px');
+        assert.equal(css.longhand(button, 'padding', normal).raw, '2px 7px');
+        assert.equal(cueRaw(css.longhand(button, 'color', normal)), 'var(--dsw-alias-label-secondary)', `${scheme}/${tint}/${label}: muted resting ink`);
+        assert.equal(cueRaw(css.longhand(button, 'text-shadow', normal)), 'none');
+        for (const state of ['hover', 'focus-visible']) {
+          const env = { media: desktop.media, states: new Set([state]) };
+          const bg = css.longhand(button, 'background', env);
+          assert.equal(bg.important, true);
+          assert.equal(cueRaw(bg), dark ? 'rgba(var(--gg-neu-hi),.26)' : 'rgba(var(--gg-neu-lo),.18)', `${scheme}/${tint}/${label}/${state}: tinted neutral frosted pill`);
+          assert.equal(cueResolved(bg), dark ? `rgba(${ramp.hi.join(', ')},.26)` : `rgba(${ramp.lo.join(', ')},.18)`);
+          assert.equal(cueRaw(css.longhand(button, 'background-image', env)), dark ? 'linear-gradient(180deg,rgba(255,255,255,.10),transparent 60%)' : 'linear-gradient(180deg,rgba(255,255,255,.34),transparent 60%)');
+          assert.equal(cueRaw(css.longhand(button, 'box-shadow', env)), dark
+            ? 'inset 0 0 0 1px rgba(var(--gg-neu-hi),.34),inset 0 1px 0 rgba(255,255,255,.12)'
+            : 'inset 0 0 0 1px rgba(var(--gg-neu-lo),.32),inset 0 1px 0 rgba(255,255,255,.42)', `${scheme}/${tint}/${label}/${state}: neutral inset hairline/lip`);
+          assert.equal(css.longhand(button, 'border-radius', env).raw, '8px');
+          assert.equal(cueRaw(css.longhand(button, 'color', env)), 'var(--dsw-alias-label-primary)', `${scheme}/${tint}/${label}/${state}: primary ink`);
+          assert.equal(css.longhand(button, 'color', env).important, true);
+          const solid = css.longhand(button, 'background', { media: desktopReduce.media, states: new Set([state]) });
+          assert.equal(solid.important, true);
+          assert.equal(cueRaw(solid), dark ? 'rgb(var(--gg-neu-hi))' : 'rgb(var(--gg-neu-mid))', `${scheme}/${tint}/${label}/${state}: EOF solid`);
+          assert.equal(cueResolved(solid), `rgb(${(dark ? ramp.hi : ramp.mid).join(', ')})`);
+          assert.equal(cueRaw(css.longhand(button, 'background-image', { media: desktopReduce.media, states: new Set([state]) })), 'none');
+          assert.equal(cueRaw(css.longhand(button, 'box-shadow', { media: desktopReduce.media, states: new Set([state]) })), 'inset 0 0 0 1px rgb(var(--gg-neu-lo))');
+          assert.equal(cueRaw(css.longhand(button, 'color', { media: desktopReduce.media, states: new Set([state]) })), 'var(--dsw-alias-label-primary)');
+        }
+      }
+      const copyWrap = append(doc.body, h('div', { classes: [hostClass('timeline_tools', 'action')] }));
+      assert.equal(cueRaw(css.longhand(copyWrap, 'opacity', normal)), '1', `${scheme}/${tint}: fenced Copy wrapper only restores opacity`);
+
+      // Shared shell MenuSurface = floating Copy popover: dense neutral frosted glass, transparent surface child.
+      const popover = append(doc.body, h('div', { classes: [hostClass('shell', 'material')] }));
+      const surface = append(popover, h('div', { classes: [hostClass('shell', 'surface')] }));
+      const item = append(surface, h('div', { classes: [hostClass('timeline_tools', 'item')] }));
+      const popBg = css.longhand(popover, 'background', normal);
+      assert.equal(popBg.important, true);
+      assert.equal(cueRaw(popBg), dark
+        ? 'linear-gradient(180deg,rgba(var(--gg-neu-hi),.96) 0%,rgba(var(--gg-neu-mid),.94) 100%)'
+        : 'linear-gradient(180deg,rgba(var(--gg-neu-hi),.96) 0%,rgba(var(--gg-neu-mid),.92) 100%)', `${scheme}/${tint}: high-density frosted neutral popover .92-.96`);
+      assert.ok(cueResolved(popBg).includes(`rgba(${ramp.hi.join(', ')},.96)`), `${scheme}/${tint}: popover hi density`);
+      assert.ok(cueResolved(popBg).includes(`rgba(${ramp.mid.join(', ')},${dark ? '.94' : '.92'})`), `${scheme}/${tint}: popover mid density`);
+      assert.equal(cueRaw(css.longhand(popover, 'border', normal)), '1px solid rgba(255,255,255,.16)');
+      assert.equal(cueRaw(css.longhand(popover, 'border-color', normal)), dark ? 'rgba(255,255,255,.16)' : 'rgba(var(--gg-neu-lo),.60)');
+      assert.equal(cueRaw(css.longhand(popover, 'border-radius', normal)), '14px');
+      assert.equal(cueRaw(css.longhand(popover, 'box-shadow', normal)), dark
+        ? 'inset 0 0 0 1px rgba(var(--gg-neu-hi),.24),inset 0 1px 0 rgba(255,255,255,.20),0 18px 38px -18px rgba(0,0,0,.66)'
+        : 'inset 0 0 0 1px rgba(var(--gg-neu-lo),.44),inset 0 1px 0 rgba(255,255,255,.66),0 16px 34px -18px rgba(0,0,0,.36)', `${scheme}/${tint}: popover rim + top lip`);
+      assert.equal(cueRaw(css.longhand(popover, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      assert.equal(cueRaw(css.longhand(popover, 'text-shadow', normal)), 'none');
+      const surfBg = css.longhand(surface, 'background', normal);
+      assert.equal(cueRaw(surfBg), 'transparent', `${scheme}/${tint}: surface child defers to single popover layer`);
+      assert.equal(surfBg.important, true);
+      for (const [prop, expected] of [['background-color', 'transparent'], ['background-image', 'none'], ['border', '0'], ['box-shadow', 'none']]) assert.equal(cueRaw(css.longhand(surface, prop, normal)), expected, `${scheme}/${tint}: surface ${prop}`);
+      assert.equal(css.longhand(surface, 'border-radius', normal).raw, '14px');
+      assert.equal(cueRaw(css.longhand(surface, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      for (const state of ['hover', 'focus-visible']) {
+        const env = { media: desktop.media, states: new Set([state]) };
+        const bg = css.longhand(item, 'background', env);
+        assert.equal(bg.important, true);
+        assert.equal(cueRaw(bg), dark ? 'rgba(var(--gg-neu-hi),.22)' : 'rgba(var(--gg-neu-lo),.16)', `${scheme}/${tint}/popover item ${state}: quiet neutral wash`);
+        assert.equal(cueResolved(bg), dark ? `rgba(${ramp.hi.join(', ')},.22)` : `rgba(${ramp.lo.join(', ')},.16)`);
+        assert.equal(cueRaw(css.longhand(item, 'color', env)), 'var(--dsw-alias-label-primary)');
+        assert.equal(cueRaw(css.longhand(item, 'text-shadow', env)), 'none');
+        const solid = css.longhand(item, 'background', { media: desktopReduce.media, states: new Set([state]) });
+        assert.equal(cueRaw(solid), dark ? 'rgb(var(--gg-neu-hi))' : 'rgb(var(--gg-neu-mid))', `${scheme}/${tint}/popover item ${state}: EOF solid wash`);
+        assert.equal(cueResolved(solid), `rgb(${(dark ? ramp.hi : ramp.mid).join(', ')})`);
+        assert.equal(cueRaw(css.longhand(item, 'background-image', { media: desktopReduce.media, states: new Set([state]) })), 'none');
+        assert.equal(cueRaw(css.longhand(item, 'box-shadow', { media: desktopReduce.media, states: new Set([state]) })), 'inset 0 0 0 1px rgb(var(--gg-neu-lo))');
+      }
+      const popOpaque = css.longhand(popover, 'background', reduce);
+      assert.equal(popOpaque.important, true);
+      assert.equal(cueRaw(popOpaque), dark ? 'rgb(var(--gg-neu-mid))' : 'rgb(var(--gg-neu-hi))');
+      assert.equal(cueResolved(popOpaque), `rgb(${(dark ? ramp.mid : ramp.hi).join(', ')})`);
+      assert.equal(cueRaw(css.longhand(popover, 'background-image', reduce)), 'none');
+      assert.equal(cueRaw(css.longhand(popover, 'border-color', reduce)), dark ? 'rgb(var(--gg-neu-hi))' : 'rgb(var(--gg-neu-lo))');
+      assert.equal(cueRaw(css.longhand(popover, 'box-shadow', reduce)), dark ? 'inset 0 0 0 1px rgb(var(--gg-neu-hi))' : 'inset 0 0 0 1px rgb(var(--gg-neu-lo))');
+      assert.equal(css.longhand(popover, 'border-radius', reduce).raw, '14px');
+      assert.equal(cueRaw(css.longhand(popover, 'color', reduce)), 'var(--dsw-alias-label-primary)');
+      assert.equal(cueRaw(css.longhand(surface, 'background', reduce)), 'transparent', `${scheme}/${tint}: EOF surface child stays transparent`);
+      assert.equal(cueRaw(css.longhand(surface, 'box-shadow', reduce)), 'none');
+
+      // Floating dense selection action bar: frosted neutral pill + quiet actions with solid EOF.
+      const selection = append(doc.body, h('div', { classes: [hostClass('selection_bar', 'bar')] }));
+      const selAction = append(selection, h('button', { classes: [hostClass('selection_bar', 'action')] }));
+      const selBg = css.longhand(selection, 'background', normal);
+      assert.equal(selBg.important, true);
+      assert.equal(cueRaw(selBg), dark
+        ? 'linear-gradient(180deg,rgba(var(--gg-neu-hi),.95) 0%,rgba(var(--gg-neu-mid),.94) 100%)'
+        : 'linear-gradient(180deg,rgba(var(--gg-neu-hi),.95) 0%,rgba(var(--gg-neu-mid),.92) 100%)', `${scheme}/${tint}: dense frosted selection pill`);
+      assert.ok(cueResolved(selBg).includes(`rgba(${ramp.hi.join(', ')},.95)`), `${scheme}/${tint}: selection bar hi density`);
+      assert.equal(cueRaw(css.longhand(selection, 'border', normal)), '1px solid rgba(255,255,255,.16)');
+      assert.equal(cueRaw(css.longhand(selection, 'border-color', normal)), dark ? 'rgba(255,255,255,.16)' : 'rgba(var(--gg-neu-lo),.58)');
+      assert.equal(css.longhand(selection, 'border-radius', normal).raw, '999px');
+      assert.equal(cueRaw(css.longhand(selection, 'box-shadow', normal)), dark
+        ? 'inset 0 0 0 1px rgba(var(--gg-neu-hi),.24),inset 0 1px 0 rgba(255,255,255,.24),0 12px 26px -14px rgba(0,0,0,.60)'
+        : 'inset 0 0 0 1px rgba(var(--gg-neu-lo),.40),inset 0 1px 0 rgba(255,255,255,.68),0 10px 24px -14px rgba(0,0,0,.34)');
+      assert.equal(cueRaw(css.longhand(selection, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      assert.equal(cueRaw(css.longhand(selection, 'text-shadow', normal)), 'none');
+      for (const prop of ['background', 'background-color']) assert.equal(cueRaw(css.longhand(selAction, prop, normal)), 'transparent');
+      for (const [prop, expected] of [['background-image', 'none'], ['border', '0'], ['box-shadow', 'none'], ['border-radius', 'inherit'], ['text-shadow', 'none']]) assert.equal(cueRaw(css.longhand(selAction, prop, normal)), expected, `${scheme}/${tint}: selection action rest ${prop}`);
+      assert.equal(cueRaw(css.longhand(selAction, 'color', normal)), 'var(--dsw-alias-label-primary)');
+      for (const state of ['hover', 'focus-visible']) {
+        const env = { media: desktop.media, states: new Set([state]) };
+        const bg = css.longhand(selAction, 'background', env);
+        assert.equal(bg.important, true);
+        assert.equal(cueRaw(bg), dark ? 'rgba(var(--gg-neu-hi),.26)' : 'rgba(var(--gg-neu-lo),.16)', `${scheme}/${tint}/selection action ${state}: quiet frosted wash`);
+        assert.equal(cueRaw(css.longhand(selAction, 'box-shadow', env)), dark ? 'inset 0 0 0 1px rgba(var(--gg-neu-hi),.34)' : 'inset 0 0 0 1px rgba(var(--gg-neu-lo),.34)');
+        assert.equal(cueRaw(css.longhand(selAction, 'color', env)), 'var(--dsw-alias-label-primary)');
+        const solid = css.longhand(selAction, 'background', { media: desktopReduce.media, states: new Set([state]) });
+        assert.equal(cueRaw(solid), dark ? 'rgb(var(--gg-neu-hi))' : 'rgb(var(--gg-neu-mid))', `${scheme}/${tint}/selection action ${state}: EOF solid wash`);
+        assert.equal(cueResolved(solid), `rgb(${(dark ? ramp.hi : ramp.mid).join(', ')})`);
+        assert.equal(cueRaw(css.longhand(selAction, 'background-image', { media: desktopReduce.media, states: new Set([state]) })), 'none');
+        assert.equal(cueRaw(css.longhand(selAction, 'box-shadow', { media: desktopReduce.media, states: new Set([state]) })), 'inset 0 0 0 1px rgb(var(--gg-neu-lo))');
+        assert.equal(cueRaw(css.longhand(selAction, 'color', { media: desktopReduce.media, states: new Set([state]) })), 'var(--dsw-alias-label-primary)');
+      }
+      const selOpaque = css.longhand(selection, 'background', reduce);
+      assert.equal(cueRaw(selOpaque), dark ? 'rgb(var(--gg-neu-mid))' : 'rgb(var(--gg-neu-hi))', `${scheme}/${tint}: selection bar EOF solid`);
+      assert.equal(cueResolved(selOpaque), `rgb(${(dark ? ramp.mid : ramp.hi).join(', ')})`);
+      assert.equal(cueRaw(css.longhand(selection, 'background-image', reduce)), 'none');
+      assert.equal(cueRaw(css.longhand(selection, 'border-color', reduce)), dark ? 'rgb(var(--gg-neu-hi))' : 'rgb(var(--gg-neu-lo))');
+      assert.equal(cueRaw(css.longhand(selection, 'box-shadow', reduce)), dark ? 'inset 0 0 0 1px rgb(var(--gg-neu-hi))' : 'inset 0 0 0 1px rgb(var(--gg-neu-lo))');
+      assert.equal(cueRaw(css.longhand(selection, 'color', reduce)), 'var(--dsw-alias-label-primary)');
+    }
   }
 });
 

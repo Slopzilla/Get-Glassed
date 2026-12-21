@@ -219,6 +219,85 @@ const HOST_SELECTORS = {
     "context_system": "A6Bq1a_colorSystem",
     "context_tools": "A6Bq1a_colorTools",
     "context_messages": "A6Bq1a_colorMessages"
+  },
+  "automation_tasks": {
+    "create_group": "olCj9W_createGroup",
+    "create_primary": "olCj9W_createPrimary",
+    "create_more": "olCj9W_createMore",
+    "header_action": "olCj9W_headerAction",
+    "page": "olCj9W_page",
+    "recommendation": "olCj9W_recommendation",
+    "tile": "olCj9W_tile"
+  },
+  "plugins_page": {
+    "page_bar": "V7pFBG_pageBar",
+    "page_tab_list": "V7pFBG_pageTabList",
+    "add_group": "V7pFBG_addGroup",
+    "add_primary": "V7pFBG_addPrimary",
+    "add_more": "V7pFBG_addMore",
+    "toolbar_label": "V7pFBG_toolbarLabel"
+  },
+  "native_controls": {
+    "segmented_tabs": "_095geW_tabs",
+    "segmented_tab": "_095geW_tab",
+    "segmented_indicator": "_095geW_indicator",
+    "input_wrap": "dqzJAG_wrap"
+  },
+  "review_page": {
+    "root": "_acXkG_root",
+    "page": "_acXkG_page",
+    "list": "_acXkG_list",
+    "search": "_acXkG_search",
+    "notices": "_acXkG_notices",
+    "notice": "_acXkG_notice",
+    "notice_actions": "_acXkG_noticeActions",
+    "item": "_acXkG_item",
+    "compact_item": "_acXkG_compactItem",
+    "actions": "_acXkG_actions",
+    "empty": "_acXkG_empty",
+    "ready_action": "_acXkG_readyAction"
+  },
+  "context_injection": {
+    "row": "iFrn8G_root",
+    "row_body": "iFrn8G_body",
+    "row_summary": "iFrn8G_summary",
+    "row_chevron": "iFrn8G_chevron"
+  },
+  "process_rows": {
+    "turn_process_root": "hE4tRW_root",
+    "group_root": "BE0jCW_root",
+    "group_title": "BE0jCW_title",
+    "group_body": "BE0jCW_body"
+  },
+  "floating_chat": {
+    "scroll_to_bottom": "V4vHZW_toBottom"
+  },
+  "turn_trigger": {
+    "root": "hSzSIW_root",
+    "header": "hSzSIW_header",
+    "title": "hSzSIW_title",
+    "body": "hSzSIW_body",
+    "content": "hSzSIW_content"
+  },
+  "reasoning_row": {
+    "root": "VJlF5q_root",
+    "row": "VJlF5q_row",
+    "header": "WnIAvG_header",
+    "title": "VJlF5q_title",
+    "summary": "VJlF5q_summary",
+    "think_body": "VJlF5q_thinkBody"
+  },
+  "tool_details": {
+    "root": "_1h1PMq_root",
+    "caption": "_1h1PMq_caption",
+    "list": "_1h1PMq_list"
+  },
+  "code_block": {
+    "copy_button": "AhNOcG_copyButton"
+  },
+  "selection_bar": {
+    "bar": "U4oBDW_bar",
+    "action": "U4oBDW_action"
   }
 };
 const ALIASES = Object.freeze(Object.fromEntries(Object.entries(HOST_SELECTORS).flatMap(([group, entries]) => Object.entries(entries).map(([alias, token]) => [group + '_' + alias, token]))));

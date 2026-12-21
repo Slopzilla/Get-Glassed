@@ -4,7 +4,7 @@
 
 Get Glassed! adds glass surfaces, accent colors, optional wallpaper, progress-bar effects and completion sounds to DeepSeek Harness. It runs as a local plugin and never edits the harness itself.
 
-**Version 2.2.7** · **MIT License** · Built for DeepSeek Harness Desktop `0.3.0-rc.4`
+**Version 2.2.8** · **MIT License** · Built for DeepSeek Harness Desktop `0.3.0-rc.4`
 
 [Live Demo](https://slopzilla.github.io/Get-Glassed/) · [Gallery](#gallery) · [Features](#features) · [Install](#install) · [Developers](#developers)
 
@@ -96,6 +96,7 @@ Facet stays live while a bar is actually progressing from 1% to 99%. At 100% it 
 - **Lightweight Facet motion** — Facet's sweep animates only `transform` and `opacity`. At 100% it settles to a crisp static finish; Off shows a clean static gemstone fill.
 - **Smart motion pausing** — Facet's sweep pauses when hidden, offscreen or when reduced motion is requested. Paused, blocked and error states stay still, and Off never animates.
 - **Accessibility fixes** — reduced transparency is honored unconditionally with fully opaque fallbacks, and the orbital session indicator respects reduced motion instead of keeping its rotation.
+- **Cohesive native details** — Automation's Recommended icon tiles, Plugins segmented tabs and Add plugin menu, and Code review search, cards and action buttons now share restrained neutral glass treatments matched to Dark and Light tints. Inline code chips and Pwsh terminal blocks use the same calm material family, and the outer Settings frame has a denser smoked-glass finish with quieter nested cards. All fall back to solid opaque sheets under reduced transparency.
 - **Fullscreen workbench fix** — when the right workbench fills a maximized or fullscreen window, the covered chat pane is hidden so its header, transcript, dock and composer cannot bleed behind Start, Timeline or other workbench views. Your scroll position comes back when you leave, and the left navigation and right workbench keep their own glass.
 - **100% local** — settings, local wallpapers and custom sounds stay on your computer. No accounts, telemetry or cloud storage.
 - **Non-destructive** — disable **Get Glassed!** at any time to return to the stock look.

@@ -45,18 +45,13 @@ body[data-ds-dark-theme]:has(style[data-get-glass-active]) {
   --gg-accent-light: var(--gg-accent-3, #7DD3FC);
   --gg-accent-line: var(--gg-accent-mid);
   --gg-accent: var(--gg-accent-line);
-  --gg-accent-menu-bg: rgba(20, 27, 38, 0.988);
   --gg-accent-menu-border: rgba(226, 238, 250, calc(var(--gg-rim) * 0.34));
-  --gg-accent-menu-shadow: 0 22px 54px -18px rgba(0, 0, 0, 0.86), inset 0 1px 0 rgba(255, 255, 255, calc(var(--gg-rim) * 0.18));
   /* M3.1 density tiers. Surface Opacity is structural-pane alpha. Floating
      chat slabs (composer, milestone dock, menus/popovers) map to a higher
      tier: Clear 70->88.7%, Standard 82->94.2%, Frosted 94->98.5%. */
   --gg-alpha-struct: clamp(0.30, var(--gg-surf), 0.96);
   --gg-alpha-strong: clamp(0.55, calc(0.565 + var(--gg-surf) * 0.46), 0.985);
-  --gg-alpha-soft: clamp(0.08, calc(var(--gg-alpha-struct) * 0.92), 0.90);
-  --gg-alpha-glass: clamp(0.12, calc(var(--gg-alpha-struct) * 0.94), 0.94);
   --gg-alpha-card: var(--gg-alpha-struct);
-  --gg-alpha-code: clamp(0.12, calc(var(--gg-alpha-struct) * 0.98), 0.97);
   /* M3.2 Code & Diff Opacity is its own axis: runtime emits 0.75..1 and
      neither density/Surface Opacity nor card settings touch it. Headers are
      derived slightly denser; Reading Protection off still damps both. */
@@ -84,7 +79,6 @@ body[data-ds-dark-theme]:has(style[data-get-glass-active]) {
   --gg-status-paused: #D97706;
   --gg-status-paused-rgb: 217, 119, 6;
   --gg-status-error: #E11D48;
-  --gg-status-error-rgb: 225, 29, 72;
 
   --gg-titlebar: linear-gradient(90deg, rgba(18, 20, 24, calc(var(--gg-alpha-struct) * 0.98)), rgba(34, 36, 42, calc(var(--gg-alpha-struct) * 0.94)) 48%, rgba(48, 50, 57, calc(var(--gg-alpha-struct) * 0.96)));
   --gg-hairline: rgba(238, 241, 246, 0.15);
@@ -173,26 +167,22 @@ body[data-ds-dark-theme]:has(style[data-get-glass-active]) {
   --gg-assistant-solid: #1a1d24;
   --gg-panel-solid: #1a1d24;
   --gg-dialog-solid: #20242b;
-  --gg-titlebar-solid: #121419;
   --gg-header-solid: #14171c;
   --gg-bubble-solid: #242932;
 
   /* M3 foreground, code, trace and report-card materials. */
   --gg-pane-bg: rgba(12, 16, 23, calc(var(--gg-alpha-struct) * 0.98));
-  --gg-pane-border: rgba(226, 236, 249, calc(var(--gg-rim) * 0.18));
   --gg-pane-inset: rgba(255, 255, 255, calc(var(--gg-rim) * 0.22));
   --gg-code-bg: rgba(8, 11, 17, var(--gg-code-a));
   --gg-code-header: rgba(36, 45, 60, var(--gg-code-head-a));
   --gg-code-border: rgba(221, 232, 245, calc(var(--gg-rim) * 0.20));
   --gg-code-inset: rgba(255, 255, 255, calc(var(--gg-rim) * 0.18));
-  --gg-card-flat: rgba(30, 38, 51, calc(var(--gg-alpha-struct) * 0.96));
   --gg-card-glass-bg: linear-gradient(148deg, rgba(57, 67, 83, calc(var(--gg-alpha-card) * 0.98)), rgba(25, 31, 42, calc(var(--gg-alpha-card) * 0.90)) 56%, rgba(38, 46, 60, calc(var(--gg-alpha-card) * 0.94)));
   --gg-card-glass-hover: linear-gradient(148deg, rgba(76, 89, 108, calc(var(--gg-alpha-card) * 1.0)), rgba(39, 48, 63, calc(var(--gg-alpha-card) * 0.93)) 56%, rgba(53, 65, 84, calc(var(--gg-alpha-card) * 0.96)));
   --gg-card-glass-header: rgba(68, 80, 98, calc(var(--gg-alpha-struct) * 0.96));
   --gg-card-glass-border: rgba(222, 233, 246, calc(var(--gg-rim) * 0.22));
   --gg-card-glass-inset: rgba(255, 255, 255, calc(var(--gg-rim) * 0.22));
   --gg-card-glass-shadow: 0 14px 34px -20px rgba(0, 0, 0, 0.68), inset 0 1px 0 var(--gg-card-glass-inset);
-  --gg-glass-row: rgba(255, 255, 255, 0.045);
   --gg-glass-row-hover: rgba(var(--gg-a-rgb), 0.10);
   --gg-table-border: rgba(223, 234, 247, 0.15);
   --gg-table-divider: rgba(223, 234, 247, 0.10);
@@ -226,15 +216,10 @@ body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) {
   --gg-accent-light: var(--gg-accent-3, #38BDF8);
   --gg-accent-line: var(--gg-accent-deep);
   --gg-accent: var(--gg-accent-line);
-  --gg-accent-menu-bg: #BEC7D0;
   --gg-accent-menu-border: rgba(51, 65, 85, calc(0.20 + var(--gg-rim) * 0.18));
-  --gg-accent-menu-shadow: 0 22px 50px -18px rgba(24, 38, 57, 0.34), inset 0 1px 0 rgba(255, 255, 255, calc(var(--gg-rim) * 0.78));
   --gg-alpha-struct: clamp(0.30, var(--gg-surf), 0.96);
   --gg-alpha-strong: clamp(0.55, calc(0.565 + var(--gg-surf) * 0.46), 0.985);
-  --gg-alpha-soft: clamp(0.08, calc(var(--gg-alpha-struct) * 0.92), 0.90);
-  --gg-alpha-glass: clamp(0.12, calc(var(--gg-alpha-struct) * 0.94), 0.94);
   --gg-alpha-card: var(--gg-alpha-struct);
-  --gg-alpha-code: clamp(0.12, calc(var(--gg-alpha-struct) * 0.98), 0.97);
   /* M3.2 independent Code & Diff Opacity axis, mirroring Dark. */
   --gg-code-a: 0.9;
   --gg-code-head-a: clamp(0.8, calc(var(--gg-code-a) + 0.06), 1);
@@ -262,7 +247,6 @@ body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) {
   --gg-status-paused: #B45309;
   --gg-status-paused-rgb: 180, 83, 9;
   --gg-status-error: #BE123C;
-  --gg-status-error-rgb: 190, 18, 60;
 
   --gg-canvas: var(--gg-silver-canvas);
   --gg-frame-base: color-mix(in srgb, var(--gg-silver-shell) 78%, var(--gg-silver-canvas));
@@ -385,19 +369,16 @@ body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) {
   --gg-assistant-solid: #B0BAC6;
   --gg-panel-solid: #BCC5CF;
   --gg-dialog-solid: #BEC7D1;
-  --gg-titlebar-solid: #A8B4C1;
   --gg-header-solid: #A6B2BF;
   --gg-bubble-solid: #B0BAC6;
 
   /* M3 foreground, code, trace and report-card materials. */
   --gg-pane-bg: color-mix(in srgb, var(--gg-silver-canvas) calc(var(--gg-alpha-struct) * 100%), transparent);
-  --gg-pane-border: rgba(226, 234, 242, calc(var(--gg-rim) * 0.46));
   --gg-pane-inset: rgba(232, 239, 246, calc(var(--gg-rim) * 0.42));
   --gg-code-bg: color-mix(in srgb, var(--gg-silver-code) calc(var(--gg-code-a) * 100%), transparent);
   --gg-code-header: color-mix(in srgb, var(--gg-silver-code-head) calc(var(--gg-code-head-a) * 100%), transparent);
   --gg-code-border: rgba(51, 65, 85, calc(var(--gg-rim) * 0.26));
   --gg-code-inset: rgba(232, 239, 246, calc(var(--gg-rim) * 0.42));
-  --gg-card-flat: color-mix(in srgb, var(--gg-silver-card) calc(var(--gg-alpha-card) * 100%), transparent);
   --gg-card-glass-bg: linear-gradient(148deg,
     color-mix(in srgb, var(--gg-silver-card) calc(var(--gg-alpha-card) * 100%), transparent) 0%,
     color-mix(in srgb, var(--gg-silver-header) calc(var(--gg-alpha-card) * 96%), transparent) 56%,
@@ -410,7 +391,6 @@ body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) {
   --gg-card-glass-border: rgba(226, 234, 242, calc(var(--gg-rim) * 0.56));
   --gg-card-glass-inset: rgba(232, 239, 246, calc(var(--gg-rim) * 0.46));
   --gg-card-glass-shadow: 0 14px 30px -22px rgba(31, 45, 62, 0.30), inset 0 1px 0 var(--gg-card-glass-inset);
-  --gg-glass-row: rgba(255, 255, 255, 0.34);
   --gg-glass-row-hover: rgba(var(--gg-a-rgb), 0.10);
   --gg-table-border: rgba(51, 65, 85, 0.20);
   --gg-table-divider: rgba(51, 65, 85, 0.14);
@@ -987,27 +967,6 @@ body.dsh-gg-active .__GG_HOST_timeline_tools_dialog__ {
   background: var(--gg-dialog-bg) !important;
   border: 1px solid var(--gg-panel-border);
   box-shadow: var(--gg-dialog-shadow) !important;
-}
-
-/* Settings is a host screen-level surface, not a generic dialog. Its native
-   material relied on live blur to hide the page behind it. With foreground
-   blur removed, paint it as a nearly solid smoked-graphite or cool-silver
-   slab in both modes so conversation text can never ghost through controls.
-   Light uses opaque cool pewter #BCC5CF (inside the M4.1 settings/popover
-   #B8C2CC..#C0C9D2 range), never a bright fill. Opaque fills cost no filter. */
-body[data-ds-dark-theme]:has(style[data-get-glass-active]) [data-shortcut-modal="settings"] {
-  background: rgba(18, 27, 40, 0.985) !important;
-  box-shadow:
-    0 42px 108px -26px rgba(0, 0, 0, 0.86),
-    0 0 0 1px rgba(225, 237, 249, calc(var(--gg-rim) * 0.23)) !important;
-}
-
-body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) [data-shortcut-modal="settings"] {
-  background: #BCC5CF !important;
-  color: #0B111A;
-  box-shadow:
-    0 42px 108px -26px rgba(24, 38, 57, 0.42),
-    0 0 0 1px rgba(246, 249, 252, calc(var(--gg-rim) * 0.94)) !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -1755,23 +1714,6 @@ body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) [data-shortcut-
     --gg-dialog-bg: color-mix(in srgb, var(--gg-silver-card) calc(var(--gg-alpha-strong) * 100%), transparent);
   }
 
-  /* The host Settings surface is its own screen-level panel (not a generic
-     dialog) and paints from a native layer token. Keep it nearly solid while
-     a photo is active so sharp content can never ghost through its controls. */
-  html[data-gg-backdrop="active"] body[data-ds-dark-theme]:has(style[data-get-glass-active]) [data-shortcut-modal="settings"] {
-    background: rgba(18, 27, 40, 0.985) !important;
-    box-shadow:
-      0 42px 108px -26px rgba(0, 0, 0, 0.86),
-      0 0 0 1px rgba(225, 237, 249, calc(var(--gg-rim) * 0.23)) !important;
-  }
-
-  html[data-gg-backdrop="active"] body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) [data-shortcut-modal="settings"] {
-    background: #BCC5CF !important;
-    color: #0B111A !important;
-    box-shadow:
-      0 42px 108px -26px rgba(24, 38, 57, 0.42),
-      0 0 0 1px rgba(246, 249, 252, calc(var(--gg-rim) * 0.94)) !important;
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1945,24 +1887,11 @@ html[data-gg-reading-protection="off"] body.dsh-gg-active {
   --gg-alpha-struct: clamp(0.16, calc(var(--gg-surf) * 0.62), 0.68);
   --gg-alpha-strong: clamp(0.16, calc(var(--gg-surf) * 1.1016), 0.74);
   --gg-composer-backing: transparent;
-  --gg-alpha-soft: clamp(0.06, calc(var(--gg-surf) * 0.34), 0.42);
-  --gg-alpha-glass: clamp(0.10, calc(var(--gg-surf) * 0.65), 0.54);
   --gg-alpha-card: calc(var(--gg-alpha-strong) * 0.94);
-  --gg-alpha-code: calc(var(--gg-alpha-strong) * 0.88);
   /* Reading Protection off still thins code/diff glass, while the dedicated
      Code & Diff Opacity slider continues to scale it independently. */
   --gg-code-a: 0.648;
   --gg-code-head-a: clamp(0.62, calc(var(--gg-code-a) + 0.06), 0.92);
-}
-
-html[data-gg-reading-protection="off"] body[data-ds-dark-theme]:has(style[data-get-glass-active]) [data-shortcut-modal="settings"],
-html[data-gg-reading-protection="off"][data-gg-backdrop="active"] body[data-ds-dark-theme]:has(style[data-get-glass-active]) [data-shortcut-modal="settings"] {
-  background: rgba(18, 27, 40, 0.88) !important;
-}
-
-html[data-gg-reading-protection="off"] body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) [data-shortcut-modal="settings"],
-html[data-gg-reading-protection="off"][data-gg-backdrop="active"] body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) [data-shortcut-modal="settings"] {
-  background: rgba(188, 197, 207, 0.86) !important;
 }
 
 /* Hover-only card actions are now the permanent fine-pointer behavior:
@@ -3443,7 +3372,6 @@ html:is([data-gg-tint="neutral"],[data-gg-tint="cool"]) body[data-ds-dark-theme]
     inset 0 0 0 1px rgba(255, 255, 255, calc(var(--gg-rim) * 0.085)),
     0 28px 68px -24px rgba(0, 0, 0, 0.74),
     0 0 56px -28px rgba(198, 198, 205, 0.22);
-  --gg-accent-menu-bg: rgba(25, 25, 28, 0.988);
   --gg-accent-menu-border: rgba(225, 226, 232, calc(var(--gg-rim) * 0.32));
   --gg-header-bg: linear-gradient(180deg, rgba(19, 19, 21, calc(var(--gg-alpha-strong) * 0.99)), rgba(19, 19, 21, calc(var(--gg-alpha-strong) * 0.894)));
   --gg-composer-fill: rgba(22, 22, 25, var(--gg-alpha-strong));
@@ -3473,13 +3401,11 @@ html:is([data-gg-tint="neutral"],[data-gg-tint="cool"]) body[data-ds-dark-theme]
   --gg-assistant-bg: linear-gradient(145deg, rgba(55, 55, 60, calc(var(--gg-alpha-struct) * 0.98)), rgba(29, 29, 32, calc(var(--gg-alpha-struct) * 0.90)) 54%, rgba(41, 41, 45, calc(var(--gg-alpha-struct) * 0.95)));
   --gg-assistant-border: rgba(238, 238, 244, 0.22);
   --gg-pane-bg: rgba(16, 16, 19, calc(var(--gg-alpha-struct) * 0.98));
-  --gg-pane-border: rgba(228, 228, 234, calc(var(--gg-rim) * 0.18));
   --gg-pane-inset: rgba(255, 255, 255, calc(var(--gg-rim) * 0.22));
   --gg-code-bg: rgba(11, 11, 14, var(--gg-code-a));
   --gg-code-header: rgba(43, 43, 47, var(--gg-code-head-a));
   --gg-code-border: rgba(229, 230, 235, calc(var(--gg-rim) * 0.20));
   --gg-code-inline: rgba(214, 216, 224, calc(var(--gg-code-a) * 0.12));
-  --gg-card-flat: rgba(35, 35, 39, calc(var(--gg-alpha-struct) * 0.96));
   --gg-card-glass-bg: linear-gradient(148deg, rgba(66, 66, 71, calc(var(--gg-alpha-card) * 0.98)), rgba(29, 29, 32, calc(var(--gg-alpha-card) * 0.90)) 56%, rgba(44, 44, 49, calc(var(--gg-alpha-card) * 0.94)));
   --gg-card-glass-hover: linear-gradient(148deg, rgba(85, 85, 91, calc(var(--gg-alpha-card) * 1.0)), rgba(45, 45, 50, calc(var(--gg-alpha-card) * 0.93)) 56%, rgba(62, 62, 67, calc(var(--gg-alpha-card) * 0.96)));
   --gg-card-glass-header: rgba(78, 78, 84, calc(var(--gg-alpha-struct) * 0.96));
@@ -3504,7 +3430,6 @@ html:is([data-gg-tint="neutral"],[data-gg-tint="cool"]) body:not([data-ds-dark-t
   --gg-silver-card: color-mix(in srgb, #C0C6CC, #B2B9C0 50%);
   --gg-silver-code: color-mix(in srgb, #A9B1B8, #858F96 50%);
   --gg-silver-code-head: color-mix(in srgb, var(--gg-silver-code) 82%, #696E76);
-  --gg-accent-menu-bg: #BEC4CA;
   --gg-hairline: rgba(64, 66, 70, 0.18);
   --gg-sidebar-seam: rgba(64, 66, 70, 0.30);
   --gg-composer-rim: linear-gradient(135deg, rgba(232, 233, 235, 0.82) 0%, rgba(170, 174, 180, 0.66) 24%, rgba(105, 110, 118, 0.56) 48%, rgba(217, 221, 226, 0.72) 72%, rgba(133, 139, 147, 0.58) 100%);
@@ -3633,7 +3558,6 @@ body[data-ds-dark-theme]:has(style[data-get-glass-active]) {
     inset 0 1px 2px rgba(0, 0, 0, 0.78),
     inset 0 -1px 0 rgba(255, 255, 255, 0.075),
     0 1px 0 rgba(255, 255, 255, 0.05);
-  --gg-depth-well-lip: rgba(255, 255, 255, 0.075);
   --gg-depth-base-shadow:
     0 10px 26px -22px rgba(0, 0, 0, 0.76),
     inset 0 1px 0 rgba(255, 255, 255, calc(var(--gg-rim) * 0.18)),
@@ -3661,7 +3585,6 @@ body:not([data-ds-dark-theme]):has(style[data-get-glass-active]) {
     inset 0 1px 2px rgba(20, 29, 42, 0.24),
     inset 0 -1px 0 rgba(255, 255, 255, calc(var(--gg-rim) * 0.56)),
     0 1px 0 rgba(255, 255, 255, calc(var(--gg-rim) * 0.86));
-  --gg-depth-well-lip: rgba(255, 255, 255, calc(var(--gg-rim) * 0.56));
   --gg-depth-base-shadow:
     0 12px 28px -22px rgba(31, 45, 62, 0.36),
     inset 0 1px 0 rgba(255, 255, 255, calc(var(--gg-rim) * 0.78)),
@@ -4169,7 +4092,6 @@ body.dsh-gg-active :is(button, input, select, textarea, summary, a, [tabindex]):
 body:not([data-ds-dark-theme]).dsh-gg-active {
   --gg-status-done-ink: var(--gg-accent-ink, var(--gg-progress-done-fill));
   --gg-status-paused-ink: #6f3404;
-  --gg-status-error-ink: #8a0f32;
 }
 body.dsh-gg-active .timeline-playback:not([data-action="pause"]) {
   color: var(--gg-status-done-ink, var(--gg-progress-done-fill)) !important;
@@ -4228,7 +4150,6 @@ body[data-ds-dark-theme].dsh-gg-active {
   --gg-assistant-bg: linear-gradient(145deg, rgba(var(--gg-neu-hi), calc(var(--gg-alpha-struct) * 0.94)), rgba(var(--gg-neu-mid), calc(var(--gg-alpha-struct) * 0.88)) 54%, rgba(var(--gg-neu-mid), calc(var(--gg-alpha-struct) * 0.92))) !important;
   --gg-panel-bg: linear-gradient(148deg, rgba(var(--gg-neu-hi), calc(var(--gg-alpha-strong) * 0.98)), rgba(var(--gg-neu-mid), calc(var(--gg-alpha-strong) * 0.96))) !important;
   --gg-pane-bg: rgba(var(--gg-neu-lo), calc(var(--gg-alpha-struct) * 0.98)) !important;
-  --gg-card-flat: rgba(var(--gg-neu-mid), calc(var(--gg-alpha-struct) * 0.96)) !important;
   --gg-card-glass-bg: linear-gradient(148deg, rgba(var(--gg-neu-hi), calc(var(--gg-alpha-card) * 0.96)), rgba(var(--gg-neu-mid), calc(var(--gg-alpha-card) * 0.90)) 56%, rgba(var(--gg-neu-mid), calc(var(--gg-alpha-card) * 0.94))) !important;
   --gg-card-glass-hover: linear-gradient(148deg, rgba(var(--gg-neu-hi), var(--gg-alpha-card)), rgba(var(--gg-neu-mid), calc(var(--gg-alpha-card) * 0.96)) 56%, rgba(var(--gg-neu-mid), var(--gg-alpha-card))) !important;
   --gg-card-glass-header: rgba(var(--gg-neu-hi), calc(var(--gg-alpha-struct) * 0.96)) !important;
@@ -4250,7 +4171,6 @@ body:not([data-ds-dark-theme]).dsh-gg-active {
   --gg-assistant-bg: linear-gradient(145deg, rgba(var(--gg-neu-hi), calc(var(--gg-alpha-struct) * 0.95)), rgba(var(--gg-neu-mid), calc(var(--gg-alpha-struct) * 0.88)) 55%, rgba(var(--gg-neu-mid), calc(var(--gg-alpha-struct) * 0.94))) !important;
   --gg-panel-bg: linear-gradient(148deg, rgba(var(--gg-neu-hi), var(--gg-alpha-strong)), rgba(var(--gg-neu-mid), var(--gg-alpha-strong))) !important;
   --gg-dialog-bg: rgba(var(--gg-neu-hi), var(--gg-alpha-strong)) !important;
-  --gg-card-flat: rgba(var(--gg-neu-mid), var(--gg-alpha-card)) !important;
   --gg-card-glass-bg: linear-gradient(148deg, rgba(var(--gg-neu-hi), var(--gg-alpha-card)), rgba(var(--gg-neu-mid), calc(var(--gg-alpha-card) * 0.96)) 56%, rgba(var(--gg-neu-mid), calc(var(--gg-alpha-card) * 0.92))) !important;
   --gg-card-glass-hover: linear-gradient(148deg, rgba(var(--gg-neu-hi), var(--gg-alpha-card)), rgba(var(--gg-neu-hi), calc(var(--gg-alpha-card) * 0.97)) 56%, rgba(var(--gg-neu-mid), calc(var(--gg-alpha-card) * 0.94))) !important;
   --gg-card-glass-header: rgba(var(--gg-neu-hi), calc(var(--gg-alpha-struct) * 0.96)) !important;
@@ -4466,7 +4386,6 @@ html[data-gg-bar-style]:root body.dsh-gg-active {
   --gg-card-glass-border: var(--gg-s2-border) !important;
   --gg-card-glass-inset: var(--gg-s2-hairline) !important;
   --gg-card-glass-shadow: var(--gg-s2-shadow) !important;
-  --gg-card-flat: rgba(var(--gg-neu-hi), calc(var(--gg-alpha-strong) * 0.82)) !important;
   --gg-code-header: var(--gg-s2-header) !important;
   --gg-code-header-solid: rgb(var(--gg-neu-mid)) !important;
   --gg-depth-base-shadow: var(--gg-s2-shadow) !important;
@@ -4480,16 +4399,13 @@ html[data-gg-bar-style]:root body.dsh-gg-active {
   --gg-panel-bg: var(--gg-s3-fill) !important;
   --gg-panel-border: var(--gg-s3-border) !important;
   --gg-depth-raised-shadow: var(--gg-s3-shadow) !important;
-  --gg-accent-menu-bg: rgb(var(--gg-neu-hi)) !important;
   --gg-accent-menu-border: var(--gg-s3-border) !important;
-  --gg-accent-menu-shadow: var(--gg-s3-shadow) !important;
   /* Reduced-transparency solids use the same Cool/Neutral RGB ramp. */
   --gg-sidebar-solid: rgb(var(--gg-neu-lo));
   --gg-composer-solid: var(--gg-neu-solid);
   --gg-assistant-solid: var(--gg-neu-solid-raised);
   --gg-panel-solid: var(--gg-neu-solid-raised);
   --gg-dialog-solid: var(--gg-neu-solid-raised);
-  --gg-titlebar-solid: var(--gg-neu-solid);
   --gg-header-solid: var(--gg-neu-solid);
   --gg-bubble-solid: var(--gg-neu-solid-raised);
 }
@@ -4655,7 +4571,7 @@ html[data-gg-bar-style]:root body.dsh-gg-active .__GG_HOST_timeline_tools_item__
    Native More, overflow, filter and slider icon buttons are chrome, not S2
    objects. Zero box at rest; only the OS-like neutral hover wash. Start
    entries and plugin (.dsh-gg-*) controls are explicitly excluded. */
-html[data-gg-bar-style]:root body.dsh-gg-active :is(.__GG_HOST_sidebar_iconbutton__, .__GG_HOST_sidebar_panelrow__, button[aria-haspopup]:not([class*="dsh-gg-"]):not(.__GG_HOST_start_guide_entry__), button[aria-expanded]:not([class*="dsh-gg-"]):not(.__GG_HOST_start_guide_entry__):not([class*="hKdVq_row"]):not([class*="primary"])):not(:hover):not(:focus-visible):not(:active):not([aria-expanded="true"]),
+html[data-gg-bar-style]:root body.dsh-gg-active :is(.__GG_HOST_sidebar_iconbutton__, .__GG_HOST_sidebar_panelrow__, button[aria-haspopup]:not([class*="dsh-gg-"]):not(.__GG_HOST_start_guide_entry__):not(.__GG_HOST_timeline_tools_primary__), button[aria-expanded]:not([class*="dsh-gg-"]):not(.__GG_HOST_start_guide_entry__):not([class*="hKdVq_row"]):not([class*="primary"]):not(.__GG_HOST_timeline_tools_primary__):not(.__GG_HOST_process_rows_turn_process_root__):not(.__GG_HOST_process_rows_group_title__)):not(:hover):not(:focus-visible):not(:active):not([aria-expanded="true"]),
 html[data-gg-bar-style]:root body.dsh-gg-active .__GG_HOST_sidebar_root__ button:not(.__GG_HOST_sidebar_newsession__):not([class*="panelEntry"]):not([class*="dsh-gg-"]):not([class*="sessionRow"]):not([role="tab"]):not(:hover):not(:focus-visible):not(:active):not([aria-expanded="true"]) {
   border: 0 !important;
   background: transparent !important;
@@ -4665,7 +4581,7 @@ html[data-gg-bar-style]:root body.dsh-gg-active .__GG_HOST_sidebar_root__ button
   outline-color: var(--gg-accent-focus, var(--gg-accent-light));
 }
 @media (hover: hover) {
-  html[data-gg-bar-style]:root body.dsh-gg-active :is(.__GG_HOST_sidebar_iconbutton__, .__GG_HOST_sidebar_panelrow__, button[aria-haspopup]:not([class*="dsh-gg-"]):not(.__GG_HOST_start_guide_entry__), button[aria-expanded]:not([class*="dsh-gg-"]):not(.__GG_HOST_start_guide_entry__):not([class*="hKdVq_row"]):not([class*="primary"])):is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled),
+  html[data-gg-bar-style]:root body.dsh-gg-active :is(.__GG_HOST_sidebar_iconbutton__, .__GG_HOST_sidebar_panelrow__, button[aria-haspopup]:not([class*="dsh-gg-"]):not(.__GG_HOST_start_guide_entry__):not(.__GG_HOST_timeline_tools_primary__), button[aria-expanded]:not([class*="dsh-gg-"]):not(.__GG_HOST_start_guide_entry__):not([class*="hKdVq_row"]):not([class*="primary"]):not(.__GG_HOST_timeline_tools_primary__):not(.__GG_HOST_process_rows_turn_process_root__):not(.__GG_HOST_process_rows_group_title__)):is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled),
   html[data-gg-bar-style]:root body.dsh-gg-active .__GG_HOST_sidebar_root__ button:not(.__GG_HOST_sidebar_newsession__):not([class*="panelEntry"]):not([class*="dsh-gg-"]):not([class*="sessionRow"]):not([role="tab"]):is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled) {
     border: 0 !important;
     background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent) !important;
@@ -5196,7 +5112,7 @@ html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
   .__GG_HOST_sidebar_footeranchor__ button,
   .__GG_HOST_sidebar_footertriggerrow__ button,
   .__GG_HOST_sidebar_settingsarea__ button,
-  .__GG_HOST_sidebar_root__ button[aria-haspopup]:not([class*="dsh-gg-"]):not(.__GG_HOST_start_guide_entry__)
+  .__GG_HOST_sidebar_root__ button[aria-haspopup]:not([class*="dsh-gg-"]):not(.__GG_HOST_start_guide_entry__):not(.__GG_HOST_timeline_tools_primary__)
 ):not(:hover):not(:focus):not(:focus-visible):not(:active):not([aria-expanded="true"]):not([data-state="open"]) {
   border: 0 !important;
   border-radius: 0 !important;
@@ -5218,7 +5134,7 @@ html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
     .__GG_HOST_sidebar_footeranchor__ button,
     .__GG_HOST_sidebar_footertriggerrow__ button,
     .__GG_HOST_sidebar_settingsarea__ button,
-    .__GG_HOST_sidebar_root__ button[aria-haspopup]:not([class*="dsh-gg-"]):not(.__GG_HOST_start_guide_entry__)
+    .__GG_HOST_sidebar_root__ button[aria-haspopup]:not([class*="dsh-gg-"]):not(.__GG_HOST_start_guide_entry__):not(.__GG_HOST_timeline_tools_primary__)
   ):is(:hover, :focus, :focus-visible, :focus-within, :active, [aria-expanded="true"], [data-state="open"]):not(:disabled) {
     border: 0 !important;
     border-radius: 12px !important;
@@ -6730,6 +6646,598 @@ html[data-gg-bar-style]:root body.dsh-gg-active:not([data-ds-dark-theme]) {
 }
 
 /* ======================================================================
+   v2.2.8 — outer Settings modal finish. The raised neutral sheet stays dense
+   enough to prevent ghosting, with a static (never animated) 138deg sheen,
+   crisp tint-aware rim and restrained elevation/top lip. Only the outer
+   dialog receives the richer treatment; nested cards keep the quieter S2
+   settings fill/hairline established above. No filters/backdrops.
+   ====================================================================== */
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active {
+  --gg-settings-alpha: clamp(0.985, calc(0.925 + var(--gg-surf) * 0.075), 0.994);
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] [data-shortcut-modal="settings"] {
+  --gg-settings-sheen: linear-gradient(138deg, rgba(255, 255, 255, 0.115) 0%, rgba(255, 255, 255, 0.025) 31%, transparent 64%, rgba(255, 255, 255, 0.032) 100%);
+  border-color: color-mix(in srgb, rgb(var(--gg-neu-hi)) 78%, #ffffff) !important;
+  background: var(--gg-settings-sheen), var(--gg-settings-fill) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 0 0 1px rgba(var(--gg-neu-hi), 0.22),
+    0 26px 64px -24px rgba(0, 0, 0, 0.82),
+    0 0 42px -30px rgba(var(--gg-neu-hi), 0.28) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) [data-shortcut-modal="settings"] {
+  --gg-settings-sheen: linear-gradient(138deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.065) 31%, transparent 64%, rgba(255, 255, 255, 0.07) 100%);
+  border-color: color-mix(in srgb, rgb(var(--gg-neu-lo)) 78%, #000000) !important;
+  background: var(--gg-settings-sheen), var(--gg-settings-fill) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.66),
+    0 0 0 1px rgba(var(--gg-neu-lo), 0.26),
+    0 24px 58px -24px rgba(0, 0, 0, 0.38),
+    0 0 38px -26px rgba(var(--gg-neu-lo), 0.34) !important;
+}
+
+/* ======================================================================
+   v2.2.8 — code & Pwsh material cohesion.
+   Inline fragments become quiet tint-aware translucent chips with a neutral
+   hairline. The TerminalBlock/Pwsh card is a recessed smoked-glass well in
+   both modes; its command/output wells share one material and its expanded
+   header loses the loud accent rail in favour of a restrained neutral rim.
+   Diff panes and other tool cards keep their existing code/diff recipes.
+   ====================================================================== */
+body.dsh-gg-active :is(.__GG_HOST_timeline_tools_markdown__, .timeline-markdown) :not(pre) > code {
+  background: rgba(var(--gg-neu-hi), 0.20) !important;
+  border-color: rgba(var(--gg-neu-hi), 0.44) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+  color: var(--dsw-alias-label-primary) !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) :is(.__GG_HOST_timeline_tools_markdown__, .timeline-markdown) :not(pre) > code {
+  background: rgba(var(--gg-neu-lo), 0.16) !important;
+  border-color: rgba(var(--gg-neu-lo), 0.46) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
+}
+
+body.dsh-gg-active :is(.__GG_HOST_timeline_tools_block_4__, .__GG_HOST_timeline_tools_output__) {
+  --gg-pwsh-rim: color-mix(in srgb, rgb(var(--gg-neu-hi)) 72%, #ffffff);
+  background: linear-gradient(180deg, rgba(var(--gg-neu-hi), 0.64) 0%, rgba(var(--gg-neu-mid), 0.76) 100%) !important;
+  border: 1px solid color-mix(in srgb, var(--gg-pwsh-rim) 38%, transparent) !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gg-pwsh-rim) 30%, transparent), 0 12px 26px -22px rgba(0, 0, 0, 0.58) !important;
+  color: var(--dsw-alias-label-primary) !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) :is(.__GG_HOST_timeline_tools_block_4__, .__GG_HOST_timeline_tools_output__) {
+  --gg-pwsh-rim: color-mix(in srgb, rgb(var(--gg-neu-lo)) 78%, #000000);
+  background: linear-gradient(180deg, rgba(var(--gg-neu-hi), 0.82) 0%, rgba(var(--gg-neu-mid), 0.68) 100%) !important;
+  border-color: color-mix(in srgb, var(--gg-pwsh-rim) 44%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62), 0 12px 26px -22px rgba(0, 0, 0, 0.32) !important;
+}
+/* A stdout/output pane nested in the TerminalBlock shares the outer well
+   instead of stacking a second tinted alpha layer. The command input keeps
+   its recessed neutral trough in both modes, including when nested here. */
+body.dsh-gg-active .__GG_HOST_timeline_tools_block_4__ .__GG_HOST_timeline_tools_output__ {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+/* Keep the terminal's sticky opaque header in its own stacking context above
+   the scrolling stdout; only the header is sticky, never the output body. */
+body.dsh-gg-active .__GG_HOST_timeline_tools_block_4__ { isolation:isolate; overflow:clip !important; border-radius:16px !important; }
+
+/* Expanded Pwsh command header: neutral glass cap instead of an accent rail.
+   Border/outline paint is reset, not any width/geometry of the terminal. */
+body.dsh-gg-active .__GG_HOST_timeline_tools_header_2__ {
+  --gg-pwsh-rim: color-mix(in srgb, rgb(var(--gg-neu-hi)) 72%, #ffffff);
+  background: rgb(var(--gg-neu-mid)) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--gg-pwsh-rim) 30%, transparent) !important;
+  outline: 0 !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gg-pwsh-rim) 28%, transparent) !important;
+  color: var(--dsw-alias-label-primary) !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_timeline_tools_header_2__ {
+  --gg-pwsh-rim: color-mix(in srgb, rgb(var(--gg-neu-lo)) 78%, #000000);
+  background: rgb(var(--gg-neu-mid)) !important;
+  background-image: none !important;
+  border-bottom-color: color-mix(in srgb, var(--gg-pwsh-rim) 34%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.56) !important;
+}
+
+/* Command input is a recessed neutral well over the header, matching the
+   depth and tint-aware hairline of the stdout surface. */
+body.dsh-gg-active .__GG_HOST_timeline_tools_command__ {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--dsw-alias-label-primary) !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_timeline_tools_command__ {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+/* ======================================================================
+   v2.2.8 — Automation / Plugins / Code review native-surface cohesion.
+   Registry aliases only; no native hashes or new :has. Neutral ramps follow
+   Dark Neutral/Cool and Light Neutral/Cool; gemstone accent only as a fine
+   selected-state rim. Review diffs and command terminal are not targeted.
+   ====================================================================== */
+body.dsh-gg-active .__GG_HOST_automation_tasks_tile__ {
+  box-sizing:border-box;
+  width:40px;height:40px;
+  display:inline-flex;align-items:center;justify-content:center;
+  flex:none;
+  border:1px solid rgba(var(--gg-neu-hi),.34) !important;
+  border-radius:12px !important;
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.30),rgba(var(--gg-neu-hi),.16)) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 6px 14px -12px rgba(0,0,0,.46) !important;
+  color:var(--dsw-alias-label-secondary) !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_automation_tasks_tile__ {
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.66),rgba(var(--gg-neu-hi),.40)) !important;
+  border-color:rgba(var(--gg-neu-lo),.42) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.66),0 6px 14px -12px rgba(0,0,0,.28) !important;
+}
+
+/* Plugins / native SegmentedTabs: recessed smoked track + frosted indicator. */
+body.dsh-gg-active :is(
+  .__GG_HOST_plugins_page_page_tab_list__ .__GG_HOST_native_controls_segmented_tabs__,
+  .__GG_HOST_plugins_page_page_tab_list__.__GG_HOST_native_controls_segmented_tabs__
+) {
+  background:rgba(var(--gg-neu-lo),.48) !important;
+  border:1px solid rgba(var(--gg-neu-hi),.18) !important;
+  border-radius:12px !important;
+  padding:4px !important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.26),inset 0 0 0 .5px rgba(var(--gg-neu-hi),.16) !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) :is(
+  .__GG_HOST_plugins_page_page_tab_list__ .__GG_HOST_native_controls_segmented_tabs__,
+  .__GG_HOST_plugins_page_page_tab_list__.__GG_HOST_native_controls_segmented_tabs__
+) {box-shadow:inset 0 1px 2px rgba(0,0,0,.12),inset 0 0 0 .5px rgba(var(--gg-neu-hi),.24) !important;}
+body.dsh-gg-active :is(
+  .__GG_HOST_plugins_page_page_tab_list__ .__GG_HOST_native_controls_segmented_indicator__,
+  .__GG_HOST_plugins_page_page_tab_list__.__GG_HOST_native_controls_segmented_indicator__
+) {
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.50),rgba(var(--gg-neu-hi),.32)) !important;
+  border:1px solid color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 38%,rgba(var(--gg-neu-hi),.50)) !important;
+  border-radius:8px !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 2px 5px -3px rgba(0,0,0,.42) !important;
+}
+body.dsh-gg-active :is(
+  .__GG_HOST_plugins_page_page_tab_list__ .__GG_HOST_native_controls_segmented_tab__,
+  .__GG_HOST_plugins_page_page_tab_list__.__GG_HOST_native_controls_segmented_tab__
+) {
+  min-height:34px;height:34px;border-radius:8px !important;
+  color:var(--dsw-alias-label-secondary) !important;
+  font-weight:500;
+}
+body.dsh-gg-active :is(
+  .__GG_HOST_plugins_page_page_tab_list__ .__GG_HOST_native_controls_segmented_tab__,
+  .__GG_HOST_plugins_page_page_tab_list__.__GG_HOST_native_controls_segmented_tab__
+):hover:not([aria-selected="true"]):not([data-state="active"]) {background:rgba(var(--gg-neu-hi),.18) !important;}
+body.dsh-gg-active :is(
+  .__GG_HOST_plugins_page_page_tab_list__ .__GG_HOST_native_controls_segmented_tab__,
+  .__GG_HOST_plugins_page_page_tab_list__.__GG_HOST_native_controls_segmented_tab__
+):is([aria-selected="true"],[data-state="active"],[aria-current="page"]) {color:var(--dsw-alias-label-primary) !important;font-weight:500 !important;}
+
+/* Add plugin split button: both halves share one frosted neutral face. */
+body.dsh-gg-active .__GG_HOST_plugins_page_add_group__ {display:inline-flex !important;align-items:stretch !important;gap:0 !important;}
+body.dsh-gg-active :is(.__GG_HOST_plugins_page_add_primary__,.__GG_HOST_plugins_page_add_more__) {
+  box-sizing:border-box;display:inline-flex !important;align-items:center !important;justify-content:center !important;
+  height:32px !important;min-height:32px !important;margin:0 !important;
+  background:var(--gg-s2-fill-hover) !important;background-image:var(--gg-s2-fill-hover) !important;
+  border:1px solid var(--gg-s2-border) !important;
+  box-shadow:inset 0 1px 0 var(--gg-s2-hairline),0 6px 14px -12px rgba(0,0,0,.42) !important;
+  color:var(--dsw-alias-label-primary) !important;
+  font-size:13px !important;font-weight:500 !important;line-height:20px !important;
+  text-shadow:none !important;
+}
+body.dsh-gg-active .__GG_HOST_plugins_page_add_primary__ {padding:0 12px !important;border-radius:10px 0 0 10px !important;border-right:0 !important;}
+body.dsh-gg-active .__GG_HOST_plugins_page_add_more__ {width:32px !important;min-width:32px !important;padding:0 !important;border-radius:0 10px 10px 0 !important;border-left:1px solid var(--gg-s2-border) !important;color:var(--dsw-alias-label-primary) !important;}
+body.dsh-gg-active :is(.__GG_HOST_plugins_page_add_primary__,.__GG_HOST_plugins_page_add_more__):hover:not(:disabled) {
+  background:var(--gg-s3-fill) !important;background-image:var(--gg-s3-fill) !important;
+  border-color:color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 42%,var(--gg-s2-border)) !important;
+  color:var(--dsw-alias-label-primary) !important;
+}
+body.dsh-gg-active .__GG_HOST_plugins_page_add_primary__:hover:not(:disabled) {border-right:0 !important;}
+body.dsh-gg-active :is(.__GG_HOST_plugins_page_add_primary__,.__GG_HOST_plugins_page_add_more__):focus-visible {
+  outline:2px solid var(--gg-accent-focus,var(--gg-accent-mid)) !important;outline-offset:2px !important;
+}
+
+/* Code review: translucent neutral search, smoked list/notice cards and
+   frosted Open-settings/action buttons. Diff panes are deliberately excluded. */
+body.dsh-gg-active .__GG_HOST_review_page_search__ .__GG_HOST_native_controls_input_wrap__ {
+  box-sizing:border-box;
+  background-color:rgba(var(--gg-neu-lo),.36) !important;
+  border:1px solid rgba(var(--gg-neu-hi),.28) !important;
+  border-radius:10px !important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.22),inset 0 0 0 .5px rgba(var(--gg-neu-hi),.14) !important;
+  color:var(--dsw-alias-label-primary) !important;
+  text-shadow:none !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_review_page_search__ .__GG_HOST_native_controls_input_wrap__ {
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.10),inset 0 0 0 .5px rgba(var(--gg-neu-hi),.24) !important;
+}
+body.dsh-gg-active .__GG_HOST_review_page_search__ input {
+  background:transparent !important;background-color:transparent !important;background-image:none !important;
+  border:0 !important;border-radius:0 !important;box-shadow:none !important;outline:none !important;
+  color:var(--dsw-alias-label-primary) !important;text-shadow:none !important;
+}
+body.dsh-gg-active .__GG_HOST_review_page_search__ :is(input)::placeholder {color:var(--dsw-alias-label-secondary) !important;opacity:1 !important;}
+body.dsh-gg-active .__GG_HOST_review_page_search__ .__GG_HOST_native_controls_input_wrap__:focus-within {
+  border-color:color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 56%,rgba(var(--gg-neu-hi),.36)) !important;
+  outline:none !important;
+}
+body.dsh-gg-active .__GG_HOST_review_page_list__ {
+  background:rgba(var(--gg-neu-lo),.20) !important;
+  border:1px solid rgba(var(--gg-neu-hi),.22) !important;
+  border-radius:12px !important;
+  box-shadow:inset 0 1px 0 rgba(var(--gg-neu-hi),.16) !important;
+}
+body.dsh-gg-active :is(.__GG_HOST_review_page_item__,.__GG_HOST_review_page_compact_item__) {
+  background:rgba(var(--gg-neu-hi),.09) !important;
+  border:1px solid rgba(var(--gg-neu-hi),.16) !important;
+  border-radius:10px !important;
+  color:var(--dsw-alias-label-primary) !important;
+  text-shadow:none !important;
+}
+body.dsh-gg-active :is(.__GG_HOST_review_page_item__,.__GG_HOST_review_page_compact_item__):is(:hover,:focus-within,[aria-current="true"],[aria-selected="true"]) {
+  background:rgba(var(--gg-neu-hi),.20) !important;
+  border-color:color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 34%,rgba(var(--gg-neu-hi),.36)) !important;
+}
+body.dsh-gg-active .__GG_HOST_review_page_notice__ {
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.24),rgba(var(--gg-neu-lo),.18)) !important;
+  border:1px solid rgba(var(--gg-neu-hi),.30) !important;
+  border-radius:10px !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14) !important;
+  color:var(--dsw-alias-label-primary) !important;
+  text-shadow:none !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_review_page_notice__ {
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.58),rgba(var(--gg-neu-lo),.24)) !important;
+  border-color:rgba(var(--gg-neu-lo),.42) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.56) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
+  .__GG_HOST_review_page_notice_actions__ :is(button,[role="button"]),
+  .__GG_HOST_review_page_actions__ :is(button,[role="button"]),
+  .__GG_HOST_review_page_notices__ :is(button,[role="button"]),
+  .__GG_HOST_review_page_ready_action__
+) {
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  min-height:30px;height:30px;padding:0 11px !important;
+  background:var(--gg-s2-fill-hover) !important;background-image:var(--gg-s2-fill-hover) !important;
+  border:1px solid var(--gg-s2-border) !important;border-radius:9px !important;
+  box-shadow:inset 0 1px 0 var(--gg-s2-hairline) !important;
+  color:var(--dsw-alias-label-primary) !important;
+  font-size:12px !important;font-weight:500 !important;line-height:20px !important;
+  text-shadow:none !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
+  .__GG_HOST_review_page_notice_actions__ :is(button,[role="button"]),
+  .__GG_HOST_review_page_actions__ :is(button,[role="button"]),
+  .__GG_HOST_review_page_notices__ :is(button,[role="button"]),
+  .__GG_HOST_review_page_ready_action__
+):is(:hover,:focus-visible):not(:disabled) {
+  background:var(--gg-s3-fill) !important;background-image:var(--gg-s3-fill) !important;
+  border-color:color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 42%,var(--gg-s2-border)) !important;
+  color:var(--dsw-alias-label-primary) !important;
+}
+
+/* ======================================================================
+   v2.2.8 final visual corrections — context injection, native page veils and
+   completion-process rows. Alias-only, static paint, no filters/backdrops.
+   ====================================================================== */
+body.dsh-gg-active .__GG_HOST_context_injection_row_body__ {
+  background:var(--gg-assistant-bg) !important;
+  border:1px solid var(--gg-assistant-border) !important;
+  border-radius:18px !important;
+  box-shadow:var(--gg-assistant-shadow) !important;
+  color:var(--dsw-alias-label-primary) !important;
+  text-shadow:none !important;
+}
+
+/* Native Plugins page bar veil was an opaque white bg-base slab in Light. */
+body.dsh-gg-active .__GG_HOST_plugins_page_page_bar__::before {
+  background:transparent !important;background-image:none !important;border-color:transparent !important;box-shadow:none !important;
+}
+body.dsh-gg-active .__GG_HOST_plugins_page_page_bar__::after {
+  background:transparent !important;background-image:none !important;border-color:transparent !important;box-shadow:none !important;
+}
+
+/* Light Automation page: balanced neutral translucency instead of white veil. */
+body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_automation_tasks_page__ {
+  background:rgba(var(--gg-neu-hi),.24) !important;
+  background-image:none !important;
+}
+
+/* Completion-process rows: no resting box/rail; neutral glass only on hover
+   or keyboard focus. Geometry/padding is untouched. */
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
+  .__GG_HOST_process_rows_turn_process_root__,
+  .__GG_HOST_process_rows_group_root__,
+  .__GG_HOST_process_rows_group_title__,
+  .__GG_HOST_process_rows_group_body__
+) {
+  background:transparent !important;background-color:transparent !important;background-image:none !important;
+  border:0 !important;box-shadow:none !important;
+  color:var(--dsw-alias-label-primary) !important;text-shadow:none !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
+  .__GG_HOST_process_rows_turn_process_root__,
+  .__GG_HOST_process_rows_group_title__
+) {
+  border-radius:9px !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
+  .__GG_HOST_process_rows_turn_process_root__,
+  .__GG_HOST_process_rows_group_title__
+):is(:hover,:focus-visible) {
+  background:rgba(var(--gg-neu-hi),.20) !important;
+  border-radius:10px !important;
+  box-shadow:inset 0 0 0 1px rgba(var(--gg-neu-hi),.24),inset 0 1px 0 rgba(255,255,255,.12) !important;
+  color:var(--dsw-alias-label-primary) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active:not([data-ds-dark-theme]).dsh-gg-active.dsh-gg-active :is(
+  .__GG_HOST_process_rows_turn_process_root__,
+  .__GG_HOST_process_rows_group_title__
+):is(:hover,:focus-visible) {
+  background:rgba(var(--gg-neu-lo),.14) !important;
+  box-shadow:inset 0 0 0 1px rgba(var(--gg-neu-lo),.30),inset 0 1px 0 rgba(255,255,255,.48) !important;
+}
+
+/* ======================================================================
+   v2.2.8 final polish — floating scroll button, subagent turn card, reasoning
+   header and Automation create split control. Alias-only/static paint.
+   ====================================================================== */
+body.dsh-gg-active .__GG_HOST_floating_chat_scroll_to_bottom__ {
+  box-sizing:border-box;
+  color:var(--dsw-alias-label-primary) !important;
+  background:rgba(var(--gg-neu-hi),.92) !important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.10),transparent 55%) !important;
+  border:1px solid color-mix(in srgb,rgb(var(--gg-neu-hi)) 74%,#ffffff) !important;
+  border-radius:100px !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 8px 20px -14px rgba(0,0,0,.54) !important;
+  text-shadow:none !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_floating_chat_scroll_to_bottom__ {
+  background:rgba(var(--gg-neu-hi),.90) !important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.34),transparent 60%) !important;
+  border-color:color-mix(in srgb,rgb(var(--gg-neu-lo)) 78%,#000000) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.62),0 8px 20px -14px rgba(0,0,0,.34) !important;
+}
+body.dsh-gg-active .__GG_HOST_floating_chat_scroll_to_bottom__ :is(svg,svg *) { color:currentColor !important;stroke:currentColor; }
+@media (hover:hover) {
+  body.dsh-gg-active .__GG_HOST_floating_chat_scroll_to_bottom__:hover:not(:disabled) {
+    background:rgba(var(--gg-neu-hi),.98) !important;
+    border-color:color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 46%,rgba(var(--gg-neu-hi),.54)) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 12px 24px -14px rgba(0,0,0,.62) !important;
+    transform:translateY(-1px) !important;
+  }
+}
+body.dsh-gg-active .__GG_HOST_floating_chat_scroll_to_bottom__:active:not(:disabled) {transform:translateY(0) !important;}
+body.dsh-gg-active .__GG_HOST_floating_chat_scroll_to_bottom__:focus-visible {outline:2px solid var(--gg-accent-focus,var(--gg-accent-mid)) !important;outline-offset:2px !important;}
+
+/* Subagent completed turn: dense frosted neutral structural card. */
+body.dsh-gg-active .__GG_HOST_turn_trigger_root__ {
+  border:1px solid var(--gg-s2-border) !important;
+  border-radius:16px !important;
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.90) 0%,rgba(var(--gg-neu-mid),.78) 100%) !important;
+  box-shadow:inset 0 1px 0 var(--gg-s2-hairline),0 12px 28px -24px rgba(0,0,0,.58) !important;
+  color:var(--dsw-alias-label-primary) !important;
+  text-shadow:none !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_turn_trigger_root__ {
+  border-color:var(--gg-s2-border) !important;
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.88) 0%,rgba(var(--gg-neu-mid),.76) 100%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.64),0 12px 28px -24px rgba(0,0,0,.32) !important;
+}
+body.dsh-gg-active .__GG_HOST_turn_trigger_header__ {
+  background:transparent !important;background-image:none !important;border:0 !important;box-shadow:none !important;
+  color:var(--dsw-alias-label-primary) !important;text-shadow:none !important;
+}
+body.dsh-gg-active .__GG_HOST_turn_trigger_title__ {color:var(--dsw-alias-label-primary) !important;text-shadow:none !important;}
+body.dsh-gg-active .__GG_HOST_turn_trigger_body__,
+body.dsh-gg-active .__GG_HOST_turn_trigger_content__ {
+  background:transparent !important;color:var(--dsw-alias-label-primary) !important;text-shadow:none !important;
+}
+
+/* Think / Reasoning: strip the sticky native bg veil; glass only on the
+   interactive row's hover or keyboard focus, both collapsed and expanded. */
+body.dsh-gg-active .__GG_HOST_reasoning_row_root__[data-variant="think"] .__GG_HOST_reasoning_row_header__ {
+  position:relative !important;top:auto !important;z-index:auto !important;
+  background:transparent !important;background-image:none !important;border:0 !important;box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important;
+}
+body.dsh-gg-active .__GG_HOST_reasoning_row_row__ {
+  border-radius:10px !important;
+  transition:background-color .16s ease,box-shadow .16s ease !important;
+}
+body.dsh-gg-active .__GG_HOST_reasoning_row_row__:is(:hover,:focus-visible) {
+  background:rgba(var(--gg-neu-hi),.18) !important;
+  border-radius:10px !important;
+  box-shadow:inset 0 0 0 1px rgba(var(--gg-neu-hi),.24),inset 0 1px 0 rgba(255,255,255,.12) !important;
+  outline:none !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_reasoning_row_row__:is(:hover,:focus-visible) {
+  background:rgba(var(--gg-neu-lo),.14) !important;
+  box-shadow:inset 0 0 0 1px rgba(var(--gg-neu-lo),.30),inset 0 1px 0 rgba(255,255,255,.48) !important;
+}
+
+/* Automation +New split primary + chevron: one explicit frosted glass face,
+   scoped away from Plugins Add. Dark uses light primary ink, Light dark ink. */
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_automation_tasks_create_group__ {
+  display:inline-flex !important;align-items:stretch !important;gap:0 !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
+  .__GG_HOST_automation_tasks_create_primary__,
+  .__GG_HOST_automation_tasks_create_more__
+) {
+  box-sizing:border-box;display:inline-flex !important;align-items:center !important;justify-content:center !important;
+  height:32px !important;min-height:32px !important;margin:0 !important;
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.40),rgba(var(--gg-neu-mid),.55)) !important;
+  border:1px solid rgba(var(--gg-neu-hi),.48) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 6px 14px -12px rgba(0,0,0,.48) !important;
+  color:#f7f8fa !important;
+  font-size:13px !important;font-weight:500 !important;line-height:20px !important;text-shadow:none !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active:not([data-ds-dark-theme]).dsh-gg-active.dsh-gg-active :is(
+  .__GG_HOST_automation_tasks_create_primary__,
+  .__GG_HOST_automation_tasks_create_more__
+) {
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.72),rgba(var(--gg-neu-mid),.58)) !important;
+  border-color:rgba(var(--gg-neu-lo),.52) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.66),0 6px 14px -12px rgba(0,0,0,.30) !important;
+  color:var(--dsw-alias-label-primary) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_automation_tasks_create_primary__ {
+  padding:0 12px !important;border-radius:10px 0 0 10px !important;border-right:0 !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_automation_tasks_create_more__ {
+  width:32px !important;min-width:32px !important;padding:0 !important;
+  border-radius:0 10px 10px 0 !important;border-left:1px solid rgba(var(--gg-neu-hi),.42) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active:not([data-ds-dark-theme]).dsh-gg-active.dsh-gg-active .__GG_HOST_automation_tasks_create_more__ {
+  border-left-color:rgba(var(--gg-neu-lo),.46) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_automation_tasks_header_action__ {
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.40),rgba(var(--gg-neu-mid),.55)) !important;
+  border:1px solid rgba(var(--gg-neu-hi),.48) !important;border-radius:10px !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16) !important;color:#f7f8fa !important;text-shadow:none !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active:not([data-ds-dark-theme]).dsh-gg-active.dsh-gg-active .__GG_HOST_automation_tasks_header_action__ {
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.72),rgba(var(--gg-neu-mid),.58)) !important;
+  border-color:rgba(var(--gg-neu-lo),.52) !important;color:var(--dsw-alias-label-primary) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
+  .__GG_HOST_automation_tasks_create_primary__,
+  .__GG_HOST_automation_tasks_create_more__,
+  .__GG_HOST_automation_tasks_header_action__
+):hover:not(:disabled) {
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.58),rgba(var(--gg-neu-mid),.70)) !important;
+  border-color:color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 46%,rgba(var(--gg-neu-hi),.48)) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 8px 16px -12px rgba(0,0,0,.48) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active:not([data-ds-dark-theme]).dsh-gg-active.dsh-gg-active :is(
+  .__GG_HOST_automation_tasks_create_primary__,
+  .__GG_HOST_automation_tasks_create_more__,
+  .__GG_HOST_automation_tasks_header_action__
+):hover:not(:disabled) {
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.88),rgba(var(--gg-neu-mid),.74)) !important;
+  border-color:color-mix(in srgb,var(--gg-accent-focus,var(--gg-accent-mid)) 46%,rgba(var(--gg-neu-lo),.52)) !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_automation_tasks_create_primary__:hover:not(:disabled) {border-right:0 !important;}
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
+  .__GG_HOST_automation_tasks_create_primary__,
+  .__GG_HOST_automation_tasks_create_more__,
+  .__GG_HOST_automation_tasks_header_action__
+):focus-visible {outline:2px solid var(--gg-accent-focus,var(--gg-accent-mid)) !important;outline-offset:2px !important;}
+
+/* ======================================================================
+   v2.2.8 final copy-control polish — Pwsh TerminalBlock and fenced CodeBlock.
+   Quiet muted controls at rest, frosted smoked pill only on hover/focus.
+   ====================================================================== */
+body.dsh-gg-active :is(.__GG_HOST_timeline_tools_copybutton_2__, .__GG_HOST_code_block_copy_button__) {
+  opacity:1 !important;
+  background:transparent !important;background-color:transparent !important;background-image:none !important;
+  border:0 !important;border-radius:8px !important;box-shadow:none !important;padding:2px 7px !important;
+  color:var(--dsw-alias-label-secondary) !important;text-shadow:none !important;
+}
+body.dsh-gg-active :is(.__GG_HOST_timeline_tools_copybutton_2__, .__GG_HOST_code_block_copy_button__):is(:hover,:focus-visible) {
+  background:rgba(var(--gg-neu-hi),.26) !important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.10),transparent 60%) !important;
+  border-radius:8px !important;
+  box-shadow:inset 0 0 0 1px rgba(var(--gg-neu-hi),.34),inset 0 1px 0 rgba(255,255,255,.12) !important;
+  color:var(--dsw-alias-label-primary) !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) :is(.__GG_HOST_timeline_tools_copybutton_2__, .__GG_HOST_code_block_copy_button__):is(:hover,:focus-visible) {
+  background:rgba(var(--gg-neu-lo),.18) !important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.34),transparent 60%) !important;
+  box-shadow:inset 0 0 0 1px rgba(var(--gg-neu-lo),.32),inset 0 1px 0 rgba(255,255,255,.42) !important;
+}
+
+body.dsh-gg-active .__GG_HOST_timeline_tools_action__ { opacity:1 !important; }
+
+/* ======================================================================
+   v2.2.8 final recorded-result card + floating selection-copy menu.
+   Tool details use the standard dense assistant/Think material. The shared
+   shell MenuSurface becomes a high-density frosted neutral popover; its
+   surface child goes transparent and Copy items get only a quiet wash.
+   ====================================================================== */
+body.dsh-gg-active .__GG_HOST_tool_details_root__ {
+  background:var(--gg-assistant-bg) !important;
+  border:1px solid var(--gg-assistant-border) !important;
+  border-radius:18px !important;
+  box-shadow:var(--gg-assistant-shadow) !important;
+  color:var(--dsw-alias-label-primary) !important;
+  text-shadow:none !important;
+}
+body.dsh-gg-active .__GG_HOST_shell_material__ {
+  border:1px solid rgba(255,255,255,.16) !important;
+  border-radius:14px !important;
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.96) 0%,rgba(var(--gg-neu-mid),.94) 100%) !important;
+  box-shadow:inset 0 0 0 1px rgba(var(--gg-neu-hi),.24),inset 0 1px 0 rgba(255,255,255,.20),0 18px 38px -18px rgba(0,0,0,.66) !important;
+  color:var(--dsw-alias-label-primary) !important;
+  text-shadow:none !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_shell_material__ {
+  border-color:rgba(var(--gg-neu-lo),.60) !important;
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.96) 0%,rgba(var(--gg-neu-mid),.92) 100%) !important;
+  box-shadow:inset 0 0 0 1px rgba(var(--gg-neu-lo),.44),inset 0 1px 0 rgba(255,255,255,.66),0 16px 34px -18px rgba(0,0,0,.36) !important;
+}
+body.dsh-gg-active .__GG_HOST_shell_surface__ {
+  border:0 !important;
+  border-radius:14px !important;
+  background:transparent !important;
+  background-color:transparent !important;
+  background-image:none !important;
+  box-shadow:none !important;
+  color:var(--dsw-alias-label-primary) !important;
+  text-shadow:none !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active .__GG_HOST_shell_surface__ .__GG_HOST_timeline_tools_item__:is(:hover,:focus-visible,.__GG_HOST_timeline_tools_selected__) {
+  background:rgba(var(--gg-neu-hi),.22) !important;
+  color:var(--dsw-alias-label-primary) !important;
+  text-shadow:none !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_shell_surface__ .__GG_HOST_timeline_tools_item__:is(:hover,:focus-visible,.__GG_HOST_timeline_tools_selected__) {
+  background:rgba(var(--gg-neu-lo),.16) !important;
+  color:var(--dsw-alias-label-primary) !important;
+}
+
+/* Floating selection action bar: dense frosted neutral pill, crisp controls. */
+body.dsh-gg-active .__GG_HOST_selection_bar_bar__ {
+  border:1px solid rgba(255,255,255,.16) !important;
+  border-radius:999px !important;
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.95) 0%,rgba(var(--gg-neu-mid),.94) 100%) !important;
+  box-shadow:inset 0 0 0 1px rgba(var(--gg-neu-hi),.24),inset 0 1px 0 rgba(255,255,255,.24),0 12px 26px -14px rgba(0,0,0,.60) !important;
+  color:var(--dsw-alias-label-primary) !important;
+  text-shadow:none !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_selection_bar_bar__ {
+  border-color:rgba(var(--gg-neu-lo),.58) !important;
+  background:linear-gradient(180deg,rgba(var(--gg-neu-hi),.95) 0%,rgba(var(--gg-neu-mid),.92) 100%) !important;
+  box-shadow:inset 0 0 0 1px rgba(var(--gg-neu-lo),.40),inset 0 1px 0 rgba(255,255,255,.68),0 10px 24px -14px rgba(0,0,0,.34) !important;
+}
+body.dsh-gg-active .__GG_HOST_selection_bar_bar__ .__GG_HOST_selection_bar_action__ {
+  background:transparent !important;background-color:transparent !important;background-image:none !important;
+  border:0 !important;box-shadow:none !important;border-radius:inherit !important;
+  color:var(--dsw-alias-label-primary) !important;text-shadow:none !important;
+}
+body.dsh-gg-active .__GG_HOST_selection_bar_bar__ .__GG_HOST_selection_bar_action__:is(:hover,:focus-visible) {
+  background:rgba(var(--gg-neu-hi),.26) !important;
+  box-shadow:inset 0 0 0 1px rgba(var(--gg-neu-hi),.34) !important;
+  color:var(--dsw-alias-label-primary) !important;
+}
+body.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_selection_bar_bar__ .__GG_HOST_selection_bar_action__:is(:hover,:focus-visible) {
+  background:rgba(var(--gg-neu-lo),.16) !important;
+  box-shadow:inset 0 0 0 1px rgba(var(--gg-neu-lo),.34) !important;
+}
+
+/* ======================================================================
    v2.2.4 — OS accessibility preferences are unconditional.
    Reduced transparency is consolidated here, after every normal and
    wallpaper/material layer, so opaque text surfaces always win regardless
@@ -6805,6 +7313,21 @@ html[data-gg-bar-style]:root body.dsh-gg-active:not([data-ds-dark-theme]) {
     background: var(--gg-bubble-solid) !important;
   }
 
+  /* Outer Settings and its nested cards shed the sheen/transparency entirely
+     for the OS opaque fallback. */
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active.dsh-gg-active [data-shortcut-modal="settings"],
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active.dsh-gg-active [data-shortcut-modal="settings"] :is(
+    .__GG_HOST_settings_panel__,
+    .__GG_HOST_settings_generalcard__,
+    .__GG_HOST_settings_modelscard__,
+    .__GG_HOST_settings_agentcard__,
+    .dsh-gg-card
+  ) {
+    background: var(--gg-dialog-solid) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
   /* Native Appearance tiles/module buttons and Trajectory viewport, toolbar,
      search, plot, history and split/table surfaces consume these shared
      tokens. Under OS reduced transparency they resolve to solid opaque
@@ -6843,6 +7366,292 @@ html[data-gg-bar-style]:root body.dsh-gg-active:not([data-ds-dark-theme]) {
     --dsw-alias-tooltip-bg: rgb(var(--gg-neu-hi)) !important;
     --dsw-specific-tip: rgb(var(--gg-neu-hi)) !important;
     --dsw-alias-menu-group-header-fill: rgb(var(--gg-neu-hi)) !important;
+  }
+
+  /* v2.2.8 code chips and Pwsh terminal wells fall back to clean opaque
+     neutral solids under OS reduced transparency. */
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] :is(.__GG_HOST_timeline_tools_markdown__, .timeline-markdown) :not(pre) > code {
+    background: rgb(var(--gg-neu-hi)) !important;
+    border-color: rgb(var(--gg-neu-mid)) !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) :is(.__GG_HOST_timeline_tools_markdown__, .timeline-markdown) :not(pre) > code {
+    background: rgb(var(--gg-neu-lo)) !important;
+    border-color: rgb(var(--gg-neu-lo)) !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] :is(.__GG_HOST_timeline_tools_block_4__, .__GG_HOST_timeline_tools_output__) {
+    background: rgb(var(--gg-neu-mid)) !important;
+    border-color: rgb(var(--gg-neu-hi)) !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) :is(.__GG_HOST_timeline_tools_block_4__, .__GG_HOST_timeline_tools_output__) {
+    background: rgb(var(--gg-neu-hi)) !important;
+    border-color: rgb(var(--gg-neu-lo)) !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] .__GG_HOST_timeline_tools_header_2__ {
+    background: rgb(var(--gg-neu-lo)) !important;
+    border-color: transparent !important;
+    border-bottom-color: rgb(var(--gg-neu-hi)) !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_timeline_tools_header_2__ {
+    background: rgb(var(--gg-neu-mid)) !important;
+    border-color: transparent !important;
+    border-bottom-color: rgb(var(--gg-neu-lo)) !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_timeline_tools_block_4__ :is(.__GG_HOST_timeline_tools_output__, .__GG_HOST_timeline_tools_command__) {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* v2.2.8 Automation tile, Plugins tabs/split Add, review search/list/notices
+     and action buttons become opaque neutral solids under OS reduce. */
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] .__GG_HOST_automation_tasks_tile__ {
+    background: rgb(var(--gg-neu-mid)) !important;
+    border-color: rgb(var(--gg-neu-hi)) !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_automation_tasks_tile__ {
+    background: rgb(var(--gg-neu-hi)) !important;
+    border-color: rgb(var(--gg-neu-lo)) !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
+    .__GG_HOST_plugins_page_page_tab_list__ .__GG_HOST_native_controls_segmented_tabs__,
+    .__GG_HOST_plugins_page_page_tab_list__.__GG_HOST_native_controls_segmented_tabs__
+  ) {
+    background: rgb(var(--gg-neu-lo)) !important;
+    border-color: rgb(var(--gg-neu-mid)) !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
+    .__GG_HOST_plugins_page_page_tab_list__ .__GG_HOST_native_controls_segmented_indicator__,
+    .__GG_HOST_plugins_page_page_tab_list__.__GG_HOST_native_controls_segmented_indicator__
+  ) {
+    background: rgb(var(--gg-neu-hi)) !important;
+    border-color: rgb(var(--gg-neu-hi)) !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] :is(.__GG_HOST_plugins_page_add_primary__,.__GG_HOST_plugins_page_add_more__) {
+    background: rgb(var(--gg-neu-mid)) !important;
+    border-color: rgb(var(--gg-neu-hi)) !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) :is(.__GG_HOST_plugins_page_add_primary__,.__GG_HOST_plugins_page_add_more__) {
+    background: rgb(var(--gg-neu-hi)) !important;
+    border-color: rgb(var(--gg-neu-lo)) !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_review_page_search__ .__GG_HOST_native_controls_input_wrap__ {
+    background: rgb(var(--gg-neu-lo)) !important;
+    border-color: rgb(var(--gg-neu-hi)) !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_review_page_search__ input {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] :is(.__GG_HOST_review_page_list__,.__GG_HOST_review_page_item__,.__GG_HOST_review_page_compact_item__,.__GG_HOST_review_page_notice__) {
+    background: rgb(var(--gg-neu-mid)) !important;
+    border-color: rgb(var(--gg-neu-hi)) !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) :is(.__GG_HOST_review_page_list__,.__GG_HOST_review_page_item__,.__GG_HOST_review_page_compact_item__,.__GG_HOST_review_page_notice__) {
+    background: rgb(var(--gg-neu-hi)) !important;
+    border-color: rgb(var(--gg-neu-lo)) !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(.__GG_HOST_review_page_item__,.__GG_HOST_review_page_compact_item__):is(:hover,:focus-within,[aria-current="true"],[aria-selected="true"]) {
+    background: rgb(var(--gg-neu-hi)) !important;
+    border-color: rgb(var(--gg-neu-hi)) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
+    .__GG_HOST_review_page_notice_actions__ :is(button,[role="button"]),
+    .__GG_HOST_review_page_actions__ :is(button,[role="button"]),
+    .__GG_HOST_review_page_notices__ :is(button,[role="button"]),
+    .__GG_HOST_review_page_ready_action__
+  ) {
+    background: rgb(var(--gg-neu-hi)) !important;
+    border-color: rgb(var(--gg-neu-lo)) !important;
+    box-shadow: none !important;
+  }
+
+  /* Final v2.2.8 opaque fallbacks for context injection, Plugins page-bar
+     cover and Automation page, plus solid process-row hover/focus glass. */
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] .__GG_HOST_context_injection_row_body__ {
+    background: rgb(var(--gg-neu-mid)) !important;
+    background-image: none !important;
+    border-color: rgb(var(--gg-neu-hi)) !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_context_injection_row_body__ {
+    background: rgb(var(--gg-neu-hi)) !important;
+    background-image: none !important;
+    border-color: rgb(var(--gg-neu-lo)) !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] .__GG_HOST_plugins_page_page_bar__::before {
+    background: rgb(var(--gg-neu-mid)) !important;
+    background-image: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_plugins_page_page_bar__::before {
+    background: rgb(var(--gg-neu-hi)) !important;
+    background-image: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] .__GG_HOST_automation_tasks_page__ {
+    background: rgb(var(--gg-neu-lo)) !important;
+    background-image: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_automation_tasks_page__ {
+    background: rgb(var(--gg-neu-mid)) !important;
+    background-image: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] :is(
+    .__GG_HOST_process_rows_turn_process_root__,
+    .__GG_HOST_process_rows_group_title__
+  ):is(:hover,:focus-visible) {
+    background: rgb(var(--gg-neu-mid)) !important;
+    border-radius: 10px !important;
+    box-shadow: inset 0 0 0 1px rgb(var(--gg-neu-hi)) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) :is(
+    .__GG_HOST_process_rows_turn_process_root__,
+    .__GG_HOST_process_rows_group_title__
+  ):is(:hover,:focus-visible) {
+    background: rgb(var(--gg-neu-hi)) !important;
+    border-radius: 10px !important;
+    box-shadow: inset 0 0 0 1px rgb(var(--gg-neu-lo)) !important;
+  }
+
+  /* Final polish opaque fallbacks. */
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_floating_chat_scroll_to_bottom__ {
+    background: rgb(var(--gg-neu-hi)) !important;
+    background-image: none !important;
+    border-color: rgb(var(--gg-neu-lo)) !important;
+    box-shadow: inset 0 0 0 1px rgb(var(--gg-neu-lo)) !important;
+    color: var(--dsw-alias-label-primary) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] .__GG_HOST_turn_trigger_root__ {
+    background: var(--gg-neu-solid-raised) !important;
+    background-image: none !important;
+    border-color: rgb(var(--gg-neu-hi)) !important;
+    box-shadow: none !important;
+    color: var(--dsw-alias-label-primary) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_turn_trigger_root__ {
+    background: var(--gg-neu-solid) !important;
+    background-image: none !important;
+    border-color: rgb(var(--gg-neu-lo)) !important;
+    box-shadow: none !important;
+    color: var(--dsw-alias-label-primary) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] .__GG_HOST_reasoning_row_row__:is(:hover,:focus-visible) {
+    background: rgb(var(--gg-neu-mid)) !important;
+    border-radius: 10px !important;
+    box-shadow: inset 0 0 0 1px rgb(var(--gg-neu-hi)) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_reasoning_row_row__:is(:hover,:focus-visible) {
+    background: rgb(var(--gg-neu-hi)) !important;
+    border-radius: 10px !important;
+    box-shadow: inset 0 0 0 1px rgb(var(--gg-neu-lo)) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] :is(
+    .__GG_HOST_automation_tasks_create_primary__,
+    .__GG_HOST_automation_tasks_create_more__,
+    .__GG_HOST_automation_tasks_header_action__
+  ) {
+    background: rgb(var(--gg-neu-mid)) !important;
+    background-image: none !important;
+    border-color: rgb(var(--gg-neu-hi)) !important;
+    box-shadow: none !important;
+    color: var(--dsw-alias-label-primary) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) :is(
+    .__GG_HOST_automation_tasks_create_primary__,
+    .__GG_HOST_automation_tasks_create_more__,
+    .__GG_HOST_automation_tasks_header_action__
+  ) {
+    background: rgb(var(--gg-neu-hi)) !important;
+    background-image: none !important;
+    border-color: rgb(var(--gg-neu-lo)) !important;
+    box-shadow: none !important;
+    color: var(--dsw-alias-label-primary) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] :is(.__GG_HOST_timeline_tools_copybutton_2__, .__GG_HOST_code_block_copy_button__):is(:hover,:focus-visible) {
+    background: rgb(var(--gg-neu-hi)) !important;
+    background-image: none !important;
+    box-shadow: inset 0 0 0 1px rgb(var(--gg-neu-lo)) !important;
+    color: var(--dsw-alias-label-primary) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) :is(.__GG_HOST_timeline_tools_copybutton_2__, .__GG_HOST_code_block_copy_button__):is(:hover,:focus-visible) {
+    background: rgb(var(--gg-neu-mid)) !important;
+    background-image: none !important;
+    box-shadow: inset 0 0 0 1px rgb(var(--gg-neu-lo)) !important;
+    color: var(--dsw-alias-label-primary) !important;
+  }
+
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] .__GG_HOST_tool_details_root__ {
+    background: var(--gg-assistant-solid) !important;
+    background-image: none !important;
+    border-color: rgb(var(--gg-neu-hi)) !important;
+    box-shadow: none !important;
+    color: var(--dsw-alias-label-primary) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) .__GG_HOST_tool_details_root__ {
+    background: var(--gg-assistant-solid) !important;
+    background-image: none !important;
+    border-color: rgb(var(--gg-neu-lo)) !important;
+    box-shadow: none !important;
+    color: var(--dsw-alias-label-primary) !important;
+  }
+
+  /* Final polish: opaque selection action bar, shared shell popover and Copy
+     item hover fallbacks. */
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] :is(.__GG_HOST_selection_bar_bar__, .__GG_HOST_shell_material__) {
+    background: rgb(var(--gg-neu-mid)) !important;
+    background-image: none !important;
+    border-color: rgb(var(--gg-neu-hi)) !important;
+    box-shadow: inset 0 0 0 1px rgb(var(--gg-neu-hi)) !important;
+    color: var(--dsw-alias-label-primary) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) :is(.__GG_HOST_selection_bar_bar__, .__GG_HOST_shell_material__) {
+    background: rgb(var(--gg-neu-hi)) !important;
+    background-image: none !important;
+    border-color: rgb(var(--gg-neu-lo)) !important;
+    box-shadow: inset 0 0 0 1px rgb(var(--gg-neu-lo)) !important;
+    color: var(--dsw-alias-label-primary) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_shell_material__ {
+    border-radius: 14px !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_shell_surface__ {
+    background: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active[data-ds-dark-theme] :is(
+    .__GG_HOST_selection_bar_bar__ .__GG_HOST_selection_bar_action__:is(:hover,:focus-visible),
+    .__GG_HOST_shell_surface__ .__GG_HOST_timeline_tools_item__:is(:hover,:focus-visible,.__GG_HOST_timeline_tools_selected__)
+  ) {
+    background: rgb(var(--gg-neu-hi)) !important;
+    background-image: none !important;
+    box-shadow: inset 0 0 0 1px rgb(var(--gg-neu-lo)) !important;
+    color: var(--dsw-alias-label-primary) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active:not([data-ds-dark-theme]) :is(
+    .__GG_HOST_selection_bar_bar__ .__GG_HOST_selection_bar_action__:is(:hover,:focus-visible),
+    .__GG_HOST_shell_surface__ .__GG_HOST_timeline_tools_item__:is(:hover,:focus-visible,.__GG_HOST_timeline_tools_selected__)
+  ) {
+    background: rgb(var(--gg-neu-mid)) !important;
+    background-image: none !important;
+    box-shadow: inset 0 0 0 1px rgb(var(--gg-neu-lo)) !important;
+    color: var(--dsw-alias-label-primary) !important;
   }
 }
 

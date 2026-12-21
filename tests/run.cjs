@@ -35,11 +35,11 @@ check('manifest/version/pill synchronized', () => {
   const semver = /^\d+\.\d+\.\d+$/;
   assert.match(pkg.version, semver);
   assert.match(schema.version, semver);
-  assert.equal(pkg.version, '2.2.7');
+  assert.equal(pkg.version, '2.2.8');
   assert.equal(schema.version, pkg.version);
-  assert.equal(api.GET_GLASSED_VERSION, '2.2.7');
+  assert.equal(api.GET_GLASSED_VERSION, '2.2.8');
   assert.match(api.GET_GLASSED_VERSION, semver);
-  assert.ok(client.includes('2.2.7'));
+  assert.ok(client.includes('2.2.8'));
 });
 check('all defaults, bounds, enums and serialization derive from one manifest', () => {
   assert.equal(Object.keys(t.PROFILE_DEFAULTS).length, schema.profileFields.length);
@@ -150,11 +150,11 @@ check('local header readers cover PNG/JPEG/WebP and reject before probe', () => 
   for (const token of ["chunk === 'VP8X'", "chunk === 'VP8 '", "chunk === 'VP8L'", "ascii(12, 4) === 'IHDR'", 'marker >= 0xc0', 'readImageHeaderDimensions(blob)']) assert.ok(runtime.includes(token), token);
 });
 check('schema is embedded once and runtime version is derived from it', () => {
-  assert.ok(client.includes('"version":"2.2.7"'));
+  assert.ok(client.includes('"version":"2.2.8"'));
   assert.ok(runtime.includes('const GET_GLASSED_VERSION = SCHEMA.version'));
 });
 check('v2.2.3 consolidated Settings disclosures, control order, COPY and background hierarchy', () => {
-  assert.equal(schema.version, '2.2.7');
+  assert.equal(schema.version, '2.2.8');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   assert.deepEqual(schema.profileFields.map((field) => field.key), [
@@ -356,7 +356,7 @@ check('v2.0.9 Cards pruning, legacy ignore and accessible Chime Sound listbox co
 });
 check('v2.2.3 Pulse-default and Nova chimes, chimeSound persistence, migration and playback contract', () => {
   const ids = ['pulse-courier', 'nova-blip', 'muted-chime', 'custom'];
-  assert.equal(schema.version, '2.2.7');
+  assert.equal(schema.version, '2.2.8');
   assert.equal(schema.defaults.chimeSound, 'pulse-courier');
   assert.equal(schema.chimeSounds.primary, 'pulse-courier');
   assert.deepEqual([...schema.chimeSounds.builtIn], ['pulse-courier', 'nova-blip']);
@@ -440,7 +440,7 @@ check('v2.2.3 Pulse-default and Nova chimes, chimeSound persistence, migration a
   }
 });
 check('v2.2.3 one shared GlassSelect powers Accent, Completion Cue, Chime Sound and Bar Style; audio/build preserved', () => {
-  assert.equal(schema.version, '2.2.7');
+  assert.equal(schema.version, '2.2.8');
   assert.ok(!runtime.includes("h('select'"));
   assert.ok(!runtime.includes("className: 'dsh-gg-select'"));
   assert.equal((runtime.match(/const GlassSelect = \(props\) =>/g) || []).length, 1);
@@ -489,7 +489,7 @@ check('v2.2.3 one shared GlassSelect powers Accent, Completion Cue, Chime Sound 
 });
 check('v2.1.4 reversible composer isolation from masked scrollBody contract', () => {
   assert.equal(typeof t.installComposerIsolation, 'function');
-  assert.equal(schema.version, '2.2.7');
+  assert.equal(schema.version, '2.2.8');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   for (const token of [
@@ -526,7 +526,7 @@ check('v2.1.4 reversible composer isolation from masked scrollBody contract', ()
   assert.ok(helper.includes('records.delete(seat)'));
 });
 check('v2.1.6 event-driven dock-aware composer clearance variable and teardown contract', () => {
-  assert.equal(schema.version, '2.2.7');
+  assert.equal(schema.version, '2.2.8');
   assert.equal(schema.profileFields.length, 16);
   assert.equal(schema.settings.version, 6);
   assert.equal(Math.ceil(172.14 + 10), 183);
@@ -565,7 +565,7 @@ check('v2.1.6 event-driven dock-aware composer clearance variable and teardown c
   assert.match(cssSource, /padding-bottom:\s*max\(var\(--dsh-gg-dock-clearance,\s*\d+px\),\s*\d+px\)\s*!important/);
 });
 check('v2.2.3 Facet/Off bar styles, legacy migrations, removed controls and retained isolation', () => {
-  assert.equal(schema.version, '2.2.7');
+  assert.equal(schema.version, '2.2.8');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   const fieldKeys = schema.profileFields.map((field) => field.key);
@@ -732,12 +732,12 @@ const hasCount = (cssNoComments.match(/:has\(/g) || []).length;
 const hashes = new Set([...cssNoComments.matchAll(/\.([A-Za-z0-9_-]{4,}_[A-Za-z0-9_]+)/g)].map((m) => m[1]));
 check('host selectors: raw CSS has zero literal hashes; all aliases resolve through one map', () => {
   assert.equal(unresolvedAliases(cssSource).length, 0);
-  assert.equal(Object.values(HOST_SELECTORS).reduce((n, g) => n + Object.keys(g).length, 0), 196);
+  assert.equal(Object.values(HOST_SELECTORS).reduce((n, g) => n + Object.keys(g).length, 0), 251);
   assert.equal(Object.keys(HOST_SELECTORS.telemetry_popovers || {}).length, 8, 'eight shared telemetry/popover host aliases added');
   assert.equal(HOST_SELECTORS.start_guide.hero, 'p2k40q_hero', 'Start-guide watermark hero is distinct from the Start tab icon');
   const rawHashes = [...cssSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.([A-Za-z0-9_-]{4,}_[A-Za-z0-9_-]+)/g)].filter((m) => !m[1].includes('_GG_HOST_'));
   assert.equal(rawHashes.length, 0);
-  assert.equal(hashes.size, 166, 'v2.2.6 adds six unique telemetry-popover expanded host hashes');
+  assert.equal(hashes.size, 208, 'v2.2.6 adds six unique telemetry-popover expanded host hashes');
 });
 check('zero theme CSS filter and zero positive backdrop-filter', () => {
   assert.equal((cssNoComments.match(/(?<![-\w])filter\s*:/g) || []).length, 0);
@@ -787,7 +787,7 @@ check('bar/cue keyframes compositor-only and final Facet lineup', () => {
 });
 check('active-gate :has removed; remaining semantic :has reduced', () => {
   assert.ok(!css.includes('body:has(style[data-get-glass-active])'));
-  assert.equal(hasCount, 76, 'v2.2.7 foreground-independent cue CSS removes four legacy :has gates');
+  assert.equal(hasCount, 68, 'v2.2.8 foreground-independent cue CSS removes four legacy :has gates');
 });
 check('final winning reduced-motion/transparency layers are last', () => {
   const rm = css.lastIndexOf('@media (prefers-reduced-motion: reduce)');
@@ -809,7 +809,9 @@ check('v2.2.4 native surface bridge uses tint-aware neutrals and opaque reduced 
   const bridgeStart = cssSource.indexOf('v2.2.4 — native shared-surface token bridge.');
   const reduceStart = cssSource.lastIndexOf('@media (prefers-reduced-transparency: reduce)');
   assert.ok(bridgeStart > 0 && reduceStart > bridgeStart);
-  const rawBridge = cssSource.slice(bridgeStart, reduceStart);
+  const bridgeEnd = cssSource.indexOf('v2.2.8', bridgeStart);
+  assert.ok(bridgeEnd > bridgeStart);
+  const rawBridge = cssSource.slice(bridgeStart, bridgeEnd);
   const bridge = rawBridge.slice(rawBridge.indexOf('*/') + 2).replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!bridge.includes('!important'), 'normal bridge is low-specificity without important');
   assert.ok(!bridge.includes(':has('), 'bridge adds no :has');
@@ -966,7 +968,7 @@ check('custom accent picker keeps native listeners after controlled-input replac
   assert.ok(!picker.includes('}, [selectedAccent]);'), 'stale selectedAccent-only dependency orphans the replacement swatch');
 });
 check('v2.2.4 hardening: Standard parity, visual-only reset, clean hex drafts and chime transaction seams', () => {
-  assert.equal(schema.version, '2.2.7');
+  assert.equal(schema.version, '2.2.8');
   assert.equal(schema.profileFields.length, 16);
   assert.deepEqual({ ...schema.glassDensityPresets.standard }, {
     glassDensity: 'standard', surfaceOpacity: 82, rimLight: 78, blur: 18, dim: 40,
@@ -1148,7 +1150,7 @@ check('audio passive unlock, cancel era and preference sync present', () => {
     'prewarm and listener disarm happen only in the running finish path');
   assert.ok(!unlockSource.includes('pending.catch'), 'old fire-and-forget resume cleanup removed');
 });
-check('v2.2.7 authoritative completion state machine and resilient audio fallback seams', () => {
+check('v2.2.8 authoritative completion state machine and resilient audio fallback seams', () => {
   assert.equal(typeof t.createCompletionStateMachine, 'function');
   let clock = 1000;
   const tracker = t.createCompletionStateMachine({ now: () => clock });
