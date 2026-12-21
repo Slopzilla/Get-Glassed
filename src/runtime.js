@@ -1821,6 +1821,7 @@ window.__ModuleLoader__.load({
     // are released by stop(); nothing here runs while Get Glassed! is off.
     // -----------------------------------------------------------------------
     const CUE_ANIMATION_FALLBACK_MS = 1600;
+    const PLAYBACK_RESUME_WAIT_MS = 400;
     const HERO_TRACK_SELECTORS = Object.freeze([
       '.timeline-overall .timeline-progress',
       '.timeline-overview .timeline-progress',
@@ -1937,6 +1938,94 @@ window.__ModuleLoader__.load({
       return { rawStatus: rawStatusSafe, status, percent, attention, complete, ongoing };
     }
 
+    // Pure deterministic per-session completion tracker. Production feeds the
+    // authoritative SessionSnapshot.running bit; tests can drive it directly.
+    // First observation is always a baseline and can never fire (boot, reload,
+    // hydration or session switch). A fresh false->true transition starts one
+    // turn, and only its first true->false transition can complete. Errors and
+    // non-completed turn/end outcomes suppress that turn.
+    function createCompletionStateMachine(options) {
+      const opts = options && typeof options === 'object' ? options : {};
+      const now = typeof opts.now === 'function' ? opts.now : () => Date.now();
+      const states = new Map();
+      const observations = [];
+      const cleanOutcomes = new Set(['completed', 'max-tokens']);
+      function observe(id, observation) {
+        const key = typeof id === 'string' && id ? id : null;
+        if (!key || !observation || typeof observation !== 'object') return null;
+        observations.push({ id: key, running: observation.running === true, outcome: observation.outcome || null });
+        if (observations.length > 200) observations.shift();
+        const eligible = observation.eligible !== false && observation.removed !== true && observation.subagent !== true;
+        if (!eligible) { states.delete(key); return null; }
+        const running = observation.running === true;
+        const errorToken = observation.error == null ? '' : String(observation.error);
+        const outcome = typeof observation.outcome === 'string' ? observation.outcome : null;
+        const minimumMs = Number.isFinite(observation.minimumMs) ? Math.max(0, observation.minimumMs) : 0;
+        const at = now();
+        let state = states.get(key);
+        if (!state) {
+          state = {
+            phase: running ? 'active' : 'idle', baseline: running, activeSince: running ? at : null,
+            errorBaseline: running ? errorToken : '', failed: false, outcome: null, lastAt: at,
+          };
+          states.set(key, state);
+          if (running && outcome && !cleanOutcomes.has(outcome)) { state.failed = true; state.outcome = outcome; }
+          return null;
+        }
+        state.lastAt = at;
+        if (running) {
+          if (state.phase !== 'active') {
+            state.phase = 'active';
+            state.baseline = false;
+            state.activeSince = at;
+            state.errorBaseline = errorToken;
+            state.failed = Boolean(errorToken);
+            state.outcome = null;
+          } else {
+            if (errorToken && errorToken !== state.errorBaseline) state.failed = true;
+            if (outcome && !cleanOutcomes.has(outcome)) { state.failed = true; state.outcome = outcome; }
+            else if (outcome && cleanOutcomes.has(outcome)) state.outcome = outcome;
+          }
+          return null;
+        }
+        if (state.phase !== 'active') {
+          state.phase = 'idle';
+          if (errorToken) state.errorBaseline = errorToken;
+          return null;
+        }
+        // First observed run was already active at baseline (boot/reload): it
+        // closes silently. Only a turn that began under our observation fires.
+        const suppress = state.baseline || state.failed || Boolean(errorToken && errorToken !== state.errorBaseline)
+          || (outcome !== null && !cleanOutcomes.has(outcome));
+        const event = suppress ? null : {
+          type: 'completion', sessionId: key, startedAt: state.activeSince, endedAt: at,
+          elapsedMs: Math.max(0, at - state.activeSince), outcome: outcome || 'completed',
+        };
+        state.phase = 'idle';
+        state.errorBaseline = errorToken;
+        state.failed = false;
+        state.outcome = null;
+        if (!event) return null;
+        if (minimumMs > 0 && event.elapsedMs < minimumMs) return null;
+        // Keep a last event for deterministic diagnostics without firing twice.
+        state.lastCompletion = event;
+        return event;
+      }
+      return {
+        observe,
+        forget(id) { states.delete(id); },
+        reset() { states.clear(); observations.length = 0; },
+        snapshot(id) {
+          const state = states.get(id);
+          if (!state) return null;
+          const copy = { ...state };
+          if (state.lastCompletion) copy.lastCompletion = { ...state.lastCompletion };
+          return copy;
+        },
+        getObserved() { return observations.map((entry) => ({ ...entry })); },
+      };
+    }
+
     function createCueEngine(options) {
       const opts = options || {};
       const win = opts.window || (typeof window !== 'undefined' ? window : null);
@@ -1961,6 +2050,7 @@ window.__ModuleLoader__.load({
       let audioContext = null;
       let audioEra = 0;
       let audioGestureCleanup = null;
+      let playbackResumeWait = null;
       const activeAudioNodes = new Set();
       let activeCustomSource = null;
       let activeCustomGain = null;
@@ -1968,6 +2058,8 @@ window.__ModuleLoader__.load({
       let decodedChimeBuffer = null;
       let failedChimeBlob = null;
       let chimeDecodeTask = null;
+      let fallbackAudio = null;
+      let fallbackAudioUrl = null;
       const decodedBuiltinBuffers = new Map();
       const failedBuiltinChimes = new Set();
       const builtinDecodeTasks = new Map();
@@ -1975,6 +2067,20 @@ window.__ModuleLoader__.load({
       const getChimeSound = typeof opts.getChimeSound === 'function' ? opts.getChimeSound : () => PRIMARY_CHIME_SOUND;
       const knownApprovalKeys = new Set();
       const knownApprovalNodes = new WeakSet();
+      const nowMs = typeof opts.now === 'function' ? opts.now : () => Date.now();
+      const getSessions = typeof opts.getSessions === 'function'
+        ? opts.getSessions : () => (opts.sessions || null);
+      const sessionTracker = createCompletionStateMachine({ now: nowMs });
+      const SESSION_ATTACH_RETRY_MS = 100;
+      const SESSION_ATTACH_MAX_MS = 30000;
+      const nativeSessionExpected = typeof opts.getSessions === 'function'
+        || Object.prototype.hasOwnProperty.call(opts, 'sessions');
+      let sessionAttachTimer = null;
+      let sessionAttachDeadline = 0;
+      let sessionTracking = false;
+      let sessionService = null;
+      let sessionListCleanup = null;
+      const watchedBindings = new Map();
 
       function currentProfile() {
         try {
@@ -1990,6 +2096,180 @@ window.__ModuleLoader__.load({
         } catch (_) {
           return false;
         }
+      }
+
+      function latestTurnEnd(eventSource) {
+        try {
+          if (!eventSource || typeof eventSource.getSnapshot !== 'function') return null;
+          const win = eventSource.getSnapshot();
+          const entries = win && Array.isArray(win.entries) ? win.entries : [];
+          for (let index = entries.length - 1; index >= 0; index -= 1) {
+            const entry = entries[index];
+            const event = entry && entry.type === 'event' ? entry.event : null;
+            if (!event || event.type !== 'turn/end') continue;
+            const kind = event.data && event.data.reason && typeof event.data.reason.kind === 'string'
+              ? event.data.reason.kind : 'unknown';
+            return { seq: event.seq, kind };
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function observeSessionBinding(record) {
+        if (!active || !record || !record.session) return;
+        let snapshot;
+        try { snapshot = record.session.getSnapshot(); } catch (_) { return; }
+        if (!snapshot || typeof snapshot !== 'object') return;
+        let outcome = record.appliedOutcome;
+        const end = latestTurnEnd(record.eventSource);
+        if (end && end.seq !== record.turnEndSeq) {
+          record.turnEndSeq = end.seq;
+          record.appliedOutcome = end.kind === 'completed' || end.kind === 'max-tokens'
+            ? end.kind : (end.kind === 'error' ? 'error' : 'aborted');
+          outcome = record.appliedOutcome;
+        } else if (!end) outcome = null;
+        let error = '';
+        try {
+          if (snapshot.lastAgentError) error = `agent:${String(snapshot.lastAgentError)}`;
+          else if (snapshot.promptError) {
+            const failure = snapshot.promptError.error || {};
+            error = `prompt:${snapshot.promptError.op || 'send'}:${failure.code || ''}:${failure.message || ''}`;
+          }
+        } catch (_) { error = ''; }
+        const profile = currentProfile();
+        const minimum = typeof profile.minRunDuration === 'number' && Number.isFinite(profile.minRunDuration)
+          ? clampInteger(profile.minRunDuration, NUMERIC_PROFILE_RANGES.minRunDuration.min, NUMERIC_PROFILE_RANGES.minRunDuration.max)
+          : PROFILE_DEFAULTS.minRunDuration;
+        const completed = sessionTracker.observe(record.id, {
+          running: snapshot.running === true,
+          error,
+          outcome: snapshot.running === true ? outcome : (outcome || null),
+          removed: snapshot.removed === true,
+          subagent: Boolean(snapshot.subagent),
+          eligible: true,
+          minimumMs: minimum * 1000,
+        });
+        if (completed) fireCompletionCue();
+      }
+
+      function collectRetainedBindings(service) {
+        const found = new Map();
+        if (!service) return found;
+        try {
+          const scopes = service.scopes;
+          if (scopes && typeof scopes.forEach === 'function') {
+            scopes.forEach((record, mapId) => {
+              if (!record || record.live === false || !record.session) return;
+              const id = typeof record.sessionId === 'string' ? record.sessionId : mapId;
+              if (typeof id === 'string' && id) found.set(id, record.session);
+            });
+          }
+        } catch (_) {}
+        if (found.size === 0) {
+          try {
+            const list = service.list;
+            const snapshot = list && typeof list.getSnapshot === 'function' ? list.getSnapshot() : null;
+            const ids = snapshot && Array.isArray(snapshot.ids) ? snapshot.ids : [];
+            for (const id of ids) {
+              const row = snapshot.byId && snapshot.byId[id];
+              const retainedBy = row && row.retainedBy && typeof row.retainedBy === 'object' ? row.retainedBy : null;
+              if (!retainedBy || !Object.values(retainedBy).some((count) => Number(count) > 0)) continue;
+              const binding = typeof service.binding === 'function' ? service.binding(id) : null;
+              if (binding && binding.session) found.set(id, binding.session);
+            }
+          } catch (_) {}
+        }
+        return found;
+      }
+
+      function syncRetainedSessions() {
+        if (!active || !sessionTracking || !sessionService) return;
+        let retained;
+        try { retained = collectRetainedBindings(sessionService); } catch (_) { retained = new Map(); }
+        for (const [id, record] of [...watchedBindings]) {
+          if (retained.get(id) === record.session) continue;
+          try { record.unsubscribeSession(); } catch (_) {}
+          try { record.unsubscribeEvents(); } catch (_) {}
+          watchedBindings.delete(id);
+          sessionTracker.forget(id);
+        }
+        for (const [id, session] of retained) {
+          if (watchedBindings.has(id)) continue;
+          let eventSource = null;
+          try { eventSource = session.eventSource || null; } catch (_) {}
+          const record = {
+            id, session, eventSource, turnEndSeq: null, appliedOutcome: null,
+            unsubscribeSession: () => {}, unsubscribeEvents: () => {},
+          };
+          const end = latestTurnEnd(eventSource);
+          if (end) record.turnEndSeq = end.seq;
+          record.unsubscribeSession = typeof session.subscribe === 'function'
+            ? session.subscribe(() => observeSessionBinding(record)) : () => {};
+          record.unsubscribeEvents = eventSource && typeof eventSource.subscribe === 'function'
+            ? eventSource.subscribe(() => observeSessionBinding(record)) : () => {};
+          watchedBindings.set(id, record);
+          observeSessionBinding(record);
+        }
+      }
+
+      function attachSessionWatch() {
+        if (sessionListCleanup || sessionTracking || !active) return;
+        let service = null;
+        try { service = getSessions(); } catch (error) {
+          try { console.warn('[get-glassed] Could not access native session observation:', error); } catch (_) {}
+        }
+        if (!service || typeof service !== 'object') {
+          // Optional services can register after plugins mount. Poll the
+          // Cordis service slot with a bounded wall-clock timer only; once it
+          // appears we attach subscriptions and never fall back to DOM cues.
+          if (!nativeSessionExpected || !active) return;
+          const at = nowMs();
+          if (sessionAttachDeadline === 0) sessionAttachDeadline = at + SESSION_ATTACH_MAX_MS;
+          const remaining = sessionAttachDeadline - at;
+          if (remaining <= 0) {
+            try { console.warn('[get-glassed] Native sessions service stayed unavailable; completion observation is inactive.'); } catch (_) {}
+            return;
+          }
+          if (sessionAttachTimer === null) {
+            sessionAttachTimer = setTimeout(() => {
+              sessionAttachTimer = null;
+              if (!active || sessionTracking) return;
+              attachSessionWatch();
+            }, Math.min(SESSION_ATTACH_RETRY_MS, remaining));
+          }
+          return;
+        }
+        sessionService = service;
+        sessionTracking = true;
+        sessionAttachDeadline = 0;
+        if (sessionAttachTimer !== null) { clearTimeout(sessionAttachTimer); sessionAttachTimer = null; }
+        try {
+          if (service.list && typeof service.list.subscribe === 'function') {
+            const off = service.list.subscribe(() => syncRetainedSessions());
+            sessionListCleanup = typeof off === 'function' ? off : () => {};
+          } else {
+            sessionListCleanup = () => {};
+          }
+        } catch (error) {
+          sessionListCleanup = () => {};
+          try { console.warn('[get-glassed] Native session list subscription unavailable:', error); } catch (_) {}
+        }
+        syncRetainedSessions();
+      }
+
+      function detachSessionWatch() {
+        if (sessionAttachTimer !== null) { clearTimeout(sessionAttachTimer); sessionAttachTimer = null; }
+        sessionAttachDeadline = 0;
+        if (sessionListCleanup) { try { sessionListCleanup(); } catch (_) {} }
+        sessionListCleanup = null;
+        for (const record of watchedBindings.values()) {
+          try { record.unsubscribeSession(); } catch (_) {}
+          try { record.unsubscribeEvents(); } catch (_) {}
+        }
+        watchedBindings.clear();
+        sessionTracker.reset();
+        sessionTracking = false;
+        sessionService = null;
       }
 
       function findHeroTrack() {
@@ -2251,6 +2531,29 @@ window.__ModuleLoader__.load({
           if (mode !== 'chime' && mode !== 'both') return;
           const preference = getChimeSound();
           if (BUILTIN_CHIME_IDS.includes(preference)) void ensureBuiltinChimeBuffer(preference, audioContext);
+          else if (preference === 'custom' && !chimeDecodeTask) {
+            let blob = null;
+            try { blob = getCustomChime(); } catch (_) { blob = null; }
+            if (blob && validateChimeFile(blob) === null && decodedChimeBlob !== blob && failedChimeBlob !== blob) {
+              const eraAt = audioEra;
+              const context = audioContext;
+              const task = { blob, buffer: null, prewarmed: true };
+              chimeDecodeTask = task;
+              try {
+                task.buffer = Promise.resolve(blob.arrayBuffer())
+                  .then((bytes) => decodeChimeBytes(context, bytes))
+                  .catch(() => null);
+              } catch (_) { task.buffer = Promise.resolve(null); }
+              task.buffer.then((buffer) => {
+                if (chimeDecodeTask === task) chimeDecodeTask = null;
+                if (eraAt !== audioEra || context !== audioContext) return;
+                const valid = buffer && !(typeof buffer.duration === 'number' && buffer.duration <= 0);
+                if (!valid) { failedChimeBlob = blob; return; }
+                decodedChimeBlob = blob;
+                decodedChimeBuffer = buffer;
+              });
+            }
+          }
         } catch (_) {}
       }
 
@@ -2291,7 +2594,21 @@ window.__ModuleLoader__.load({
               return;
             }
             if (failedChimeBlob !== blob) {
-              if (!chimeDecodeTask || chimeDecodeTask.blob !== blob) {
+            if (chimeDecodeTask && chimeDecodeTask.blob === blob && chimeDecodeTask.prewarmed === true) {
+              chimeDecodeTask.buffer.then((buffer) => {
+                if (era !== audioEra || context !== audioContext || !enabledNow() || context.state !== 'running') return;
+                const mode = currentProfile().completionCue;
+                if (mode !== 'chime' && mode !== 'both') return;
+                const valid = buffer && !(typeof buffer.duration === 'number' && buffer.duration <= 0);
+                if (valid) {
+                  if (!scheduleCustomChime(context, buffer, volumePercent)) {
+                    playBuiltinChime(PRIMARY_CHIME_SOUND, context, volumePercent, era);
+                  }
+                } else playBuiltinChime(PRIMARY_CHIME_SOUND, context, volumePercent, era);
+              });
+              return;
+            }
+            if (!chimeDecodeTask || chimeDecodeTask.blob !== blob) {
                 const task = { blob, buffer: null };
                 chimeDecodeTask = task;
                 try {
@@ -2380,14 +2697,95 @@ window.__ModuleLoader__.load({
         }
       }
 
+      function stopHtmlAudioFallback() {
+        const audio = fallbackAudio;
+        const url = fallbackAudioUrl;
+        fallbackAudio = null;
+        fallbackAudioUrl = null;
+        if (audio) {
+          try { audio.onended = null; } catch (_) {}
+          try { audio.onerror = null; } catch (_) {}
+          try { audio.pause(); } catch (_) {}
+          try { audio.removeAttribute('src'); audio.load(); } catch (_) {}
+        }
+        if (url) {
+          try {
+            const Url = (win && win.URL) || (typeof URL !== 'undefined' ? URL : null);
+            if (Url && typeof Url.revokeObjectURL === 'function') Url.revokeObjectURL(url);
+          } catch (_) {}
+        }
+      }
+
+      function playHtmlAudioFallback(volumePercent, era, allowCustom = true) {
+        if (!enabledNow()) return false;
+        const mode = currentProfile().completionCue;
+        if (mode !== 'chime' && mode !== 'both') return false;
+        let audio = null;
+        let objectUrl = null;
+        let usedCustomUrl = false;
+        try {
+          const Ctor = win && (typeof win.Audio === 'function' ? win.Audio : null);
+          if (!Ctor) return false;
+          stopHtmlAudioFallback();
+          let src = '';
+          let preference = PRIMARY_CHIME_SOUND;
+          try { preference = getChimeSound() || PRIMARY_CHIME_SOUND; } catch (_) {}
+          if (preference === 'custom' && allowCustom) {
+            let blob = null;
+            try { blob = getCustomChime(); } catch (_) {}
+            if (blob && validateChimeFile(blob) === null) {
+              try {
+                if (win.URL && typeof win.URL.createObjectURL === 'function') {
+                  const made = win.URL.createObjectURL(blob);
+                  if (typeof made === 'string' && made) { objectUrl = made; src = made; usedCustomUrl = true; }
+                }
+              } catch (error) {
+                try { console.warn('[get-glassed] Custom chime blob URL unavailable; using built-in Pulse:', error); } catch (_) {}
+              }
+            }
+          }
+          if (!src) {
+            const id = allowCustom && BUILTIN_CHIME_IDS.includes(preference) ? preference : PRIMARY_CHIME_SOUND;
+            const encoded = EMBEDDED_CHIME_BASE64[id];
+            if (typeof encoded !== 'string' || !encoded || encoded.startsWith('__GET_GLASSED_')) return false;
+            src = `data:audio/wav;base64,${encoded}`;
+          }
+          audio = new Ctor();
+          audio.preload = 'auto';
+          // HTMLMediaElement.volume is direct linear amplitude, matching the
+          // clamped Chime Volume percentage without extra attenuation.
+          audio.volume = Math.min(1, Math.max(0.1, volumePercent / 100));
+          audio.onended = () => { if (fallbackAudio === audio) stopHtmlAudioFallback(); };
+          audio.onerror = () => { if (fallbackAudio === audio) stopHtmlAudioFallback(); };
+          fallbackAudio = audio;
+          fallbackAudioUrl = objectUrl;
+          audio.src = src;
+          const started = audio.play();
+          if (started && typeof started.catch === 'function') {
+            started.catch((error) => {
+              if (era !== audioEra) return;
+              try { console.warn('[get-glassed] Completion chime HTMLAudio fallback could not play:', error); } catch (_) {}
+              if (fallbackAudio === audio) stopHtmlAudioFallback();
+              if (usedCustomUrl && era === audioEra) playHtmlAudioFallback(volumePercent, era, false);
+            });
+          }
+          return true;
+        } catch (error) {
+          try { console.warn('[get-glassed] Completion chime HTMLAudio fallback failed:', error); } catch (_) {}
+          if (fallbackAudio === audio) stopHtmlAudioFallback();
+          else if (objectUrl) { try { (win.URL || URL).revokeObjectURL(objectUrl); } catch (_) {} }
+          return false;
+        }
+      }
+
       function playChime(rawVolume) {
         if (!enabledNow()) return;
         const era = audioEra;
         const context = getAudioContext();
-        if (!context) return;
         const volume = typeof rawVolume === 'number' && Number.isFinite(rawVolume)
           ? clampInteger(rawVolume, NUMERIC_PROFILE_RANGES.chimeVolume.min, NUMERIC_PROFILE_RANGES.chimeVolume.max)
           : PROFILE_DEFAULTS.chimeVolume;
+        if (!context) { playHtmlAudioFallback(volume, era); return; }
         if (context.state === 'running') {
           playChimeSound(context, volume, era);
           return;
@@ -2401,27 +2799,43 @@ window.__ModuleLoader__.load({
             const activation = win && win.navigator && win.navigator.userActivation;
             if (activation && activation.hasBeenActive === false) activationAllowed = false;
           } catch (_) {}
-          if (!activationAllowed) return;
+          if (!activationAllowed) { playHtmlAudioFallback(volume, era); return; }
+          if (playbackResumeWait) playbackResumeWait.cancel();
+          const wait = { settled: false, timer: null };
+          const finishResume = (error) => {
+            if (wait.settled) return;
+            wait.cancel();
+            if (era !== audioEra || context !== audioContext) return;
+            if (error) {
+              try { console.warn('[get-glassed] Completion chime audio resume did not settle running:', error); } catch (_) {}
+            }
+            const mode = currentProfile().completionCue;
+            if (!enabledNow() || (mode !== 'chime' && mode !== 'both')) return;
+            if (context.state === 'running') { playChimeSound(context, volume, era); return; }
+            try { console.warn('[get-glassed] Completion chime audio context is not running; trying HTMLAudio fallback.'); } catch (_) {}
+            playHtmlAudioFallback(volume, era);
+          };
+          wait.cancel = () => {
+            if (wait.settled) { if (playbackResumeWait === wait) playbackResumeWait = null; return; }
+            wait.settled = true;
+            if (wait.timer !== null) { clearTimeout(wait.timer); wait.timer = null; }
+            if (playbackResumeWait === wait) playbackResumeWait = null;
+          };
+          playbackResumeWait = wait;
+          wait.timer = setTimeout(() => { finishResume(null); }, PLAYBACK_RESUME_WAIT_MS);
           try {
             const resumed = context.resume();
             if (resumed && typeof resumed.then === 'function') {
-              resumed.then(() => {
-                // A cancel/toggle-off increments audioEra, invalidating this
-                // pending resume even if it resolves immediately afterwards.
-                if (era !== audioEra || context !== audioContext) return;
-                const mode = currentProfile().completionCue;
-                if (!enabledNow() || (mode !== 'chime' && mode !== 'both')) return;
-                if (context.state === 'running') playChimeSound(context, volume, era);
-              }).catch(() => {});
-            } else if (context.state === 'running') {
-              playChimeSound(context, volume, era);
-            }
-          } catch (_) {}
+              resumed.then(() => finishResume(null), (error) => finishResume(error || new Error('resume rejected')));
+            } else finishResume(null);
+          } catch (error) { finishResume(error || new Error('resume threw')); }
         }
       }
 
       function stopAudio() {
         audioEra += 1;
+        if (playbackResumeWait) playbackResumeWait.cancel();
+        stopHtmlAudioFallback();
         cancelActiveChimeNodes();
         decodedChimeBlob = null;
         decodedChimeBuffer = null;
@@ -2615,7 +3029,7 @@ window.__ModuleLoader__.load({
         const run = () => {
           cueFrame = null;
           if (!active) return;
-          syncHero();
+          if (!nativeSessionExpected && !sessionTracking) syncHero();
           syncApprovals(false);
         };
         try { cueFrame = win.requestAnimationFrame(run); }
@@ -2671,16 +3085,18 @@ window.__ModuleLoader__.load({
       function start() {
         if (active || !doc) return;
         active = true;
+        attachSessionWatch();
         syncAudioPreferences();
         bindCueObservers();
         try { win.addEventListener('focus', onCueFocus); } catch (_) {}
-        syncHero();
+        if (!nativeSessionExpected && !sessionTracking) syncHero();
         syncApprovals(true);
       }
 
       function stop() {
         if (!active) return;
         active = false;
+        detachSessionWatch();
         unbindRootCueAnimationEnd();
         clearRootCuePulse();
         if (cueFrame !== null) {
@@ -2711,7 +3127,11 @@ window.__ModuleLoader__.load({
         knownApprovalKeys.clear();
       }
 
-      return { start, stop, preview, syncPreferences: syncAudioPreferences, prewarm: prewarmChime };
+      return {
+        start, stop, preview, syncPreferences: syncAudioPreferences, prewarm: prewarmChime,
+        isTrackingSessions: () => sessionTracking,
+        getCompletionState: (id) => sessionTracker.snapshot(id),
+      };
     }
 
     // -----------------------------------------------------------------------
@@ -3138,6 +3558,9 @@ window.__ModuleLoader__.load({
             isEnabled: () => mounted && !disposed && settings.enabled === true,
             getCustomChime: () => customChimeBlob,
             getChimeSound: () => settings.chimeSound,
+            getSessions: () => {
+              try { return ctx && typeof ctx.get === 'function' ? ctx.get('sessions') : null; } catch (_) { return null; }
+            },
           });
           try {
             engine.start();
@@ -5920,6 +6343,7 @@ window.__ModuleLoader__.load({
         wallpaperFileFromClipboardData, wallpaperFileFromDataTransfer, wallpaperDataTransferHasFiles,
         backgroundPasteTargetKind, backgroundPasteAction, backgroundDropAction,
         makeDefaultBackdropSettings, sanitizeProfile, sanitizeBackdropSettings,
+        createCompletionStateMachine,
         serializeProfile, readBackdropSettings, writeBackdropSettings, resetAppearanceSettings,
         normalizeHexColor, customHexEditorReset, customHexInputState, validateBackdropUrl, preserveCorruptBackdrop,
         persistChimeReplacement, persistChimeRemoval,

@@ -2,6 +2,15 @@
 
 A plain record of what changed in each release of Get Glassed!. Newest first.
 
+## [2.2.7] — 2026-12-21
+
+- **Completion Alerts now follow the actual conversation run.** Detection was rebuilt around DeepSeek Harness's authoritative session and turn state instead of timeline activity alone. Ordinary chat replies with no timeline trail and multi-step or tool-using runs now stay counted as running until the final idle and alert when that work genuinely finishes. Session detection uses event subscriptions only — no animation-frame or polling loop was added — and the existing DOM progress fallback remains only for when the session service is unavailable.
+- **Clean starts stay silent, and completion still respects errors.** The first active run seen after boot, a reload or hydration is treated as a silent baseline, and switching sessions or creating a new binding does not fire an alert either. Subagent activity is excluded, removed or forgotten sessions cannot alert, repeated idle reports are deduplicated, and aborted, errored, interrupted or blocked turn endings and new agent or prompt errors suppress the alert.
+- **Minimum Duration uses real elapsed time.** The minimum is now checked against wall-clock elapsed time for the run, so completion alerts depend on how long the work actually took.
+- **More dependable chime audio.** The guarded passive audio unlock now stays armed until audio is actually running. Built-in **Pulse** and **Nova** sounds are decoded and cached ahead of time, and custom sounds are decoded proactively. If direct playback cannot be used, an HTML audio fallback plays the embedded built-in chime or the saved custom sound, with cleaned-up temporary URLs.
+- **Pulses clear in focused and unfocused windows.** Light Pulse and its Command Island echo now clean up reliably for completions in both focused and background windows, leaving no stuck overlay or rim state. Their visual attributes are unchanged, and the existing 1600 ms cleanup wall stays as a safety net.
+- **Reliability only.** Existing alert choices, controls and settings are unchanged. Saved configuration stays on the same 16-field schema v6 with the same defaults.
+
 ## [2.2.6] — 2026-12-20
 
 - **Telemetry hover panels now match the glass.** The popovers for **Session statistics**, **Token usage** and **Context used** now draw from the shared popup surface tokens for a dense, tint-aware finish: smoked graphite, slate or brushed silver suited to the current look. No navy cast or ghosted content bleeds through, and with reduced transparency the panels fall back to solid opaque surfaces.

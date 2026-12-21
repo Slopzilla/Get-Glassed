@@ -4,7 +4,7 @@
 
 Get Glassed! adds glass surfaces, accent colors, optional wallpaper, progress-bar effects and completion sounds to DeepSeek Harness. It runs as a local plugin and never edits the harness itself.
 
-**Version 2.2.6** · **MIT License** · Built for DeepSeek Harness Desktop `0.3.0-rc.4`
+**Version 2.2.7** · **MIT License** · Built for DeepSeek Harness Desktop `0.3.0-rc.4`
 
 [Live Demo](https://slopzilla.github.io/Get-Glassed/) · [Gallery](#gallery) · [Features](#features) · [Install](#install) · [Developers](#developers)
 
@@ -81,12 +81,13 @@ Facet stays live while a bar is actually progressing from 1% to 99%. At 100% it 
 ### Completion Alerts
 
 - **Completion Alert** — choose **Off**, **Light Pulse**, **Muted Chime**, or **Both**. Fresh installs use **Both**.
+- **When alerts fire** — after a conversation run genuinely starts and then finishes, whether it is a simple chat reply or a multi-step tool task. Starting up, reloading or switching sessions stays quiet, and runs that are aborted, interrupted or end in error do not alert.
 - **Light Pulse** — a one-time visual alert. A crisp accent ribbon and a softly fading curtain of light cross the top of the window, with a quiet matching glow on the Command Island. It needs no extra setting and plays once.
 - **Chime Sound** — the built-in choices are **Pulse** (the default) and **Nova**.
 - **Custom sound** — upload an MP3, WAV, OGG or WebM clip up to 2 MB. It is stored on your device and played through the same chime controls.
 - **Test** — a compact inline button right beside **Chime Sound** previews the selected alert and sound immediately. When the alert does not show a Chime Sound picker, Test stays in the same right-aligned spot. It is enabled for Light Pulse, Muted Chime and Both, and disabled when Completion Alert is Off.
 - **Chime Volume** runs from 10% to 100%, shown when the alert includes a chime.
-- **Minimum Duration** runs from 0 to 60 seconds. Only tasks that run at least that long trigger a completion alert.
+- **Minimum Duration** runs from 0 to 60 seconds. The limit is checked against real elapsed wall-clock time, so only runs that last at least that long trigger a completion alert.
 
 ### Performance & privacy
 

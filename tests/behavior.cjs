@@ -1,5 +1,5 @@
 'use strict';
-// Executable behavioral checks for Get Glassed! v2.2.6 hardening.
+// Executable behavioral checks for Get Glassed! v2.2.7 hardening.
 // Dependency-free (Node built-ins only). Complements tests/run.cjs:
 //   * production CSS is parsed and cascaded against simulated DOM / OS media,
 //   * runtime code is captured from the built client and executed with fake
@@ -839,22 +839,44 @@ test('CSS motion & cue states', 'running overlay chooses travel pulse normally a
   }
 });
 
-test('CSS motion & cue states', 'paused or background-hidden windows freeze an active pulse and release will-change', () => {
-  for (const variant of [{ paused: true }, { hidden: true }]) {
-    const { overlay, env } = cueOverlayDoc(MEDIA_NORMAL, variant);
-    overlay.attrs['data-gg-animating'] = 'true';
-    const name = css.longhand(overlay, 'animation-name', env);
-    const state = css.longhand(overlay, 'animation-play-state', env);
-    const will = css.longhand(overlay, 'will-change', env);
-    assert.equal(name.raw, 'dsh-gg-light-pulse', `${JSON.stringify(variant)}: paused still owns the pulse keyframes, awaiting resume`);
-    assert.equal(state.raw, 'paused', `${JSON.stringify(variant)}: active pulse must freeze, got ${state.raw} via ${state.selector}`);
-    assert.equal(will.raw, 'auto', `${JSON.stringify(variant)}: frozen pulse must not retain compositor hint, got ${will.raw} via ${will.selector}`);
+test('CSS motion & cue states', 'v2.2.7 unfocused or background-hidden windows keep an active pulse running (travel normally, opacity fade under reduced motion) instead of freezing', () => {
+  for (const variant of [{ paused: true }, { hidden: true }, { paused: true, hidden: true }]) {
+    const label = JSON.stringify(variant);
+    {
+      const { overlay, env } = cueOverlayDoc(MEDIA_NORMAL, variant);
+      overlay.attrs['data-gg-animating'] = 'true';
+      const name = css.longhand(overlay, 'animation-name', env);
+      const state = css.longhand(overlay, 'animation-play-state', env);
+      const will = css.longhand(overlay, 'will-change', env);
+      assert.equal(name.raw, 'dsh-gg-light-pulse', `${label}: normal active pulse keeps travel keyframes regardless focus/hidden`);
+      assert.equal(state.raw, 'running', `${label}: active pulse must keep running, got ${state.raw} via ${state.selector}`);
+      assert.equal(state.important, true);
+      assert.match(will.raw, /^transform,\s*opacity$/);
+      assert.equal(will.important, true);
+      assert.equal(css.longhand(overlay, 'display', env).raw, 'block');
+      assert.equal(css.longhand(overlay, 'visibility', env).raw, 'visible');
+    }
+    {
+      const { overlay, env } = cueOverlayDoc(MEDIA_REDUCE, variant);
+      overlay.attrs['data-gg-animating'] = 'true';
+      const name = css.longhand(overlay, 'animation-name', env);
+      const state = css.longhand(overlay, 'animation-play-state', env);
+      const will = css.longhand(overlay, 'will-change', env);
+      assert.equal(name.raw, 'dsh-gg-light-pulse-fade', `${label}: reduced-motion fade still owns the cue`);
+      assert.equal(state.raw, 'running', `${label}: reduced-motion fade runs regardless of focus/hidden`);
+      assert.equal(will.raw, 'opacity');
+      assert.equal(will.important, true);
+      assert.equal(css.longhand(overlay, 'display', env).raw, 'block');
+      assert.equal(css.longhand(overlay, 'visibility', env).raw, 'visible');
+    }
   }
 });
 
-test('CSS motion & cue states', 'Command Island rim echo animates only while root pulse is running; reduced motion and approval/teardown leave it inert', () => {
-  function rimDoc(media, pulseAttr) {
+test('CSS motion & cue states', 'Command Island rim echo animates only while root pulse is running regardless of focus/hidden; reduced motion and approval/teardown leave it inert', () => {
+  function rimDoc(media, pulseAttr, variant = {}) {
     const doc = makeDocument({ scheme: 'dark' });
+    if (variant.paused) doc.body.classes.push('dsh-gg-paused');
+    if (variant.hidden) doc.html.attrs['data-gg-page-hidden'] = 'true';
     if (pulseAttr !== undefined) doc.html.attrs['data-gg-cue-pulse'] = pulseAttr;
     const stack = addSurface(doc, hostClass('chat', 'composerstack'));
     append(stack, h('div', { classes: ['timeline-dock'] }));
@@ -865,6 +887,16 @@ test('CSS motion & cue states', 'Command Island rim echo animates only while roo
     assert.equal(css.longhand(stack, 'animation-name', env, '::after').raw, 'dsh-gg-cue-rim');
     assert.equal(css.longhand(stack, 'animation-play-state', env, '::after').raw, 'running');
     assert.match(css.longhand(stack, 'will-change', env, '::after').raw, /^opacity$/);
+  }
+  for (const variant of [{ paused: true }, { hidden: true }, { paused: true, hidden: true }]) {
+    const { stack, env } = rimDoc(MEDIA_NORMAL, 'running', variant);
+    assert.equal(css.longhand(stack, 'animation-name', env, '::after').raw, 'dsh-gg-cue-rim', `${JSON.stringify(variant)}: rim still animates in background/unfocused window`);
+    assert.equal(css.longhand(stack, 'animation-play-state', env, '::after').raw, 'running');
+    assert.match(css.longhand(stack, 'will-change', env, '::after').raw, /^opacity$/);
+    const reduced = rimDoc(MEDIA_REDUCE, 'running', variant);
+    assert.equal(css.longhand(reduced.stack, 'animation-name', reduced.env, '::after').raw, 'none');
+    assert.equal(css.longhand(reduced.stack, 'opacity', reduced.env, '::after').raw, '0');
+    assert.equal(css.longhand(reduced.stack, 'will-change', reduced.env, '::after').raw, 'auto');
   }
   for (const [label, pulse] of [['approval removed attr', undefined], ['finished false', 'false']]) {
     for (const media of [MEDIA_NORMAL, MEDIA_REDUCE]) {
@@ -1440,12 +1472,12 @@ test('Custom chime transactions', 'Cordis-style ctx.chimeStore reads that throw 
 // ===========================================================================
 // 6. Schema, presets, reset scope and legacy migration
 // ===========================================================================
-test('Schema, presets & reset', 'v2.2.6 manifest agrees everywhere and the Standard density preset (dim 40) equals a fresh default profile', async () => {
-  assert.equal(pkg.version, '2.2.6');
+test('Schema, presets & reset', 'v2.2.7 manifest agrees everywhere and the Standard density preset (dim 40) equals a fresh default profile', async () => {
+  assert.equal(pkg.version, '2.2.7');
   assert.equal(schema.version, pkg.version);
   assert.equal(t.SCHEMA.version, pkg.version);
   assert.equal(api.GET_GLASSED_VERSION, pkg.version);
-  assert.ok(clientSource.includes('"version":"2.2.6"'));
+  assert.ok(clientSource.includes('"version":"2.2.7"'));
   const preset = schema.glassDensityPresets.standard;
   const runtimePreset = t.GLASS_DENSITY_PRESETS.standard;
   assert.deepEqual({ ...preset }, { glassDensity: 'standard', surfaceOpacity: 82, rimLight: 78, blur: 18, dim: 40 });
@@ -1798,7 +1830,7 @@ function makeCueFakeDocument() {
   return doc;
 }
 
-function createCueHarness({ withHero = false, profile = null } = {}) {
+function createCueHarness({ withHero = false, profile = null, getSessions = null, clockNow = null, getChimeSound = () => 'pulse-courier', getCustomChime = () => null } = {}) {
   const realSetTimeout = sandbox.setTimeout;
   const realClearTimeout = sandbox.clearTimeout;
   const doc = makeCueFakeDocument();
@@ -1869,8 +1901,10 @@ function createCueHarness({ withHero = false, profile = null } = {}) {
     window: win, document: doc,
     getProfile: () => activeProfile,
     isEnabled: () => enabled,
-    getCustomChime: () => null,
-    getChimeSound: () => 'pulse-courier',
+    getCustomChime,
+    getChimeSound,
+    ...(typeof getSessions === 'function' ? { getSessions } : {}),
+    ...(typeof clockNow === 'function' ? { now: clockNow } : {}),
   });
   return {
     doc, root, win, engine, log, timers, observers, focusListeners, gestureListeners, raf,
@@ -2791,13 +2825,13 @@ test('Workbench maximized layout', 'normal right dock stays translucent tint-awa
   }
 });
 
-test('Workbench maximized layout', 'v2.2.6 stylesheet metrics: still 80 :has(), zero CSS filters, seven keyframes, all host aliases resolved', () => {
+test('Workbench maximized layout', 'v2.2.7 stylesheet metrics: 76 :has() after cue focus-gate removal, zero CSS filters, seven keyframes, all host aliases resolved', () => {
   const code = stripCssComments(expandedCss);
-  assert.equal((code.match(/:has\(/g) || []).length, 80, ':has() count unchanged');
+  assert.equal((code.match(/:has\(/g) || []).length, 76, ':has() count reflects removal of four cue focus/hidden gates');
   assert.equal((code.match(/(?<![-\w])filter\s*:/g) || []).length, 0, 'zero theme CSS filter properties');
   const frames = [...code.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)].map((match) => match[1]);
   assert.deepEqual(frames, ['dsh-gg-facet-start', 'dsh-gg-facet-beam', 'dsh-gg-facet-glint', 'dsh-gg-light-pulse', 'dsh-gg-cue-rim', 'dsh-gg-light-pulse-fade', 'gg-orbital-spin']);
-  assert.equal((code.match(/!important/g) || []).length, 1493, 'final v2.2.6 importance count (popup bridge/meter telemetry and task-meter containment)');
+  assert.equal((code.match(/!important/g) || []).length, 1491, 'final v2.2.7 importance count (visual cue cleanup)');
   assert.equal((code.match(/__GG_HOST_/g) || []).length, 0, 'every host alias in production CSS expanded');
 });
 
@@ -3978,6 +4012,7 @@ function createFakeAudioEnv(options = {}) {
       const plan = env.resumeQueue.length ? env.resumeQueue.shift() : 'run';
       if (plan === 'run') { this.state = 'running'; return Promise.resolve(); }
       if (plan === 'reject') return Promise.reject(new Error('NotAllowedError (simulated resume rejection)'));
+      if (plan === 'throw') throw new Error('NotAllowedError (simulated synchronous resume throw)');
       if (plan === 'pending') {
         return new Promise((resolve, reject) => {
           env.pendingResumes.push({ context: this, resolve: () => { this.state = 'running'; resolve(); }, reject });
@@ -4286,6 +4321,1117 @@ test('v2.2.6 cue threshold', 'hero active-to-done completion obeys default Minim
     setHero('done', 100);
     assert.equal(h.pending().length, 1, 'no second cue timer from repeated done state');
   } finally { h.engine.stop(); h.restore(); sandbox.Date = realDate; }
+});
+
+// ===========================================================================
+// 13. v2.2.7 authoritative completion state machine
+// ===========================================================================
+test('v2.2.7 completion state machine', 'idle baseline, observed run transitions, wall-clock minimum boundaries, dedupe and new-turn retrigger behave deterministically', () => {
+  assert.equal(typeof t.createCompletionStateMachine, 'function');
+  let now = 1000;
+  const machine = t.createCompletionStateMachine({ now: () => now });
+  assert.equal(typeof machine.observe, 'function');
+  assert.equal(typeof machine.snapshot, 'function');
+  // Invalid observations are ignored without polluting diagnostics.
+  for (const [id, observation] of [['', { running: true }], [null, { running: true }], ['ok', null], ['ok', 'bad'], [undefined, undefined]]) {
+    assert.equal(machine.observe(id, observation), null);
+  }
+  assert.equal(machine.getObserved().length, 0);
+  assert.equal(machine.snapshot('ok'), null);
+  // First idle observation is a baseline; repeated idle is inert.
+  assert.equal(machine.observe('chat-1', { running: false, minimumMs: 10000 }), null);
+  assert.deepEqual({ ...machine.snapshot('chat-1') }, { phase: 'idle', baseline: false, activeSince: null, errorBaseline: '', failed: false, outcome: null, lastAt: 1000 });
+  now = 1500;
+  assert.equal(machine.observe('chat-1', { running: false, minimumMs: 10000 }), null);
+  // Ordinary chat starts when authoritative running flips true.
+  now = 2000;
+  assert.equal(machine.observe('chat-1', { running: true, minimumMs: 10000 }), null);
+  let state = machine.snapshot('chat-1');
+  assert.equal(state.phase, 'active'); assert.equal(state.baseline, false); assert.equal(state.activeSince, 2000); assert.equal(state.failed, false);
+  // Repeated running observations do not restart the wall-clock run.
+  now = 5000;
+  assert.equal(machine.observe('chat-1', { running: true, minimumMs: 10000 }), null);
+  assert.equal(machine.snapshot('chat-1').activeSince, 2000);
+  // Completing at 9999ms is below the 10000ms minimum: consumed silently.
+  now = 11999;
+  assert.equal(machine.observe('chat-1', { running: false, outcome: 'completed', minimumMs: 10000 }), null);
+  state = machine.snapshot('chat-1');
+  assert.equal(state.phase, 'idle'); assert.equal(state.lastCompletion, undefined);
+  // Duplicate idle/done notifications cannot fire the suppressed turn later.
+  now = 12100;
+  assert.equal(machine.observe('chat-1', { running: false, outcome: 'completed', minimumMs: 10000 }), null);
+  // Next run completing exactly at the minimum boundary fires once.
+  now = 12000;
+  assert.equal(machine.observe('chat-1', { running: true, minimumMs: 10000 }), null);
+  assert.equal(machine.snapshot('chat-1').activeSince, 12000);
+  now = 22000;
+  const exact = machine.observe('chat-1', { running: false, outcome: 'completed', minimumMs: 10000 });
+  assert.deepEqual({ ...exact }, { type: 'completion', sessionId: 'chat-1', startedAt: 12000, endedAt: 22000, elapsedMs: 10000, outcome: 'completed' });
+  assert.deepEqual({ ...machine.snapshot('chat-1').lastCompletion }, { ...exact });
+  // Dedupe: repeated done notifications return null.
+  now = 22500;
+  assert.equal(machine.observe('chat-1', { running: false, outcome: 'completed', minimumMs: 10000 }), null);
+  assert.equal(machine.snapshot('chat-1').lastCompletion.endedAt, 22000, 'diagnostic last event is not overwritten by duplicates');
+  // Retrigger: a later observed turn fires a fresh event with fresh wall times.
+  now = 30000;
+  assert.equal(machine.observe('chat-1', { running: true, minimumMs: 10000 }), null);
+  now = 45000;
+  const later = machine.observe('chat-1', { running: false, outcome: null, minimumMs: 10000 });
+  assert.deepEqual({ ...later }, { type: 'completion', sessionId: 'chat-1', startedAt: 30000, endedAt: 45000, elapsedMs: 15000, outcome: 'completed' });
+  assert.notEqual(later.startedAt, exact.startedAt);
+  // max-tokens is a clean completion outcome and is preserved on the event.
+  now = 50000;
+  machine.observe('chat-1', { running: true, minimumMs: 1000 });
+  now = 51000;
+  const maxTokens = machine.observe('chat-1', { running: false, outcome: 'max-tokens', minimumMs: 1000 });
+  assert.equal(maxTokens.outcome, 'max-tokens');
+  assert.equal(maxTokens.elapsedMs, 1000);
+  // minimumMs 0 / omitted allows a zero-duration synchronous completion.
+  now = 60000;
+  machine.observe('instant', { running: false, minimumMs: 0 });
+  machine.observe('instant', { running: true, minimumMs: 0 });
+  const instant = machine.observe('instant', { running: false, outcome: 'completed', minimumMs: 0 });
+  assert.deepEqual({ ...instant }, { type: 'completion', sessionId: 'instant', startedAt: 60000, endedAt: 60000, elapsedMs: 0, outcome: 'completed' });
+  now = 61000;
+  machine.observe('instant-default', { running: false });
+  machine.observe('instant-default', { running: true });
+  const instantDefault = machine.observe('instant-default', { running: false });
+  assert.equal(instantDefault.elapsedMs, 0);
+  assert.equal(instantDefault.outcome, 'completed');
+});
+
+test('v2.2.7 completion state machine', 'baseline-active boot/hydration closes silently; forget/reset re-baseline; diagnostics are bounded and defensive copies', () => {
+  let now = 0;
+  const machine = t.createCompletionStateMachine({ now: () => now });
+  // Boot/hydration/reload already running: baseline active never fires.
+  assert.equal(machine.observe('boot', { running: true, minimumMs: 0 }), null);
+  let state = machine.snapshot('boot');
+  assert.equal(state.phase, 'active'); assert.equal(state.baseline, true); assert.equal(state.activeSince, 0);
+  now = 25000;
+  assert.equal(machine.observe('boot', { running: true, minimumMs: 0 }), null);
+  now = 60000;
+  assert.equal(machine.observe('boot', { running: false, outcome: 'completed', minimumMs: 0 }), null, 'initial active baseline closes silently even long after minimum');
+  state = machine.snapshot('boot');
+  assert.equal(state.phase, 'idle'); assert.equal(state.lastCompletion, undefined);
+  // Once closed, a new observed turn on that session is authoritative and fires.
+  now = 61000;
+  assert.equal(machine.observe('boot', { running: true, minimumMs: 0 }), null);
+  now = 62000;
+  const fired = machine.observe('boot', { running: false, outcome: 'completed', minimumMs: 0 });
+  assert.equal(fired.sessionId, 'boot'); assert.equal(fired.startedAt, 61000); assert.equal(fired.endedAt, 62000);
+  // Hot-reload/session-switch style forget while active: in-flight turn is dropped, next one re-baselines silently.
+  now = 70000;
+  machine.observe('swap', { running: false });
+  now = 71000;
+  machine.observe('swap', { running: true, minimumMs: 0 });
+  machine.forget('swap');
+  assert.equal(machine.snapshot('swap'), null);
+  now = 72000;
+  assert.equal(machine.observe('swap', { running: false, outcome: 'completed', minimumMs: 0 }), null, 'forgotten in-flight run cannot fire as completion');
+  now = 73000;
+  machine.observe('swap', { running: true, minimumMs: 0 });
+  now = 74000;
+  const afterForget = machine.observe('swap', { running: false, outcome: 'completed', minimumMs: 0 });
+  assert.equal(afterForget.sessionId, 'swap'); assert.equal(afterForget.elapsedMs, 1000);
+  // reset clears all state and diagnostics; next running observation is a new baseline.
+  now = 80000;
+  machine.observe('r', { running: true, minimumMs: 0 });
+  machine.reset();
+  assert.equal(machine.snapshot('r'), null);
+  assert.equal(machine.getObserved().length, 0);
+  now = 81000;
+  assert.equal(machine.observe('r', { running: false, outcome: 'completed', minimumMs: 0 }), null, 'after reset idle is baseline');
+  now = 82000;
+  machine.observe('r', { running: true, minimumMs: 0 });
+  now = 83000;
+  assert.equal(machine.observe('r', { running: false, outcome: 'completed', minimumMs: 0 }).elapsedMs, 1000);
+  // Snapshot copies are defensive.
+  const copy = machine.snapshot('r');
+  copy.phase = 'mutated';
+  assert.equal(machine.snapshot('r').phase, 'idle');
+  assert.equal(machine.snapshot('r').lastCompletion.elapsedMs, 1000);
+  // Bounded observation diagnostics (max 200), returned as copies.
+  machine.reset();
+  for (let index = 0; index < 205; index += 1) machine.observe('diag', { running: index % 2 === 1, outcome: index % 3 === 0 ? 'completed' : null });
+  const observed = machine.getObserved();
+  assert.equal(observed.length, 200, 'observation log bounded to 200');
+  assert.deepEqual(Object.keys(observed[0]).sort(), ['id', 'outcome', 'running']);
+  assert.equal(observed[0].running, true, 'oldest five entries were shifted out (index 5 is odd)');
+  assert.equal(observed[199].running, false, 'last index 204 is even');
+  observed[0].running = false;
+  assert.equal(machine.getObserved()[0].running, true, 'getObserved returns copies');
+});
+
+test('v2.2.7 completion state machine', 'error tokens, prompt/agent failures and non-completed outcomes suppress the turn; clean runs recover and wall-clock threshold is inclusive', () => {
+  let now = 0;
+  const machine = t.createCompletionStateMachine({ now: () => now });
+  // Mid-run agent error marks the run failed even if later cleared before done.
+  machine.observe('agent-error', { running: false });
+  now = 1000; machine.observe('agent-error', { running: true, error: '' });
+  now = 2000; machine.observe('agent-error', { running: true, error: 'agent:rate_limit' });
+  assert.equal(machine.snapshot('agent-error').failed, true);
+  now = 3000; assert.equal(machine.observe('agent-error', { running: false, error: '', outcome: 'completed' }), null, 'failed turn never fires');
+  assert.equal(machine.snapshot('agent-error').phase, 'idle');
+  assert.equal(machine.snapshot('agent-error').failed, false, 'failure flag resets for next turn');
+  // Next clean turn recovers and fires.
+  now = 4000; machine.observe('agent-error', { running: true, error: '' });
+  now = 5000; const recovered = machine.observe('agent-error', { running: false, error: '', outcome: 'completed' });
+  assert.equal(recovered.sessionId, 'agent-error'); assert.equal(recovered.elapsedMs, 1000);
+  // Error token appearing only on the completion observation suppresses.
+  machine.observe('late-error', { running: false });
+  now = 6000; machine.observe('late-error', { running: true, error: '' });
+  now = 7000; assert.equal(machine.observe('late-error', { running: false, error: 'agent:late', outcome: 'completed' }), null);
+  // A first observation that is already running with an error token is still a baseline; it never fires.
+  now = 8000; machine.observe('sticky-error', { running: true, error: 'prompt:send:E100:denied' });
+  assert.equal(machine.snapshot('sticky-error').baseline, true);
+  now = 9000; assert.equal(machine.observe('sticky-error', { running: false, error: 'prompt:send:E100:denied', outcome: 'completed' }), null);
+  // After an idle baseline, an error token already present when a new observed run starts marks that run failed.
+  machine.observe('old-error', { running: false, error: '' });
+  now = 10000; machine.observe('old-error', { running: true, error: 'agent:previous' });
+  assert.equal(machine.snapshot('old-error').failed, true);
+  now = 11000; assert.equal(machine.observe('old-error', { running: false, error: 'agent:previous', outcome: 'completed' }), null);
+  // Non-completed terminal outcomes suppress that turn.
+  for (const outcome of ['aborted', 'error', 'cancelled', 'blocked', 'budget-reached', 'unknown']) {
+    const id = `outcome-${outcome}`;
+    now += 1000; machine.observe(id, { running: false });
+    now += 1000; machine.observe(id, { running: true, error: '' });
+    now += 5000;
+    assert.equal(machine.observe(id, { running: false, outcome, error: '', minimumMs: 0 }), null, `${outcome} outcome suppresses completion`);
+    assert.equal(machine.snapshot(id).phase, 'idle');
+    // Following clean turn on same session is not poisoned by previous non-clean outcome.
+    now += 1000; machine.observe(id, { running: true, error: '' });
+    now += 1000; const clean = machine.observe(id, { running: false, outcome: 'completed', error: '', minimumMs: 0 });
+    assert.equal(clean.outcome, 'completed', `${outcome}: next clean turn recovers`);
+  }
+  // Outcome observed while still running marks failed; clean update cannot un-fail it.
+  now += 1000; machine.observe('running-aborted', { running: false });
+  now += 1000; machine.observe('running-aborted', { running: true, error: '' });
+  now += 1000; machine.observe('running-aborted', { running: true, error: '', outcome: 'aborted' });
+  assert.equal(machine.snapshot('running-aborted').failed, true);
+  now += 1000; assert.equal(machine.observe('running-aborted', { running: false, error: '', outcome: 'completed' }), null);
+  // Wall-clock threshold boundaries on fresh session ids: 9999 suppressed, 10000 and 10001 fire.
+  for (const [elapsed, shouldFire] of [[9999, false], [10000, true], [10001, true]]) {
+    const id = `boundary-${elapsed}`;
+    now = 100000; machine.observe(id, { running: false, minimumMs: 10000 });
+    now = 101000; machine.observe(id, { running: true, minimumMs: 10000 });
+    now = 101000 + elapsed;
+    const event = machine.observe(id, { running: false, outcome: 'completed', minimumMs: 10000 });
+    if (shouldFire) {
+      assert.equal(event.type, 'completion', `${elapsed}ms fires`);
+      assert.equal(event.elapsedMs, elapsed);
+      assert.equal(event.startedAt, 101000); assert.equal(event.endedAt, 101000 + elapsed);
+    } else {
+      assert.equal(event, null, `${elapsed}ms suppressed`);
+    }
+  }
+  // Negative minimum clamps to zero; long wall jump over hidden/pauses counts fully.
+  now = 199000; machine.observe('negative-min', { running: false, minimumMs: -5000 });
+  now = 200000; machine.observe('negative-min', { running: true, minimumMs: -5000 });
+  assert.equal(machine.observe('negative-min', { running: false, outcome: 'completed', minimumMs: -5000 }).elapsedMs, 0);
+  now = 299000; machine.observe('long-hidden', { running: false, minimumMs: 10000 });
+  now = 300000; machine.observe('long-hidden', { running: true, minimumMs: 10000 });
+  now = 900000; // one long unfocused/hidden gap: 600000ms wall time
+  const longRun = machine.observe('long-hidden', { running: false, outcome: 'completed', minimumMs: 10000 });
+  assert.equal(longRun.elapsedMs, 600000); assert.equal(longRun.startedAt, 300000); assert.equal(longRun.endedAt, 900000);
+});
+
+function createFakeSessionsService({ useScopes = true } = {}) {
+  const records = new Map();
+  const listListeners = new Set();
+  const service = {
+    list: {
+      getSnapshot() {
+        const ids = []; const byId = {};
+        for (const [id, rec] of records) {
+          if (rec.listed === false) continue;
+          ids.push(id);
+          byId[id] = {
+            running: rec.state.running === true, origin: rec.origin, parentId: rec.parentId,
+            retainedBy: rec.retained ? { workspace: 1 } : {},
+          };
+        }
+        return { ids, byId };
+      },
+      subscribe(listener) {
+        if (typeof listener !== 'function') return () => {};
+        listListeners.add(listener);
+        return () => listListeners.delete(listener);
+      },
+    },
+    binding(id) {
+      const rec = records.get(id);
+      return rec && rec.live !== false ? { session: rec.session, eventSource: rec.session.eventSource } : null;
+    },
+  };
+  if (useScopes) service.scopes = records;
+  const env = {
+    service, records, listListeners,
+    emitList() { for (const listener of [...listListeners]) listener(); },
+    add(id, { snapshot = {}, entries = [], retained = true, live = true, listed = true, origin = 'main', parentId = null } = {}) {
+      const state = {
+        running: false, removed: false, subagent: null, promptError: null, lastAgentError: null,
+        ...snapshot,
+      };
+      const sessionListeners = new Set();
+      const eventListeners = new Set();
+      const eventEntries = entries.map((entry) => ({ ...entry }));
+      const eventSource = {
+        getSnapshot() { return { entries: eventEntries }; },
+        subscribe(listener) {
+          if (typeof listener !== 'function') return () => {};
+          eventListeners.add(listener);
+          return () => eventListeners.delete(listener);
+        },
+      };
+      const session = {
+        eventSource,
+        getSnapshot() { return { ...state }; },
+        subscribe(listener) {
+          if (typeof listener !== 'function') return () => {};
+          sessionListeners.add(listener);
+          return () => sessionListeners.delete(listener);
+        },
+      };
+      const rec = {
+        sessionId: id, session, live, retained, listed, origin, parentId, state, eventEntries,
+        sessionListeners, eventListeners,
+      };
+      records.set(id, rec);
+      const controller = {
+        rec, id, state, eventEntries, session, sessionListeners, eventListeners,
+        emitSession() { for (const listener of [...sessionListeners]) listener(); },
+        emitEvents() { for (const listener of [...eventListeners]) listener(); },
+        emitBoth() { controller.emitSession(); controller.emitEvents(); },
+        update(patch, { emitEvents = true, emitSession = true } = {}) {
+          Object.assign(state, patch);
+          if (emitSession) controller.emitSession();
+          if (emitEvents) controller.emitEvents();
+        },
+        appendTurnEnd(seq, kind) {
+          eventEntries.push({ type: 'event', event: { type: 'turn/end', seq, data: { reason: { kind } } } });
+        },
+        finish(kind, seq) {
+          if (seq !== undefined) controller.appendTurnEnd(seq, kind);
+          state.running = false;
+          controller.emitSession();
+          controller.emitEvents();
+        },
+      };
+      return controller;
+    },
+  };
+  return env;
+}
+function eventState(engine, id) {
+  const snap = engine.getCompletionState(id);
+  return snap ? { ...snap } : null;
+}
+
+test('v2.2.7 native sessions', 'ordinary chat with no timeline hero cues from authoritative running state across multi-step tool activity, honors wall-clock minimum/dedupe, and retriggers on the next turn', () => {
+  let now = 0;
+  const sessions = createFakeSessionsService({ useScopes: true });
+  const chat = sessions.add('chat-main', { snapshot: { running: false } });
+  const profile = { ...t.PROFILE_DEFAULTS, completionCue: 'pulse', chimeVolume: 60, minRunDuration: 10 };
+  const h = createCueHarness({ profile, getSessions: () => sessions.service, clockNow: () => now });
+  try {
+    const { engine, doc, root } = h;
+    engine.start();
+    assert.equal(engine.isTrackingSessions(), true, 'native session tracking active');
+    assert.equal(doc.hero, null, 'no timeline hero exists in ordinary chat');
+    assert.equal(sessions.listListeners.size, 1, 'subscribes session list');
+    assert.equal(chat.sessionListeners.size, 1, 'subscribes retained session snapshot');
+    assert.equal(chat.eventListeners.size, 1, 'subscribes retained session eventSource');
+    assert.equal(eventState(engine, 'chat-main').phase, 'idle');
+    assert.equal(eventState(engine, 'chat-main').baseline, false);
+    // Ordinary chat run starts with authoritative running=true; no timeline DOM involved.
+    now = 1000;
+    chat.update({ running: true });
+    let state = eventState(engine, 'chat-main');
+    assert.equal(state.phase, 'active'); assert.equal(state.activeSince, 1000); assert.equal(state.baseline, false);
+    assert.equal(doc.getElementById('dsh-gg-run-cue'), null, 'starting a run does not cue');
+    // Multi-step tools: snapshots/events keep running=true over many steps. No premature cue,
+    // and the start timestamp is never reset by intermediate activity.
+    for (const at of [3000, 5000, 8000, 12000, 16000]) {
+      now = at;
+      chat.eventEntries.push({ type: 'event', event: { type: 'tool/started', seq: at, data: { tool: 'read' } } });
+      chat.update({ running: true });
+      state = eventState(engine, 'chat-main');
+      assert.equal(state.phase, 'active', `t=${at}: still running`);
+      assert.equal(state.activeSince, 1000, `t=${at}: wall start retained`);
+      assert.equal(doc.getElementById('dsh-gg-run-cue'), null, `t=${at}: no premature completion during tool steps`);
+      assert.equal(root.getAttribute('data-gg-cue-pulse'), null);
+      assert.equal(h.pending().length, 0);
+    }
+    // Final authoritative terminal event and running=false deliver one completion.
+    now = 20000;
+    chat.finish('completed', 101);
+    let overlay = doc.getElementById('dsh-gg-run-cue');
+    assert.ok(overlay, 'real ordinary-chat completion creates overlay');
+    assert.equal(overlay.getAttribute('data-cue'), 'completion');
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'true');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), 'running');
+    assert.equal(h.pending().length, 1);
+    state = eventState(engine, 'chat-main');
+    assert.equal(state.phase, 'idle');
+    assert.equal(state.lastCompletion.startedAt, 1000);
+    assert.equal(state.lastCompletion.endedAt, 20000);
+    assert.equal(state.lastCompletion.elapsedMs, 19000);
+    assert.equal(state.lastCompletion.outcome, 'completed');
+    // Fallback cleanup; duplicate session/event notifications never re-fire.
+    h.tick(1600);
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'false');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), null);
+    assert.equal(h.pending().length, 0);
+    chat.emitSession(); chat.emitEvents(); chat.update({ running: false });
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'false', 'duplicate done notifications do not restart overlay');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), null);
+    assert.equal(h.pending().length, 0);
+    assert.equal(eventState(engine, 'chat-main').lastCompletion.endedAt, 20000);
+    // Next observed turn retriggers with fresh timestamps; elapsed exactly 10000 fires.
+    now = 30000;
+    chat.update({ running: true });
+    assert.equal(eventState(engine, 'chat-main').activeSince, 30000);
+    now = 40000;
+    chat.finish('completed', 102);
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'true', 'new turn retriggers same overlay');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), 'running');
+    assert.equal(h.pending().length, 1);
+    state = eventState(engine, 'chat-main');
+    assert.equal(state.lastCompletion.startedAt, 30000);
+    assert.equal(state.lastCompletion.endedAt, 40000);
+    assert.equal(state.lastCompletion.elapsedMs, 10000);
+    h.tick(1600);
+    // A later turn under the default 10s minimum is suppressed and consumes the turn.
+    now = 50000;
+    chat.update({ running: true });
+    now = 53999;
+    chat.finish('completed', 103);
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'false', '9999ms run suppressed by default minimum');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), null);
+    assert.equal(h.pending().length, 0);
+    assert.equal(eventState(engine, 'chat-main').lastCompletion.endedAt, 40000, 'suppressed turn leaves previous completion diagnostic');
+    chat.emitSession(); chat.emitEvents();
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'false');
+  } finally { h.engine.stop(); h.restore(); }
+});
+
+test('v2.2.7 native sessions', 'list/binding fallback tracks only retained sessions; unfocused/hidden windows fire completion immediately and wall-timer/fallback cleanup clears everything', () => {
+  let now = 1000;
+  const sessions = createFakeSessionsService({ useScopes: false });
+  const main = sessions.add('retained-main', { snapshot: { running: false }, retained: true });
+  const ghost = sessions.add('unretained-ghost', { snapshot: { running: true }, retained: false });
+  const profile = { ...t.PROFILE_DEFAULTS, completionCue: 'pulse', chimeVolume: 60, minRunDuration: 0 };
+  const h = createCueHarness({ profile, getSessions: () => sessions.service, clockNow: () => now });
+  try {
+    const { engine, doc, root } = h;
+    engine.start();
+    assert.equal(engine.isTrackingSessions(), true, 'fallback list/binding still enables native tracking');
+    assert.equal(sessions.listListeners.size, 1);
+    assert.equal(main.sessionListeners.size, 1, 'retained session bound via service.binding(id)');
+    assert.equal(main.eventListeners.size, 1);
+    assert.equal(ghost.sessionListeners.size, 0, 'row without retainedBy counts is not observed');
+    assert.equal(eventState(engine, 'unretained-ghost'), null);
+    assert.ok(eventState(engine, 'retained-main'));
+    // Window is hidden/unfocused: no focus event, document.hidden=true, visibilityState hidden.
+    doc.hidden = true; doc.visibilityState = 'hidden';
+    now = 2000;
+    main.update({ running: true });
+    assert.equal(eventState(engine, 'retained-main').activeSince, 2000);
+    now = 3000;
+    main.finish('completed', 1);
+    const overlay = doc.getElementById('dsh-gg-run-cue');
+    assert.ok(overlay, 'completion fires immediately while document is hidden');
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'true');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), 'running');
+    assert.equal(h.pending().length, 1, 'wall fallback armed even when hidden');
+    assert.equal(h.pending()[0].at, 1600, 'fallback is wall-clock timer, not animationend/focus dependent');
+    assert.equal(eventState(engine, 'retained-main').lastCompletion.elapsedMs, 1000);
+    h.tick(1600);
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'false', 'wall fallback clears overlay while still hidden');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), null, 'wall fallback clears root rim while hidden');
+    assert.equal(h.pending().length, 0);
+    // Unfocused but visible window: fires immediately and native animationend also cleans.
+    doc.hidden = false; doc.visibilityState = 'visible';
+    now = 4000; main.update({ running: true });
+    now = 4300; main.finish('completed', 2);
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'true', 'fires without focus');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), 'running');
+    assert.equal(h.pending().length, 1);
+    overlay.dispatchEvent({ type: 'animationend', target: overlay });
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'false');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), null);
+    assert.equal(h.pending().length, 0, 'animationend cancels fallback even unfocused');
+    // Removing retention unbinds callbacks and forgets state; no ghost cue.
+    now = 5000; main.update({ running: true });
+    assert.equal(eventState(engine, 'retained-main').phase, 'active');
+    // In list/binding fallback mode retention is expressed by retainedBy counts.
+    main.rec.retained = false;
+    sessions.emitList();
+    assert.equal(main.sessionListeners.size, 0, 'removed session unsubscribed');
+    assert.equal(main.eventListeners.size, 0, 'removed event source unsubscribed');
+    assert.equal(eventState(engine, 'retained-main'), null, 'removed session state forgotten');
+    now = 6000; main.finish('completed', 3);
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'false', 'removed session cannot cue');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), null);
+    assert.equal(h.pending().length, 0);
+    // Re-listing as retained creates a fresh baseline; an already-running session never cues on attach.
+    main.rec.retained = true;
+    main.rec.state.running = true;
+    sessions.emitList();
+    assert.equal(main.sessionListeners.size, 1);
+    assert.equal(eventState(engine, 'retained-main').baseline, true, 're-attached already-running session is baseline');
+    now = 70000; main.finish('completed', 4);
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'false', 'baseline-active reattach closes silently');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), null);
+    assert.equal(eventState(engine, 'retained-main').lastCompletion, undefined);
+  } finally { h.engine.stop(); h.restore(); }
+});
+
+test('v2.2.7 native sessions', 'boot/hydration and hot-reload baselines never fire; session switches to already-running sessions are silent; subagents excluded; newly observed turns fire and removal is clean', () => {
+  let now = 10000;
+  const sessions = createFakeSessionsService({ useScopes: true });
+  // Boot/hydration: retained ordinary session is already running, with a replayed completed turn/end already in event history.
+  const boot = sessions.add('boot-active', {
+    snapshot: { running: true },
+    entries: [{ type: 'event', event: { type: 'turn/end', seq: 1, data: { reason: { kind: 'completed' } } } }],
+  });
+  // Subagent turns are never eligible.
+  const sub = sessions.add('subagent-turn', { snapshot: { running: true, subagent: { parentSessionId: 'boot-active' } } });
+  const profile = { ...t.PROFILE_DEFAULTS, completionCue: 'pulse', chimeVolume: 60, minRunDuration: 0 };
+  const h = createCueHarness({ profile, getSessions: () => sessions.service, clockNow: () => now });
+  try {
+    const { engine, doc, root } = h;
+    engine.start();
+    assert.equal(eventState(engine, 'boot-active').baseline, true);
+    assert.equal(eventState(engine, 'boot-active').phase, 'active');
+    assert.equal(eventState(engine, 'boot-active').activeSince, 10000);
+    assert.equal(eventState(engine, 'subagent-turn'), null, 'subagent snapshot excluded from state machine');
+    assert.equal(sub.sessionListeners.size, 1, 'binding still subscribed; ineligible observations are ignored');
+    assert.equal(doc.getElementById('dsh-gg-run-cue'), null, 'boot/hydration itself never cues');
+    // Initial running turn closes silently even though its durable event says completed.
+    now = 70000;
+    boot.finish('completed', 1);
+    assert.equal(doc.getElementById('dsh-gg-run-cue'), null, 'baseline-active boot turn closes silently');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), null);
+    assert.equal(h.pending().length, 0);
+    assert.equal(eventState(engine, 'boot-active').phase, 'idle');
+    assert.equal(eventState(engine, 'boot-active').lastCompletion, undefined);
+    // Subagent activity never fires.
+    now = 71000; sub.update({ running: true }); sub.appendTurnEnd(9, 'completed'); sub.finish('completed', 9);
+    assert.equal(doc.getElementById('dsh-gg-run-cue'), null, 'subagent completion suppressed');
+    // Start a fresh observed run; simulate hot reload/restart while it is still active.
+    now = 80000; boot.update({ running: true });
+    assert.equal(eventState(engine, 'boot-active').activeSince, 80000);
+    assert.equal(eventState(engine, 'boot-active').baseline, false);
+    engine.stop();
+    assert.equal(engine.isTrackingSessions(), false, 'stop detaches native tracking');
+    assert.equal(sessions.listListeners.size, 0, 'list subscription released');
+    assert.equal(boot.sessionListeners.size, 0, 'session subscription released');
+    assert.equal(boot.eventListeners.size, 0, 'event source subscription released');
+    assert.equal(eventState(engine, 'boot-active'), null, 'tracker reset on stop');
+    engine.start();
+    assert.equal(engine.isTrackingSessions(), true);
+    assert.equal(eventState(engine, 'boot-active').baseline, true, 'restarted engine treats in-flight run as baseline');
+    now = 90000; boot.finish('completed', 2);
+    assert.equal(doc.getElementById('dsh-gg-run-cue'), null, 'run begun before reload closes silently after restart');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), null);
+    // After reload baseline closed, a new observed turn fires normally.
+    now = 100000; boot.update({ running: true });
+    assert.equal(eventState(engine, 'boot-active').baseline, false);
+    now = 102000; boot.finish('completed', 3);
+    let overlay = doc.getElementById('dsh-gg-run-cue');
+    assert.ok(overlay, 'post-reload new turn fires');
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'true');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), 'running');
+    assert.equal(eventState(engine, 'boot-active').lastCompletion.elapsedMs, 2000);
+    h.tick(1600);
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), null);
+    // Session switch/list update introduces an already-running session: attach baseline is silent.
+    now = 110000;
+    const other = sessions.add('switch-running', { snapshot: { running: true } });
+    sessions.emitList();
+    assert.equal(other.sessionListeners.size, 1);
+    assert.equal(eventState(engine, 'switch-running').baseline, true);
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'false', 'attaching already-running session does not cue');
+    now = 150000; other.finish('aborted', 1);
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'false', 'baseline closes silently');
+    // New idle session attached: idle baseline, then its observed turn fires (baseline=false activeSince reset).
+    now = 160000;
+    const fresh = sessions.add('switch-idle', { snapshot: { running: false } });
+    sessions.emitList();
+    assert.equal(eventState(engine, 'switch-idle').phase, 'idle');
+    now = 161000; fresh.update({ running: true });
+    now = 162000; fresh.finish('completed', 7);
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'true', 'new session observed turn fires');
+    assert.equal(eventState(engine, 'switch-idle').lastCompletion.sessionId, 'switch-idle');
+    assert.equal(eventState(engine, 'boot-active').phase, 'idle', 'other tracked sessions untouched');
+    h.tick(1600);
+    // Removed snapshot forgets state and cannot fire, even if callbacks are manually poked.
+    now = 170000; fresh.update({ running: true });
+    assert.equal(eventState(engine, 'switch-idle').phase, 'active');
+    fresh.update({ removed: true });
+    assert.equal(eventState(engine, 'switch-idle'), null, 'removed snapshot forgets active run');
+    fresh.appendTurnEnd(8, 'completed'); fresh.state.running = false; fresh.emitSession(); fresh.emitEvents();
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'false', 'removed session never fires');
+    // Teardown leaves no subscriptions on any retained binding.
+    engine.stop();
+    assert.equal(sessions.listListeners.size, 0);
+    for (const rec of [boot, sub, other, fresh]) {
+      assert.equal(rec.sessionListeners.size, 0, `${rec.id}: session listener released`);
+      assert.equal(rec.eventListeners.size, 0, `${rec.id}: event listener released`);
+    }
+  } finally { h.engine.stop(); h.restore(); }
+});
+
+test('v2.2.7 native sessions', 'abort/error/cancelled/blocked outcomes and agent or prompt error tokens suppress real engine cues, then clean runs recover; max-tokens is clean', () => {
+  let now = 0;
+  const sessions = createFakeSessionsService({ useScopes: true });
+  const chat = sessions.add('outcomes', { snapshot: { running: false } });
+  const profile = { ...t.PROFILE_DEFAULTS, completionCue: 'pulse', chimeVolume: 60, minRunDuration: 0 };
+  const h = createCueHarness({ profile, getSessions: () => sessions.service, clockNow: () => now });
+  try {
+    const { engine, doc, root } = h;
+    engine.start();
+    let seq = 1;
+    const startRun = () => { now += 1000; chat.update({ running: true }); assert.equal(eventState(engine, 'outcomes').phase, 'active'); };
+    const expectNoCue = (label) => {
+      assert.equal(doc.getElementById('dsh-gg-run-cue'), null, `${label}: no overlay`);
+      assert.equal(root.getAttribute('data-gg-cue-pulse'), null, `${label}: no root rim`);
+      assert.equal(h.pending().length, 0, `${label}: no fallback timer`);
+      assert.equal(eventState(engine, 'outcomes').phase, 'idle', `${label}: state returned idle`);
+      assert.equal(eventState(engine, 'outcomes').lastCompletion, undefined, `${label}: no diagnostic completion`);
+    };
+    // Non-completed terminal turn/end kinds and errors never cue.
+    for (const kind of ['aborted', 'error', 'blocked', 'cancelled', 'interrupted']) {
+      startRun(); now += 5000; chat.finish(kind, seq);
+      expectNoCue(`turn/end ${kind}`);
+      seq += 1;
+    }
+    // Agent error token appearing mid-run suppresses even clean turn/end; clearing recovers.
+    startRun(); now += 1000; chat.update({ running: true, lastAgentError: 'provider unavailable' });
+    assert.equal(eventState(engine, 'outcomes').failed, true);
+    now += 1000; chat.finish('completed', seq); seq += 1;
+    expectNoCue('mid-run agent error');
+    // Clean run after error clears token.
+    now += 1000; chat.update({ running: true, lastAgentError: null });
+    assert.equal(eventState(engine, 'outcomes').failed, false);
+    now += 2000; chat.finish('completed', seq); seq += 1;
+    let overlay = doc.getElementById('dsh-gg-run-cue');
+    assert.ok(overlay, 'clean turn after agent error fires');
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'true');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), 'running');
+    assert.equal(eventState(engine, 'outcomes').lastCompletion.elapsedMs, 2000);
+    const previousCleanEndedAt = eventState(engine, 'outcomes').lastCompletion.endedAt;
+    h.tick(1600);
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'false');
+    // Prompt error during run suppresses.
+    startRun(); now += 1000;
+    chat.update({ running: true, promptError: { op: 'send', error: { code: 'E_DENIED', message: 'denied' } } });
+    assert.equal(eventState(engine, 'outcomes').failed, true);
+    now += 1000; chat.finish('completed', seq); seq += 1;
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'false', 'prompt error suppresses');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), null);
+    assert.equal(eventState(engine, 'outcomes').lastCompletion.endedAt, previousCleanEndedAt, 'previous clean diagnostic unchanged');
+    // Error token appearing exactly on completion observation suppresses.
+    now += 1000; chat.update({ running: true, promptError: null, lastAgentError: null });
+    now += 3000; chat.appendTurnEnd(seq, 'completed'); seq += 1;
+    chat.update({ running: false, lastAgentError: 'late failure' });
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'false', 'late agent error suppresses completion');
+    assert.equal(eventState(engine, 'outcomes').phase, 'idle');
+    // Recovery clean run OR max-tokens clean outcome fires.
+    now += 1000; chat.update({ running: true, lastAgentError: null });
+    now += 4000; chat.finish('max-tokens', seq); seq += 1;
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'true', 'max-tokens counts as clean completion');
+    assert.equal(root.getAttribute('data-gg-cue-pulse'), 'running');
+    const clean = eventState(engine, 'outcomes').lastCompletion;
+    assert.equal(clean.outcome, 'max-tokens');
+    assert.equal(clean.elapsedMs, 4000);
+    h.tick(1600);
+    // Clean completed outcome still works; repeated notifications dedupe.
+    now += 1000; chat.update({ running: true });
+    now += 5000; chat.finish('completed', seq);
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'true');
+    assert.equal(eventState(engine, 'outcomes').lastCompletion.outcome, 'completed');
+    h.tick(1600);
+    chat.emitSession(); chat.emitEvents(); chat.finish('completed', seq);
+    assert.equal(overlay.getAttribute('data-gg-animating'), 'false', 'duplicate terminal notifications do not retrigger');
+    assert.equal(h.pending().length, 0);
+  } finally { h.engine.stop(); h.restore(); }
+});
+
+test('v2.2.7 native sessions', 'late native sessions service: bounded 100ms retries acquire it when it appears, suppress DOM hero fallback throughout, stop at the 30s wall deadline, and cancel cleanly on engine stop', () => {
+  const originalWarn = console.warn;
+  const warnings = [];
+  console.warn = (...args) => { warnings.push(args.map(String).join(' ')); };
+  try {
+    // Service arrives only on the fourth lookup; DOM hero status changes must never stand in for it.
+    let now = 0;
+    const sessions = createFakeSessionsService({ useScopes: true });
+    const chat = sessions.add('late-session', { snapshot: { running: false } });
+    let attachCalls = 0; let available = false;
+    const profile = { ...t.PROFILE_DEFAULTS, completionCue: 'pulse', chimeVolume: 60, minRunDuration: 0 };
+    const h = createCueHarness({
+      withHero: true, profile,
+      getSessions: () => { attachCalls += 1; return available ? sessions.service : undefined; },
+      clockNow: () => now,
+    });
+    try {
+      const { engine, doc, root } = h;
+      engine.start();
+      assert.equal(engine.isTrackingSessions(), false, 'not tracking until service resolves');
+      assert.equal(attachCalls, 1, 'first lookup returns unavailable');
+      assert.deepEqual(h.pending().map((timer) => timer.at), [100], 'one bounded retry timer armed for 100ms');
+      assert.equal(sessions.listListeners.size, 0, 'no list subscription yet');
+      assert.equal(chat.sessionListeners.size, 0, 'no session subscription yet');
+      // Fake DOM hero would normally fire completion; native-session expectation suppresses it entirely while pending.
+      doc.hero.setAttribute('data-status', 'active'); doc.hero.setAttribute('aria-valuenow', '40'); h.mutate();
+      doc.hero.setAttribute('data-status', 'done'); doc.hero.setAttribute('aria-valuenow', '100'); h.mutate();
+      assert.equal(doc.getElementById('dsh-gg-run-cue'), null, 'no DOM-fallback completion while native service pending');
+      assert.equal(root.getAttribute('data-gg-cue-pulse'), null);
+      assert.equal(h.pending().length, 1, 'only retry timer; no visual fallback timer');
+      // 99ms: timer not due yet.
+      now += 99; h.tick(99);
+      assert.equal(attachCalls, 1, 'not polled before 100ms');
+      assert.equal(h.pending().length, 1);
+      // 100ms: second lookup still unavailable -> next retry armed.
+      now += 1; h.tick(1);
+      assert.equal(attachCalls, 2);
+      assert.equal(engine.isTrackingSessions(), false);
+      assert.deepEqual(h.pending().map((timer) => timer.at), [200], 'retry cadence 100ms');
+      // Repeated hero status flap still ignored.
+      doc.hero.setAttribute('data-status', 'active'); doc.hero.setAttribute('aria-valuenow', '15'); h.mutate();
+      doc.hero.setAttribute('data-status', 'done'); doc.hero.setAttribute('aria-valuenow', '100'); h.mutate();
+      assert.equal(doc.getElementById('dsh-gg-run-cue'), null, 'DOM fallback stays disabled during retry window');
+      // 200ms third lookup unavailable; 300ms fourth lookup succeeds.
+      now += 100; h.tick(100);
+      assert.equal(attachCalls, 3);
+      assert.deepEqual(h.pending().map((timer) => timer.at), [300]);
+      available = true;
+      now += 100; h.tick(100);
+      assert.equal(attachCalls, 4, 'timer poll acquired late service');
+      assert.equal(engine.isTrackingSessions(), true, 'tracking becomes true once service appears');
+      assert.equal(h.pending().length, 0, 'retry timer cleared on acquisition');
+      assert.equal(sessions.listListeners.size, 1);
+      assert.equal(chat.sessionListeners.size, 1);
+      assert.equal(chat.eventListeners.size, 1);
+      assert.equal(eventState(engine, 'late-session').phase, 'idle');
+      assert.equal(eventState(engine, 'late-session').baseline, false);
+      assert.equal(doc.getElementById('dsh-gg-run-cue'), null, 'acquisition itself does not cue');
+      // From now on only authoritative session state drives cues; hero remains done and ignored.
+      now += 1000; chat.update({ running: true });
+      assert.equal(eventState(engine, 'late-session').phase, 'active');
+      assert.equal(eventState(engine, 'late-session').activeSince, now);
+      now += 2000; chat.finish('completed', 1);
+      const overlay = doc.getElementById('dsh-gg-run-cue');
+      assert.ok(overlay, 'late-acquired session drives real completion cue');
+      assert.equal(overlay.getAttribute('data-cue'), 'completion');
+      assert.equal(overlay.getAttribute('data-gg-animating'), 'true');
+      assert.equal(root.getAttribute('data-gg-cue-pulse'), 'running');
+      assert.equal(eventState(engine, 'late-session').lastCompletion.elapsedMs, 2000);
+      h.tick(1600);
+      assert.equal(overlay.getAttribute('data-gg-animating'), 'false');
+      assert.equal(root.getAttribute('data-gg-cue-pulse'), null);
+    } finally { h.engine.stop(); h.restore(); }
+    assert.equal(attachCalls, 4, 'stop/acquisition schedules no extra lookups');
+
+    // Service never arrives: retries stop at the 30s wall-clock deadline with one warning; no DOM fallback ever.
+    now = 0; let absentCalls = 0; warnings.length = 0;
+    const h2 = createCueHarness({
+      withHero: true, profile,
+      getSessions: () => { absentCalls += 1; return undefined; },
+      clockNow: () => now,
+    });
+    try {
+      const { engine, doc, root } = h2;
+      engine.start();
+      assert.equal(absentCalls, 1);
+      assert.deepEqual(h2.pending().map((timer) => timer.at), [100]);
+      let steps = 0;
+      while (h2.pending().length && steps < 400) {
+        now += 100; h2.tick(100); steps += 1;
+      }
+      assert.equal(steps, 300, '300 retries x 100ms reach 30s');
+      assert.equal(now, 30000, 'wall deadline at 30000ms');
+      assert.equal(absentCalls, 301, 'initial lookup + 300 retries');
+      assert.equal(h2.pending().length, 0, 'no timer survives the deadline');
+      assert.equal(engine.isTrackingSessions(), false, 'never begins tracking without service');
+      assert.equal(warnings.length, 1, 'single bounded-deadline warning');
+      assert.ok(warnings[0].includes('Native sessions service stayed unavailable'), 'deadline warning explains inactive observation');
+      // After giving up, DOM hero still cannot masquerade as authoritative state.
+      doc.hero.setAttribute('data-status', 'active'); doc.hero.setAttribute('aria-valuenow', '50'); h2.mutate();
+      doc.hero.setAttribute('data-status', 'done'); doc.hero.setAttribute('aria-valuenow', '100'); h2.mutate();
+      assert.equal(doc.getElementById('dsh-gg-run-cue'), null, 'no DOM fallback after native attach deadline');
+      assert.equal(root.getAttribute('data-gg-cue-pulse'), null);
+      assert.equal(h2.pending().length, 0);
+      now += 1000; h2.tick(1000);
+      assert.equal(absentCalls, 301, 'no polling after deadline');
+    } finally { h2.engine.stop(); h2.restore(); }
+
+    // Stop during pending retry cancels timer and prevents future lookups/warnings.
+    now = 0; let stoppedCalls = 0; warnings.length = 0;
+    const h3 = createCueHarness({
+      withHero: true, profile,
+      getSessions: () => { stoppedCalls += 1; return undefined; },
+      clockNow: () => now,
+    });
+    try {
+      h3.engine.start();
+      assert.equal(stoppedCalls, 1);
+      assert.equal(h3.pending().length, 1);
+      now += 100; h3.tick(100);
+      assert.equal(stoppedCalls, 2, 'one retry before stop');
+      assert.equal(h3.pending().length, 1);
+      h3.engine.stop();
+      assert.equal(h3.pending().length, 0, 'stop clears pending late-attach retry timer');
+      assert.equal(h3.engine.isTrackingSessions(), false);
+      now += 5000; h3.tick(5000);
+      assert.equal(stoppedCalls, 2, 'stopped engine performs no more service lookups');
+      assert.equal(warnings.length, 0, 'stopped engine emits no deadline warning');
+      assert.equal(h3.doc.getElementById('dsh-gg-run-cue'), null);
+    } finally { h3.engine.stop(); h3.restore(); }
+  } finally { console.warn = originalWarn; }
+});
+
+function createFakeHtmlAudioEnv() {
+  const env = { instances: [], createdUrls: [], revoked: [], playBehavior: null };
+  class FakeHtmlAudio {
+    constructor() {
+      this.preload = ''; this.volume = 1; this._src = ''; this.onended = null; this.onerror = null;
+      this.playCalls = 0; this.pauseCalls = 0; this.loadCalls = 0; this.srcRemoved = false;
+      env.instances.push(this);
+    }
+    get src() { return this._src; }
+    set src(value) { this._src = String(value); this.srcRemoved = false; }
+    play() { this.playCalls += 1; return env.playBehavior ? env.playBehavior(this, env.instances.length) : Promise.resolve(); }
+    pause() { this.pauseCalls += 1; }
+    removeAttribute(name) { if (name === 'src') { this._src = ''; this.srcRemoved = true; } }
+    load() { this.loadCalls += 1; }
+  }
+  env.attach = (win) => {
+    win.Audio = FakeHtmlAudio;
+    win.URL = {
+      createObjectURL(blob) {
+        const url = `blob:get-glassed/${env.createdUrls.length + 1}`;
+        env.createdUrls.push({ url, blob });
+        return url;
+      },
+      revokeObjectURL(url) { env.revoked.push(url); },
+    };
+  };
+  env.latest = () => env.instances[env.instances.length - 1];
+  return env;
+}
+
+test('v2.2.7 audio cache', 'successful unlock proactively decodes and caches Pulse, Nova and custom audio on a running AudioContext; repeated previews reuse cached buffers without re-decoding', async () => {
+  const profile = { ...t.PROFILE_DEFAULTS, completionCue: 'both', chimeVolume: 60, minRunDuration: 0 };
+  for (const [sound, expectedBytes, duration] of [['pulse-courier', 178604, 0.62], ['nova-blip', 138284, 0.48]]) {
+    const audio = createFakeAudioEnv({ resumeQueue: ['run'], decodeDuration: duration });
+    const h = createCueHarness({ profile, getChimeSound: () => sound });
+    try {
+      audio.attach(h.win);
+      h.win.navigator.userActivation.hasBeenActive = true;
+      h.engine.start();
+      h.dispatchGesture('pointerdown');
+      await microtasks();
+      assert.equal(audio.decodeCalls.length, 1, `${sound}: gesture prewarm decodes once`);
+      assert.equal(audio.decodeCalls[0].byteLength, expectedBytes, `${sound}: embedded bytes length`);
+      assert.equal(audio.decodedBuffers.length, 1);
+      assert.equal(audio.decodedBuffers[0].duration, duration);
+      const context = audio.latest();
+      assert.equal(context.state, 'running');
+      assert.equal(context.sources.length, 0, `${sound}: prewarm alone does not start playback`);
+      assert.equal(h.engine.preview(), true);
+      assert.equal(context.sources.length, 1);
+      assert.equal(context.gains.length, 1);
+      assert.equal(context.oscillators.length, 0);
+      assert.strictEqual(context.sources[0].buffer, audio.decodedBuffers[0], `${sound}: source uses proactively decoded cached buffer`);
+      assert.equal(context.sources[0].buffer.duration, duration);
+      assert.deepEqual(context.sources[0].startCalls, [[0]]);
+      closeTo(context.sources[0].stopCalls[0][0], duration + 0.03, 1e-9);
+      closeTo(context.gains[0].gain.events[1].value, 0.144, 1e-12);
+      assert.equal(audio.decodeCalls.length, 1, `${sound}: preview reuses prewarmed cache`);
+      // Second preview creates a fresh source from the same cached buffer, no decode.
+      assert.equal(h.engine.preview(), true);
+      assert.equal(context.sources.length, 2);
+      assert.equal(audio.decodeCalls.length, 1, `${sound}: repeated preview does not decode again`);
+      assert.strictEqual(context.sources[1].buffer, audio.decodedBuffers[0]);
+      assert.equal(context.oscillators.length, 0);
+    } finally { h.engine.stop(); h.restore(); }
+  }
+  // Custom blob: proactive decode on unlock, cached playback, then one new decode when the blob changes.
+  let customBlob = new Blob([Buffer.alloc(4096, 7)], { type: 'audio/wav' });
+  const audio = createFakeAudioEnv({ resumeQueue: ['run'], decodeDuration: 0.75 });
+  const h = createCueHarness({ profile, getChimeSound: () => 'custom', getCustomChime: () => customBlob });
+  try {
+    audio.attach(h.win);
+    h.win.navigator.userActivation.hasBeenActive = true;
+    h.engine.start();
+    h.dispatchGesture('pointerdown');
+    await microtasks();
+    assert.equal(audio.decodeCalls.length, 1, 'custom chime proactively prewarmed on unlock');
+    assert.equal(audio.decodeCalls[0].byteLength, 4096, 'decoded custom blob bytes');
+    assert.equal(audio.decodedBuffers.length, 1);
+    assert.equal(audio.decodedBuffers[0].duration, 0.75);
+    const context = audio.latest();
+    assert.equal(context.sources.length, 0, 'custom prewarm alone does not schedule');
+    assert.equal(h.engine.preview(), true);
+    assert.equal(context.sources.length, 1, 'preview schedules proactively decoded custom buffer');
+    assert.strictEqual(context.sources[0].buffer, audio.decodedBuffers[0]);
+    assert.deepEqual(context.sources[0].startCalls, [[0]]);
+    closeTo(context.sources[0].stopCalls[0][0], 0.78, 1e-9);
+    closeTo(context.gains[0].gain.events[1].value, 0.144, 1e-12);
+    assert.equal(audio.decodeCalls.length, 1, 'custom cached preview does not re-decode');
+    assert.equal(h.engine.preview(), true);
+    assert.equal(context.sources.length, 2);
+    assert.equal(audio.decodeCalls.length, 1, 'second custom preview still cached');
+    // Switching to a different custom blob invalidates cache by identity and decodes exactly once.
+    customBlob = new Blob([Buffer.alloc(5000, 9)], { type: 'audio/wav' });
+    assert.equal(h.engine.preview(), true);
+    await microtasks();
+    assert.equal(audio.decodeCalls.length, 2, 'new custom blob decoded once');
+    assert.equal(audio.decodeCalls[1].byteLength, 5000);
+    assert.equal(context.sources.length, 3);
+    assert.strictEqual(context.sources[2].buffer, audio.decodedBuffers[1]);
+    assert.equal(h.engine.preview(), true);
+    assert.equal(audio.decodeCalls.length, 2, 'new custom blob now cached');
+    assert.equal(context.sources.length, 4);
+  } finally { h.engine.stop(); h.restore(); }
+});
+
+test('v2.2.7 HTMLAudio fallback', 'missing WebAudio, blocked activation, and pending/rejected/throwing resume use clean HTMLAudioElement fallback with embedded src and linear volume; ended/error/reject/teardown clean resources', async () => {
+  const profile = { ...t.PROFILE_DEFAULTS, completionCue: 'both', chimeVolume: 60, minRunDuration: 0 };
+  const originalWarn = console.warn;
+  console.warn = () => {};
+  try {
+    // No AudioContext constructor: Pulse and Nova embedded data URIs.
+    for (const sound of ['pulse-courier', 'nova-blip']) {
+      const html = createFakeHtmlAudioEnv();
+      const h = createCueHarness({ profile, getChimeSound: () => sound });
+      try {
+        html.attach(h.win);
+        h.engine.start();
+        assert.equal(h.engine.preview(), true);
+        assert.equal(html.instances.length, 1, `${sound}: HTMLAudio fallback used without WebAudio`);
+        let audio = html.latest();
+        assert.equal(audio.preload, 'auto');
+        closeTo(audio.volume, 0.6, 1e-12);
+        assert.equal(audio.src, `data:audio/wav;base64,${t.EMBEDDED_CHIME_BASE64[sound]}`, `${sound}: embedded WAV data URI`);
+        assert.equal(audio.playCalls, 1);
+        assert.equal(h.doc.getElementById('dsh-gg-run-cue').getAttribute('data-gg-animating'), 'true', 'visual still paired');
+        assert.equal(h.pending().length, 1, 'visual fallback timer only');
+        // Native error event cleans handlers/media and allows a fresh preview.
+        audio.onerror();
+        assert.equal(audio.onended, null); assert.equal(audio.onerror, null);
+        assert.equal(audio.pauseCalls, 1); assert.equal(audio.srcRemoved, true); assert.equal(audio.loadCalls, 1);
+        assert.equal(h.engine.preview(), true);
+        assert.equal(html.instances.length, 2, 'new HTMLAudio instance after cleanup');
+        audio = html.latest();
+        assert.equal(audio.playCalls, 1);
+        // Engine teardown cleans the active fallback element.
+        h.engine.stop();
+        assert.equal(audio.onended, null); assert.equal(audio.onerror, null);
+        assert.equal(audio.pauseCalls, 1); assert.equal(audio.srcRemoved, true); assert.equal(audio.loadCalls, 1);
+        assert.equal(html.instances[0].pauseCalls, 1, 'old cleaned instance untouched by later teardown');
+      } finally { h.engine.stop(); h.restore(); }
+    }
+    // Suspended context: pending (bounded 400ms wait), rejected and synchronously throwing resume all fall back.
+    for (const plan of ['pending', 'reject', 'throw']) {
+      const audio = createFakeAudioEnv({ resumeQueue: [plan], decodeDuration: 0.62 });
+      const html = createFakeHtmlAudioEnv();
+      const h = createCueHarness({ profile });
+      try {
+        audio.attach(h.win); html.attach(h.win);
+        h.win.navigator.userActivation.hasBeenActive = true;
+        h.engine.start();
+        assert.equal(h.engine.preview(), true);
+        const context = audio.latest();
+        assert.equal(context.resumeCalls, 1, `${plan}: preview attempts resume`);
+        if (plan === 'pending') {
+          assert.equal(html.instances.length, 0, 'no fallback before bounded wait elapses');
+          assert.deepEqual(h.pending().map((timer) => timer.at).sort((a, b) => a - b), [400, 1600], 'resume wait 400ms + visual fallback 1600ms');
+          h.tick(399);
+          assert.equal(html.instances.length, 0, 'still waiting at 399ms');
+          assert.equal(context.state, 'suspended');
+          h.tick(1);
+        } else {
+          await microtasks();
+        }
+        assert.equal(html.instances.length, 1, `${plan}: HTMLAudio fallback engages`);
+        const element = html.latest();
+        assert.equal(element.src, `data:audio/wav;base64,${t.EMBEDDED_CHIME_BASE64['pulse-courier']}`);
+        closeTo(element.volume, 0.6, 1e-12);
+        assert.equal(element.playCalls, 1);
+        assert.equal(context.state, 'suspended');
+        assert.equal(context.sources.length, 0, `${plan}: no WebAudio buffer playback`);
+        assert.equal(context.decodeCalls.length, 0, `${plan}: no decode without running context`);
+        assert.equal(context.oscillators.length, 0);
+        if (plan === 'pending') {
+          assert.equal(h.pending().length, 1, 'resume wait timer consumed/cancelled; only visual timer remains');
+          h.tick(1200);
+          assert.equal(h.pending().length, 0);
+          assert.equal(h.doc.getElementById('dsh-gg-run-cue').getAttribute('data-gg-animating'), 'false');
+          assert.equal(element.pauseCalls, 0, 'HTMLAudio keeps playing independently until ended/teardown');
+        }
+        h.engine.stop();
+        assert.equal(element.pauseCalls, 1, `${plan}: teardown pauses HTMLAudio`);
+        assert.equal(element.srcRemoved, true);
+        assert.equal(element.loadCalls, 1);
+        assert.equal(element.onended, null); assert.equal(element.onerror, null);
+      } finally { h.engine.stop(); h.restore(); }
+    }
+    // hasBeenActive=false while suspended: old visual-only test has no HTMLAudio constructor;
+    // when HTMLAudio is available it is the intended fallback and WebAudio resume is never attempted.
+    {
+      const audio = createFakeAudioEnv({ decodeDuration: 0.62 });
+      const html = createFakeHtmlAudioEnv();
+      const h = createCueHarness({ profile });
+      try {
+        audio.attach(h.win); html.attach(h.win);
+        assert.equal(h.win.navigator.userActivation.hasBeenActive, false);
+        h.engine.start();
+        assert.equal(h.engine.preview(), true);
+        const context = audio.latest();
+        assert.equal(context.resumeCalls, 0, 'autoplay policy: no programmatic WebAudio resume');
+        assert.equal(context.sources.length, 0);
+        assert.equal(html.instances.length, 1, 'HTMLAudio fallback still announces completion');
+        const element = html.latest();
+        assert.equal(element.src, `data:audio/wav;base64,${t.EMBEDDED_CHIME_BASE64['pulse-courier']}`);
+        closeTo(element.volume, 0.6, 1e-12);
+        assert.equal(h.pending().length, 1, 'no WebAudio wait timer created for blocked activation');
+        h.engine.stop();
+        assert.equal(element.pauseCalls, 1); assert.equal(element.srcRemoved, true); assert.equal(element.loadCalls, 1);
+      } finally { h.engine.stop(); h.restore(); }
+    }
+    // Rejected HTMLAudio play() promise cleans the element (built-in fallback has no second retry).
+    {
+      const html = createFakeHtmlAudioEnv();
+      html.playBehavior = () => Promise.reject(new Error('NotAllowedError (simulated HTMLMedia play rejection)'));
+      const h = createCueHarness({ profile });
+      try {
+        html.attach(h.win);
+        h.engine.start();
+        assert.equal(h.engine.preview(), true);
+        await microtasks();
+        assert.equal(html.instances.length, 1);
+        const element = html.latest();
+        assert.equal(element.playCalls, 1);
+        assert.equal(element.pauseCalls, 1); assert.equal(element.srcRemoved, true); assert.equal(element.loadCalls, 1);
+        assert.equal(element.onended, null); assert.equal(element.onerror, null);
+      } finally { h.engine.stop(); h.restore(); }
+    }
+  } finally { console.warn = originalWarn; }
+});
+
+test('v2.2.7 HTMLAudio fallback', 'custom chime HTMLAudio uses an object URL, revokes it on ended/teardown/rejection, and retries with built-in Pulse when custom playback rejects', async () => {
+  const profile = { ...t.PROFILE_DEFAULTS, completionCue: 'chime', chimeVolume: 60, minRunDuration: 0 };
+  const customBlob = new Blob([Buffer.alloc(2048, 1)], { type: 'audio/wav' });
+  const originalWarn = console.warn;
+  console.warn = () => {};
+  try {
+    // Custom object URL success path: ended cleanup then teardown cleanup of a replacement.
+    {
+      const html = createFakeHtmlAudioEnv();
+      const h = createCueHarness({ profile, getChimeSound: () => 'custom', getCustomChime: () => customBlob });
+      try {
+        html.attach(h.win);
+        h.engine.start();
+        assert.equal(h.engine.preview(), true);
+        assert.equal(html.createdUrls.length, 1);
+        assert.strictEqual(html.createdUrls[0].blob, customBlob);
+        let element = html.latest();
+        assert.equal(element.src, 'blob:get-glassed/1');
+        closeTo(element.volume, 0.6, 1e-12);
+        assert.equal(element.playCalls, 1);
+        assert.deepEqual(html.revoked, [], 'URL alive while playing');
+        element.onended();
+        assert.deepEqual(html.revoked, ['blob:get-glassed/1'], 'ended revokes object URL');
+        assert.equal(element.pauseCalls, 1); assert.equal(element.srcRemoved, true); assert.equal(element.loadCalls, 1);
+        assert.equal(element.onended, null); assert.equal(element.onerror, null);
+        // New preview gets a new element/URL; stop revokes that active URL exactly once.
+        assert.equal(h.engine.preview(), true);
+        assert.equal(html.createdUrls.length, 2);
+        element = html.latest();
+        assert.equal(element.src, 'blob:get-glassed/2');
+        h.engine.stop();
+        assert.deepEqual(html.revoked, ['blob:get-glassed/1', 'blob:get-glassed/2']);
+        assert.equal(element.pauseCalls, 1); assert.equal(element.srcRemoved, true); assert.equal(element.loadCalls, 1);
+        h.engine.preview();
+        assert.equal(html.instances.length, 2, 'stopped engine creates no new fallback element');
+      } finally { h.engine.stop(); h.restore(); }
+    }
+    // Custom URL play rejection: revoke custom URL, clean first element, retry built-in Pulse data URI.
+    {
+      const html = createFakeHtmlAudioEnv();
+      html.playBehavior = (audio, index) => (index === 1 ? Promise.reject(new Error('NotAllowedError custom URL')) : Promise.resolve());
+      const h = createCueHarness({ profile, getChimeSound: () => 'custom', getCustomChime: () => customBlob });
+      try {
+        html.attach(h.win);
+        h.engine.start();
+        assert.equal(h.engine.preview(), true);
+        assert.equal(html.instances.length, 1);
+        assert.equal(html.latest().src, 'blob:get-glassed/1');
+        await microtasks();
+        assert.equal(html.instances.length, 2, 'built-in retry uses a fresh element');
+        const [first, second] = html.instances;
+        assert.equal(first.playCalls, 1);
+        assert.equal(first.pauseCalls, 1); assert.equal(first.srcRemoved, true); assert.equal(first.loadCalls, 1);
+        assert.equal(first.onended, null); assert.equal(first.onerror, null);
+        assert.deepEqual(html.revoked, ['blob:get-glassed/1'], 'failed custom object URL revoked');
+        assert.equal(html.createdUrls.length, 1, 'built-in retry does not mint another object URL');
+        assert.equal(second.src, `data:audio/wav;base64,${t.EMBEDDED_CHIME_BASE64['pulse-courier']}`, 'custom failure falls back to embedded primary');
+        closeTo(second.volume, 0.6, 1e-12);
+        assert.equal(second.playCalls, 1);
+        h.engine.stop();
+        assert.equal(second.pauseCalls, 1); assert.equal(second.srcRemoved, true); assert.equal(second.loadCalls, 1);
+        assert.deepEqual(html.revoked, ['blob:get-glassed/1'], 'built-in fallback has no object URL to revoke twice');
+      } finally { h.engine.stop(); h.restore(); }
+    }
+    // Synchronous constructor/play throw cleans the custom URL too.
+    {
+      const html = createFakeHtmlAudioEnv();
+      html.playBehavior = () => { throw new Error('NotSupportedError (simulated synchronous play throw)'); };
+      const h = createCueHarness({ profile, getChimeSound: () => 'custom', getCustomChime: () => customBlob });
+      try {
+        html.attach(h.win);
+        h.engine.start();
+        assert.equal(h.engine.preview(), true);
+        assert.equal(html.instances.length, 1);
+        const element = html.latest();
+        assert.equal(element.playCalls, 1);
+        assert.equal(element.pauseCalls, 1); assert.equal(element.srcRemoved, true); assert.equal(element.loadCalls, 1);
+        assert.equal(element.onended, null); assert.equal(element.onerror, null);
+        assert.deepEqual(html.revoked, ['blob:get-glassed/1'], 'sync throw cleanup revokes URL');
+      } finally { h.engine.stop(); h.restore(); }
+    }
+  } finally { console.warn = originalWarn; }
+});
+
+test('v2.2.7 chime integrity', 'embedded Pulse/Nova chime assets and SHA-256 digests are preserved byte-for-byte through generated client exposure', () => {
+  const crypto = require('node:crypto');
+  const expected = [
+    ['pulse-courier', 'pulse-courier.wav', 178604, 'c9a189f1f87337f5f7cfe2ea4c79e1ec91369b657f8120d857a61465c747ed4e'],
+    ['nova-blip', 'nova-blip.wav', 138284, '6b75a17253a889853efd2839651373cc17a750e15600c79afc2518758de62f74'],
+  ];
+  assert.deepEqual([...t.BUILTIN_CHIME_IDS], ['pulse-courier', 'nova-blip']);
+  assert.equal(t.PRIMARY_CHIME_SOUND, 'pulse-courier');
+  for (const [id, file, length, digest] of expected) {
+    const asset = fs.readFileSync(path.join(root, 'assets', 'chimes', file));
+    assert.equal(asset.length, length, `${id}: asset length`);
+    assert.equal(crypto.createHash('sha256').update(asset).digest('hex'), digest, `${id}: immutable asset SHA-256`);
+    assert.equal(asset.toString('ascii', 0, 4), 'RIFF');
+    assert.equal(asset.toString('ascii', 8, 12), 'WAVE');
+    const embedded = t.EMBEDDED_CHIME_BASE64[id];
+    assert.equal(typeof embedded, 'string');
+    assert.ok(!embedded.includes('__GET_GLASSED_'), `${id}: generated base64 marker resolved`);
+    const decoded = Buffer.from(embedded, 'base64');
+    assert.equal(decoded.length, length, `${id}: embedded decoded length`);
+    assert.equal(crypto.createHash('sha256').update(decoded).digest('hex'), digest, `${id}: embedded SHA-256`);
+    assert.ok(decoded.equals(asset), `${id}: embedded bytes equal immutable asset`);
+  }
+  // Custom transactional seams remain exported alongside rebuilt audio.
+  for (const fn of ['persistChimeReplacement', 'persistChimeRemoval', 'createCompletionStateMachine', 'createCueEngine']) {
+    assert.equal(typeof t[fn], 'function', `${fn} exported`);
+  }
 });
 
 (async () => {

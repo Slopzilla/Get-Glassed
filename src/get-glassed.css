@@ -2884,9 +2884,10 @@ body.dsh-gg-active .timeline-markdown td:last-child {
    -------------------------------------------------------------------------- */
 
 /* Light Pulse opaque vertical optical accent, injected by runtime as
-   body > #dsh-gg-run-cue. The ROOT owns the animation so animationend bubbles
-   from the node runtime listens on. Idle is fully absent; data-gg-animating
-   true makes it visible and frozen-paused until the foreground gate runs it. */
+   body > #dsh-gg-run-cue. The ROOT owns the one-shot animation; runtime's wall
+   timer is the authoritative cleanup. Idle is fully absent; data-gg-animating
+   true makes it visible and the no-preference gate starts it immediately,
+   focused or not. Window focus/page visibility never freezes the cue. */
 body.dsh-gg-active > #dsh-gg-run-cue.dsh-gg-run-cue {
   --gg-cue-core: color-mix(in srgb, var(--gg-accent-light, #7DD3FC) 95%, transparent);
   --gg-cue-wash: color-mix(in srgb, var(--gg-accent-light, #7DD3FC) 40%, transparent);
@@ -2957,7 +2958,7 @@ body.dsh-gg-active > #dsh-gg-run-cue.dsh-gg-run-cue[data-gg-animating="true"] {
   will-change: auto !important;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-gg-page-hidden="true"]) body:not(.dsh-gg-paused):has(style[data-get-glass-active]) > #dsh-gg-run-cue.dsh-gg-run-cue[data-gg-animating="true"] {
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active > #dsh-gg-run-cue.dsh-gg-run-cue[data-gg-animating="true"] {
     display: block !important;
     visibility: visible !important;
     animation-play-state: running !important;
@@ -3019,7 +3020,7 @@ html[data-gg-bar-style]:root[data-gg-cue-pulse="running"]:not(:has(body[data-ds-
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 color-mix(in srgb, var(--gg-accent-deep, #0284C7) 26%, transparent) !important;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-gg-bar-style]:root[data-gg-cue-pulse="running"]:not([data-gg-page-hidden="true"]) body.dsh-gg-active.dsh-gg-active.dsh-gg-active.dsh-gg-active:not(.dsh-gg-paused):has(style[data-get-glass-active]) .__GG_HOST_chat_composerstack__:has(.timeline-dock)::after {
+  html[data-gg-bar-style]:root[data-gg-cue-pulse="running"] body.dsh-gg-active.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_chat_composerstack__:has(.timeline-dock)::after {
     animation-play-state: running !important;
     will-change: opacity !important;
   }
@@ -3041,17 +3042,14 @@ html[data-gg-bar-style]:root:not([data-gg-cue-pulse="running"]) body.dsh-gg-acti
 }
 
 /* Reduced motion: no sweep or rim travel. A brief static overlay opacity fade
-   still announces completion for ~650ms, then runtime removes the attribute. */
+   still announces completion for ~650ms, regardless of focus, then runtime's
+   wall timer removes the attribute even if animationend never arrives. */
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-gg-page-hidden="true"]) body:not(.dsh-gg-paused):has(style[data-get-glass-active]) > #dsh-gg-run-cue.dsh-gg-run-cue[data-gg-animating="true"] {
+  html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active > #dsh-gg-run-cue.dsh-gg-run-cue[data-gg-animating="true"] {
     display: block !important;
     visibility: visible !important;
     transform: none !important;
     animation: dsh-gg-light-pulse-fade 650ms ease-out 1 both !important;
-    animation-play-state: paused !important;
-    will-change: auto !important;
-  }
-  html:not([data-gg-page-hidden="true"]):has(body.dsh-gg-active:not(.dsh-gg-paused) style[data-get-glass-active]) body.dsh-gg-active:not(.dsh-gg-paused) > #dsh-gg-run-cue.dsh-gg-run-cue[data-gg-animating="true"] {
     animation-play-state: running !important;
     will-change: opacity !important;
   }

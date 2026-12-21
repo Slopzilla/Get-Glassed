@@ -35,11 +35,11 @@ check('manifest/version/pill synchronized', () => {
   const semver = /^\d+\.\d+\.\d+$/;
   assert.match(pkg.version, semver);
   assert.match(schema.version, semver);
-  assert.equal(pkg.version, '2.2.6');
+  assert.equal(pkg.version, '2.2.7');
   assert.equal(schema.version, pkg.version);
-  assert.equal(api.GET_GLASSED_VERSION, '2.2.6');
+  assert.equal(api.GET_GLASSED_VERSION, '2.2.7');
   assert.match(api.GET_GLASSED_VERSION, semver);
-  assert.ok(client.includes('2.2.6'));
+  assert.ok(client.includes('2.2.7'));
 });
 check('all defaults, bounds, enums and serialization derive from one manifest', () => {
   assert.equal(Object.keys(t.PROFILE_DEFAULTS).length, schema.profileFields.length);
@@ -150,11 +150,11 @@ check('local header readers cover PNG/JPEG/WebP and reject before probe', () => 
   for (const token of ["chunk === 'VP8X'", "chunk === 'VP8 '", "chunk === 'VP8L'", "ascii(12, 4) === 'IHDR'", 'marker >= 0xc0', 'readImageHeaderDimensions(blob)']) assert.ok(runtime.includes(token), token);
 });
 check('schema is embedded once and runtime version is derived from it', () => {
-  assert.ok(client.includes('"version":"2.2.6"'));
+  assert.ok(client.includes('"version":"2.2.7"'));
   assert.ok(runtime.includes('const GET_GLASSED_VERSION = SCHEMA.version'));
 });
 check('v2.2.3 consolidated Settings disclosures, control order, COPY and background hierarchy', () => {
-  assert.equal(schema.version, '2.2.6');
+  assert.equal(schema.version, '2.2.7');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   assert.deepEqual(schema.profileFields.map((field) => field.key), [
@@ -356,7 +356,7 @@ check('v2.0.9 Cards pruning, legacy ignore and accessible Chime Sound listbox co
 });
 check('v2.2.3 Pulse-default and Nova chimes, chimeSound persistence, migration and playback contract', () => {
   const ids = ['pulse-courier', 'nova-blip', 'muted-chime', 'custom'];
-  assert.equal(schema.version, '2.2.6');
+  assert.equal(schema.version, '2.2.7');
   assert.equal(schema.defaults.chimeSound, 'pulse-courier');
   assert.equal(schema.chimeSounds.primary, 'pulse-courier');
   assert.deepEqual([...schema.chimeSounds.builtIn], ['pulse-courier', 'nova-blip']);
@@ -440,7 +440,7 @@ check('v2.2.3 Pulse-default and Nova chimes, chimeSound persistence, migration a
   }
 });
 check('v2.2.3 one shared GlassSelect powers Accent, Completion Cue, Chime Sound and Bar Style; audio/build preserved', () => {
-  assert.equal(schema.version, '2.2.6');
+  assert.equal(schema.version, '2.2.7');
   assert.ok(!runtime.includes("h('select'"));
   assert.ok(!runtime.includes("className: 'dsh-gg-select'"));
   assert.equal((runtime.match(/const GlassSelect = \(props\) =>/g) || []).length, 1);
@@ -489,7 +489,7 @@ check('v2.2.3 one shared GlassSelect powers Accent, Completion Cue, Chime Sound 
 });
 check('v2.1.4 reversible composer isolation from masked scrollBody contract', () => {
   assert.equal(typeof t.installComposerIsolation, 'function');
-  assert.equal(schema.version, '2.2.6');
+  assert.equal(schema.version, '2.2.7');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   for (const token of [
@@ -526,7 +526,7 @@ check('v2.1.4 reversible composer isolation from masked scrollBody contract', ()
   assert.ok(helper.includes('records.delete(seat)'));
 });
 check('v2.1.6 event-driven dock-aware composer clearance variable and teardown contract', () => {
-  assert.equal(schema.version, '2.2.6');
+  assert.equal(schema.version, '2.2.7');
   assert.equal(schema.profileFields.length, 16);
   assert.equal(schema.settings.version, 6);
   assert.equal(Math.ceil(172.14 + 10), 183);
@@ -565,7 +565,7 @@ check('v2.1.6 event-driven dock-aware composer clearance variable and teardown c
   assert.match(cssSource, /padding-bottom:\s*max\(var\(--dsh-gg-dock-clearance,\s*\d+px\),\s*\d+px\)\s*!important/);
 });
 check('v2.2.3 Facet/Off bar styles, legacy migrations, removed controls and retained isolation', () => {
-  assert.equal(schema.version, '2.2.6');
+  assert.equal(schema.version, '2.2.7');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   const fieldKeys = schema.profileFields.map((field) => field.key);
@@ -787,7 +787,7 @@ check('bar/cue keyframes compositor-only and final Facet lineup', () => {
 });
 check('active-gate :has removed; remaining semantic :has reduced', () => {
   assert.ok(!css.includes('body:has(style[data-get-glass-active])'));
-  assert.equal(hasCount, 80, 'v2.2.4 native bridge adds no :has selectors');
+  assert.equal(hasCount, 76, 'v2.2.7 foreground-independent cue CSS removes four legacy :has gates');
 });
 check('final winning reduced-motion/transparency layers are last', () => {
   const rm = css.lastIndexOf('@media (prefers-reduced-motion: reduce)');
@@ -966,7 +966,7 @@ check('custom accent picker keeps native listeners after controlled-input replac
   assert.ok(!picker.includes('}, [selectedAccent]);'), 'stale selectedAccent-only dependency orphans the replacement swatch');
 });
 check('v2.2.4 hardening: Standard parity, visual-only reset, clean hex drafts and chime transaction seams', () => {
-  assert.equal(schema.version, '2.2.6');
+  assert.equal(schema.version, '2.2.7');
   assert.equal(schema.profileFields.length, 16);
   assert.deepEqual({ ...schema.glassDensityPresets.standard }, {
     glassDensity: 'standard', surfaceOpacity: 82, rimLight: 78, blur: 18, dim: 40,
@@ -1147,6 +1147,73 @@ check('audio passive unlock, cancel era and preference sync present', () => {
   assert.ok(unlockSource.includes('prewarmChime();\n            if (audioGestureCleanup) { audioGestureCleanup(); audioGestureCleanup = null; }'),
     'prewarm and listener disarm happen only in the running finish path');
   assert.ok(!unlockSource.includes('pending.catch'), 'old fire-and-forget resume cleanup removed');
+});
+check('v2.2.7 authoritative completion state machine and resilient audio fallback seams', () => {
+  assert.equal(typeof t.createCompletionStateMachine, 'function');
+  let clock = 1000;
+  const tracker = t.createCompletionStateMachine({ now: () => clock });
+  const base = { running: false, minimumMs: 10000 };
+  assert.equal(tracker.observe('s1', base), null);
+  clock = 2000;
+  assert.equal(tracker.observe('s1', { ...base, running: true }), null);
+  assert.equal(tracker.snapshot('s1').phase, 'active');
+  clock = 11999;
+  assert.equal(tracker.observe('s1', { ...base, running: false }), null, '9999ms below minimum suppressed');
+  clock = 12000;
+  assert.equal(tracker.observe('s1', { ...base, running: true }), null);
+  clock = 21999;
+  assert.equal(tracker.observe('s1', { ...base, running: false }), null);
+  clock = 22000;
+  assert.equal(tracker.observe('s1', { ...base, running: true }), null);
+  clock = 32000;
+  const done = tracker.observe('s1', { ...base, running: false });
+  assert.deepEqual({ ...done }, { type: 'completion', sessionId: 's1', startedAt: 22000, endedAt: 32000, elapsedMs: 10000, outcome: 'completed' });
+  assert.equal(tracker.observe('s1', { ...base, running: false }), null, 'repeated idle never duplicates');
+  clock = 100;
+  const reload = t.createCompletionStateMachine({ now: () => clock });
+  assert.equal(reload.observe('s2', { running: true, minimumMs: 0 }), null);
+  clock = 50000;
+  assert.equal(reload.observe('s2', { running: false, minimumMs: 0 }), null, 'baseline active closes silently');
+  for (const failure of [{ outcome: 'aborted' }, { outcome: 'error' }, { error: 'agent:boom', outcome: 'completed' }]) {
+    clock = 0;
+    const m = t.createCompletionStateMachine({ now: () => clock });
+    m.observe('x', { running: false, minimumMs: 0 });
+    clock = 10; m.observe('x', { running: true, minimumMs: 0 });
+    clock = 20;
+    assert.equal(m.observe('x', { running: false, minimumMs: 0, ...failure }), null, JSON.stringify(failure));
+  }
+  clock = 0;
+  const clean = t.createCompletionStateMachine({ now: () => clock });
+  clean.observe('ok', { running: false, minimumMs: 0 }); clock = 5;
+  clean.observe('ok', { running: true, minimumMs: 0, outcome: 'completed' }); clock = 9;
+  assert.equal(clean.observe('ok', { running: false, minimumMs: 0, outcome: 'completed' }).type, 'completion');
+  assert.equal(clean.observe('sub', { running: true, subagent: true, minimumMs: 0 }), null);
+  assert.equal(clean.snapshot('sub'), null, 'subagent observations are not tracked');
+  clean.observe('gone', { running: true, minimumMs: 0 }); clean.forget('gone');
+  assert.equal(clean.observe('gone', { running: false, minimumMs: 0 }), null, 'forgotten session cannot fire');
+  const runtimeSrc = runtime;
+  assert.ok(runtimeSrc.includes("typeof ctx.get === 'function' ? ctx.get('sessions') : null"));
+  assert.ok(runtimeSrc.includes('function createCompletionStateMachine') && runtimeSrc.includes('function collectRetainedBindings'));
+  assert.ok(runtimeSrc.includes('service.list.subscribe(() => syncRetainedSessions())'));
+  assert.ok(runtimeSrc.includes('session.subscribe(() => observeSessionBinding(record))'));
+  assert.ok(runtimeSrc.includes("event.type !== 'turn/end'") && runtimeSrc.includes('if (completed) fireCompletionCue();'));
+  assert.ok(runtimeSrc.includes('if (!nativeSessionExpected && !sessionTracking) syncHero();'));
+  assert.ok(runtimeSrc.includes('const SESSION_ATTACH_RETRY_MS = 100;') && runtimeSrc.includes('const SESSION_ATTACH_MAX_MS = 30000;'));
+  assert.ok(runtimeSrc.includes('sessionAttachTimer = setTimeout(() => {'), 'late native sessions service is acquired by bounded timer retry');
+  assert.ok(runtimeSrc.includes('if (sessionAttachTimer !== null) { clearTimeout(sessionAttachTimer); sessionAttachTimer = null; }'));
+  assert.ok(runtimeSrc.includes('sessionAttachDeadline = at + SESSION_ATTACH_MAX_MS;'));
+  assert.ok(runtimeSrc.includes('attachSessionWatch();') && runtimeSrc.includes('detachSessionWatch();'));
+  const sessionBlock = runtime.slice(runtime.indexOf('function latestTurnEnd'), runtime.indexOf('function findHeroTrack'));
+  assert.ok(!sessionBlock.includes('requestAnimationFrame') && !sessionBlock.includes('setInterval') && !sessionBlock.includes('MutationObserver'), 'session completion is event-driven, no polling/rAF');
+  assert.ok(runtime.includes('function playHtmlAudioFallback(volumePercent, era, allowCustom = true)'));
+  assert.ok(runtime.includes('data:audio/wav;base64,${encoded}'));
+  assert.ok(runtime.includes('audio.volume = Math.min(1, Math.max(0.1, volumePercent / 100));'));
+  assert.ok(runtime.includes('const PLAYBACK_RESUME_WAIT_MS = 400;'));
+  assert.ok(runtime.includes('playHtmlAudioFallback(volumePercent, era, false)'), 'custom blob fallback retries built-in Pulse');
+  assert.ok(runtime.includes('if (playbackResumeWait) playbackResumeWait.cancel();'), 'bounded wait clears on replacement/stop');
+  assert.ok(runtime.includes('[get-glassed] Completion chime HTMLAudio fallback failed:'));
+  assert.ok(runtime.includes('if (fallbackAudio === audio) stopHtmlAudioFallback();'));
+  assert.ok(runtime.includes('Url.revokeObjectURL(url)'));
 });
 check('v2.2.5 workbench maximized probe and event-driven read-only observer lifecycle', () => {
   const panel = (attrs) => ({
