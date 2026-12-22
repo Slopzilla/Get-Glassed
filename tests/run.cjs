@@ -35,11 +35,11 @@ check('manifest/version/pill synchronized', () => {
   const semver = /^\d+\.\d+\.\d+$/;
   assert.match(pkg.version, semver);
   assert.match(schema.version, semver);
-  assert.equal(pkg.version, '2.2.9');
+assert.equal(pkg.version, '2.2.10');
   assert.equal(schema.version, pkg.version);
-  assert.equal(api.GET_GLASSED_VERSION, '2.2.9');
+assert.equal(api.GET_GLASSED_VERSION, '2.2.10');
   assert.match(api.GET_GLASSED_VERSION, semver);
-  assert.ok(client.includes('2.2.9'));
+assert.ok(client.includes('2.2.10'));
 });
 check('all defaults, bounds, enums and serialization derive from one manifest', () => {
   assert.equal(Object.keys(t.PROFILE_DEFAULTS).length, schema.profileFields.length);
@@ -150,11 +150,11 @@ check('local header readers cover PNG/JPEG/WebP and reject before probe', () => 
   for (const token of ["chunk === 'VP8X'", "chunk === 'VP8 '", "chunk === 'VP8L'", "ascii(12, 4) === 'IHDR'", 'marker >= 0xc0', 'readImageHeaderDimensions(blob)']) assert.ok(runtime.includes(token), token);
 });
 check('schema is embedded once and runtime version is derived from it', () => {
-  assert.ok(client.includes('"version":"2.2.9"'));
+assert.ok(client.includes('"version":"2.2.10"'));
   assert.ok(runtime.includes('const GET_GLASSED_VERSION = SCHEMA.version'));
 });
 check('v2.2.3 consolidated Settings disclosures, control order, COPY and background hierarchy', () => {
-  assert.equal(schema.version, '2.2.9');
+assert.equal(schema.version, '2.2.10');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   assert.deepEqual(schema.profileFields.map((field) => field.key), [
@@ -362,7 +362,7 @@ check('v2.0.9 Cards pruning, legacy ignore and accessible Chime Sound listbox co
 });
 check('v2.2.3 Pulse-default and Nova chimes, chimeSound persistence, migration and playback contract', () => {
   const ids = ['pulse-courier', 'nova-blip', 'muted-chime', 'custom'];
-  assert.equal(schema.version, '2.2.9');
+assert.equal(schema.version, '2.2.10');
   assert.equal(schema.defaults.chimeSound, 'pulse-courier');
   assert.equal(schema.chimeSounds.primary, 'pulse-courier');
   assert.deepEqual([...schema.chimeSounds.builtIn], ['pulse-courier', 'nova-blip']);
@@ -446,7 +446,7 @@ check('v2.2.3 Pulse-default and Nova chimes, chimeSound persistence, migration a
   }
 });
 check('v2.2.9 one shared GlassSelect powers Accent, Alert Mode and Sound; Progress uses its own segmented radio pill; audio/build preserved', () => {
-  assert.equal(schema.version, '2.2.9');
+assert.equal(schema.version, '2.2.10');
   assert.ok(!runtime.includes("h('select'"));
   assert.ok(!runtime.includes("className: 'dsh-gg-select'"));
   assert.equal((runtime.match(/const GlassSelect = \(props\) =>/g) || []).length, 1);
@@ -495,7 +495,7 @@ check('v2.2.9 one shared GlassSelect powers Accent, Alert Mode and Sound; Progre
 });
 check('v2.1.4 reversible composer isolation from masked scrollBody contract', () => {
   assert.equal(typeof t.installComposerIsolation, 'function');
-  assert.equal(schema.version, '2.2.9');
+assert.equal(schema.version, '2.2.10');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   for (const token of [
@@ -532,7 +532,7 @@ check('v2.1.4 reversible composer isolation from masked scrollBody contract', ()
   assert.ok(helper.includes('records.delete(seat)'));
 });
 check('v2.1.6 event-driven dock-aware composer clearance variable and teardown contract', () => {
-  assert.equal(schema.version, '2.2.9');
+assert.equal(schema.version, '2.2.10');
   assert.equal(schema.profileFields.length, 16);
   assert.equal(schema.settings.version, 6);
   assert.equal(Math.ceil(172.14 + 10), 183);
@@ -571,7 +571,7 @@ check('v2.1.6 event-driven dock-aware composer clearance variable and teardown c
   assert.match(cssSource, /padding-bottom:\s*max\(var\(--dsh-gg-dock-clearance,\s*\d+px\),\s*\d+px\)\s*!important/);
 });
 check('v2.2.3 Facet/Off bar styles, legacy migrations, removed controls and retained isolation', () => {
-  assert.equal(schema.version, '2.2.9');
+assert.equal(schema.version, '2.2.10');
   assert.equal(schema.settings.version, 6);
   assert.equal(schema.profileFields.length, 16);
   const fieldKeys = schema.profileFields.map((field) => field.key);
@@ -738,12 +738,13 @@ const hasCount = (cssNoComments.match(/:has\(/g) || []).length;
 const hashes = new Set([...cssNoComments.matchAll(/\.([A-Za-z0-9_-]{4,}_[A-Za-z0-9_]+)/g)].map((m) => m[1]));
 check('host selectors: raw CSS has zero literal hashes; all aliases resolve through one map', () => {
   assert.equal(unresolvedAliases(cssSource).length, 0);
-  assert.equal(Object.values(HOST_SELECTORS).reduce((n, g) => n + Object.keys(g).length, 0), 263);
+  assert.equal(Object.values(HOST_SELECTORS).reduce((n, g) => n + Object.keys(g).length, 0), 282);
+  assert.equal(Object.keys(HOST_SELECTORS.queue || {}).length, 19, 'nineteen verified queued-prompt aliases registered');
   assert.equal(Object.keys(HOST_SELECTORS.telemetry_popovers || {}).length, 8, 'eight shared telemetry/popover host aliases added');
   assert.equal(HOST_SELECTORS.start_guide.hero, 'p2k40q_hero', 'Start-guide watermark hero is distinct from the Start tab icon');
   const rawHashes = [...cssSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.([A-Za-z0-9_-]{4,}_[A-Za-z0-9_-]+)/g)].filter((m) => !m[1].includes('_GG_HOST_'));
   assert.equal(rawHashes.length, 0);
-  assert.equal(hashes.size, 216, 'v2.2.9 modal aliases add eight unique expanded host hashes');
+  assert.equal(hashes.size, 228, 'v2.2.10 queued-prompt aliases add twelve referenced host classes');
 });
 check('zero theme CSS filter and zero positive backdrop-filter', () => {
   assert.equal((cssNoComments.match(/(?<![-\w])filter\s*:/g) || []).length, 0);
@@ -793,7 +794,7 @@ check('bar/cue keyframes compositor-only and final Facet lineup', () => {
 });
 check('active-gate :has removed; remaining semantic :has reduced', () => {
   assert.ok(!css.includes('body:has(style[data-get-glass-active])'));
-  assert.equal(hasCount, 68, 'v2.2.8 foreground-independent cue CSS removes four legacy :has gates');
+  assert.equal(hasCount, 61, 'v2.2.10 flow anchoring removes nineteen :has occurrences including every per-count reach heuristic');
 });
 check('final winning reduced-motion/transparency layers are last', () => {
   const rm = css.lastIndexOf('@media (prefers-reduced-motion: reduce)');
@@ -974,7 +975,7 @@ check('custom accent picker keeps native listeners after controlled-input replac
   assert.ok(!picker.includes('}, [selectedAccent]);'), 'stale selectedAccent-only dependency orphans the replacement swatch');
 });
 check('v2.2.4 hardening: Standard parity, visual-only reset, clean hex drafts and chime transaction seams', () => {
-  assert.equal(schema.version, '2.2.9');
+assert.equal(schema.version, '2.2.10');
   assert.equal(schema.profileFields.length, 16);
   assert.deepEqual({ ...schema.glassDensityPresets.standard }, {
     glassDensity: 'standard', surfaceOpacity: 82, rimLight: 78, blur: 18, dim: 40,
@@ -1526,7 +1527,7 @@ check('cue engine observers, isolated Light Pulse overlay and shared root rim li
 });
 
 check('v2.2.9 schema, simplified Settings copy, two-way Progress pill, disabled Motion Speed and Sound+Test trailing group', () => {
-  assert.equal(pkg.version, '2.2.9'); assert.equal(schema.version, '2.2.9');
+  assert.equal(pkg.version, '2.2.10'); assert.equal(schema.version, '2.2.10');
   assert.equal(schema.settings.key, 'dsh-get-glassed:backdrop:v1'); assert.equal(schema.settings.version, 6);
   assert.deepEqual(schema.profileFields.map((field) => field.key), [
     'glassDensity', 'surfaceOpacity', 'wallpaperOpacity', 'blur', 'dim', 'vignette', 'rimLight',
@@ -1579,7 +1580,119 @@ check('v2.2.9 schema, simplified Settings copy, two-way Progress pill, disabled 
     "className: 'dsh-gg-chime-row dsh-gg-chime-row--test-only'", "'data-trailing-group': 'true'", "h('div', { className: 'dsh-gg-chime-controls dsh-gg-chime-controls--test-only' }, testCueButton)"]) {
     assert.ok(runtime.includes(token), 'Sound + Test trailing group: ' + token);
   }
-  for (const rel of ['README.md', 'docs/index.html', 'docs/demo.js', 'docs/demo.css']) assert.ok(fs.readFileSync(path.join(root, rel), 'utf8').includes('2.2.9'), rel + ' current 2.2.9 label');
+  for (const rel of ['README.md', 'docs/index.html', 'docs/demo.js', 'docs/demo.css']) assert.ok(fs.readFileSync(path.join(root, rel), 'utf8').includes('2.2.10'), rel + ' current 2.2.10 label');
+});
+
+check('v2.2.10 queued prompts: verified native aliases, above-island stacking, borderless island integration and reduced-transparency fallback', () => {
+  assert.equal(pkg.version, '2.2.10');
+  assert.equal(schema.version, '2.2.10');
+  assert.equal(api.GET_GLASSED_VERSION, '2.2.10');
+  assert.equal(schema.profileFields.length, 16);
+  const expectedQueue = {
+    dock: 'F07MqG_dock', panel: 'F07MqG_panel', header: 'F07MqG_header', lead: 'F07MqG_lead', count: 'F07MqG_count',
+    chevron: 'F07MqG_chevron', list: 'F07MqG_list', row: 'F07MqG_row', pendingRow: 'F07MqG_pendingRow',
+    attachments: 'F07MqG_attachments', preview: 'F07MqG_preview', actions: 'F07MqG_actions', action: 'F07MqG_action',
+    status: 'F07MqG_status', file: 'F07MqG_file', fileIcon: 'F07MqG_fileIcon', fileName: 'F07MqG_fileName',
+    fileSize: 'F07MqG_fileSize', thumb: 'F07MqG_thumb',
+  };
+  assert.deepEqual({ ...HOST_SELECTORS.queue }, expectedQueue, 'queue group matches compiled host CSS-module bindings');
+  const referencedQueue = [...new Set([...cssSource.matchAll(/__GG_HOST_queue_([A-Za-z0-9]+)__/g)].map((m) => m[1]))].sort();
+  assert.deepEqual(referencedQueue, ['action', 'actions', 'chevron', 'count', 'dock', 'header', 'lead', 'list', 'panel', 'preview', 'row', 'status'], 'twelve discovered queue hooks are referenced by the CSS');
+  for (const alias of referencedQueue) assert.ok(css.includes('.' + expectedQueue[alias]), alias + ' expands in production CSS');
+  assert.equal(unresolvedAliases(cssSource).length, 0);
+  const flat = cssNoComments.replace(/\s+/g, ' ');
+  const block = (start) => {
+    const at = flat.indexOf(start);
+    assert.ok(at >= 0, 'missing CSS block: ' + start);
+    const end = flat.indexOf(' }', at);
+    assert.ok(end > at);
+    return flat.slice(at, end + 2);
+  };
+  // Flow-anchored slab: paint is on the enclosing stack in real layout, never
+  // on a negative-top card pseudo. The only inset is below for the metrics.
+  const stack = block('html[data-gg-command-island="on"] body.dsh-gg-active .an3WzG_composerStack {');
+  assert.ok(stack.includes('--gg-island-radius: var(--dsw-radius-panel, 18px)'));
+  assert.ok(stack.includes('--gg-island-bottom-inset: 29px'));
+  assert.ok(stack.includes('--dsh-composer-stack-gap: 7px !important'));
+  assert.ok(stack.includes('position: relative !important'));
+  assert.ok(stack.includes('isolation: isolate'));
+  assert.ok(stack.includes('row-gap: 7px !important'));
+  const paint = block('html[data-gg-command-island="on"] body.dsh-gg-active .an3WzG_composerStack::before {');
+  assert.ok(paint.includes('content: "" !important'));
+  assert.ok(paint.includes('display: block !important'));
+  assert.ok(paint.includes('position: absolute !important'));
+  assert.ok(paint.includes('top: 0 !important'), 'paint top is physically locked to the stack top');
+  assert.ok(paint.includes('bottom: var(--gg-island-bottom-inset, 29px) !important'), 'only inset is below above the constant metrics strip');
+  assert.ok(paint.includes('height: auto !important'));
+  assert.ok(paint.includes('width: calc(min(calc(100% - 2 * var(--dsh-composer-side-clearance, 24px)), var(--dsh-composer-card-max-width, 912px)) + 2px) !important'));
+  assert.ok(paint.includes('left: 50% !important'));
+  assert.ok(paint.includes('transform: translateX(-50%) !important'));
+  assert.ok(paint.includes('z-index: -1 !important'));
+  assert.ok(paint.includes('pointer-events: none !important'));
+  assert.ok(paint.includes('border-radius: var(--gg-island-radius, 18px) !important'));
+  assert.ok(paint.includes('background: var(--gg-composer-rim) border-box, var(--gg-composer-sheen) padding-box, linear-gradient(var(--gg-composer-fill), var(--gg-composer-fill)) padding-box, var(--gg-composer-backing) padding-box !important'));
+  assert.ok(paint.includes('box-shadow: var(--gg-composer-shadow) !important'));
+  assert.ok(paint.includes('backdrop-filter: none !important'));
+  assert.ok(flat.includes('.an3WzG_composerStack:focus-within::before { box-shadow: var(--gg-composer-shadow-focus) !important; }'));
+  for (const banned of ['--gg-island-dock-height', '--gg-queue-expanded', '--gg-queue-extent', '--gg-queue-timeline', '--gg-queue-timeline-extra', 'top: calc(-1 * var(--gg-island']) {
+    assert.ok(!flat.includes(banned), 'retired negative-top reach removed: ' + banned);
+  }
+  assert.ok(!flat.includes('.F07MqG_row:nth-child'), 'no per-count queue row selectors');
+  assert.ok(!flat.includes('F07MqG_row__:nth-child'));
+  // Both original composer paint layers are disabled under the one stack slab.
+  const card = block('html[data-gg-command-island="on"] body.dsh-gg-active .an3WzG_composerStack .GRgSLq_card {');
+  assert.ok(card.includes('position: relative !important'));
+  assert.ok(card.includes('border-color: transparent !important'));
+  assert.ok(card.includes('background: transparent !important'));
+  assert.ok(card.includes('box-shadow: none !important'));
+  assert.ok(card.includes('border-radius: 0 0 var(--gg-island-radius, var(--dsw-radius-panel, 18px)) var(--gg-island-radius, var(--dsw-radius-panel, 18px)) !important'));
+  const cardPseudo = block('html[data-gg-command-island="on"] body.dsh-gg-active .an3WzG_composerStack .GRgSLq_card::before, html[data-gg-command-island="on"] body.dsh-gg-active .an3WzG_composerStack .GRgSLq_card::after {');
+  assert.ok(cardPseudo.includes('content: none !important') && cardPseudo.includes('display: none !important'));
+  // The task dock retains only real flow height and controls above the tray.
+  const timeline = block('html[data-gg-command-island="on"] body.dsh-gg-active .timeline-dock-bar {');
+  assert.ok(timeline.includes('background: transparent !important') && timeline.includes('box-shadow: none !important'));
+  assert.ok(timeline.includes('margin: 0 0 -1px !important'));
+  assert.ok(flat.includes('isolation: isolate') && !runtime.includes('GG_GEOM_PROBE_TEMP') && !runtime.includes('GGPROBE'));
+  assert.ok(!runtime.includes('data-queue-dock') && !runtime.includes('F07MqG'), 'no runtime queue hook or host-node manipulation added');
+  // Unified on: dock, panel, header, list and rows lose every nested box.
+  const raised = block('html[data-gg-command-island="on"] body.dsh-gg-active .an3WzG_composerStack [data-queue-dock] {');
+  assert.ok(raised.includes('position: relative !important'));
+  assert.ok(raised.includes('z-index: 3 !important'));
+  assert.ok(raised.includes('pointer-events: auto'));
+  assert.ok(raised.includes('background: transparent !important'));
+  assert.ok(flat.includes('.an3WzG_composerStack [data-queue-dock] :is( .F07MqG_dock, .F07MqG_panel, .F07MqG_header, .F07MqG_list, .F07MqG_row, .F07MqG_row + .F07MqG_row )'));
+  const stripped = block('.an3WzG_composerStack [data-queue-dock] :is( .F07MqG_dock');
+  for (const decl of ['background: transparent !important', 'background-color: transparent !important', 'background-image: none !important', 'border: 0 !important', 'box-shadow: none !important']) assert.ok(stripped.includes(decl), 'nested queue box stripped: ' + decl);
+  const panel = block('html[data-gg-command-island="on"] body.dsh-gg-active .F07MqG_panel {');
+  assert.ok(panel.includes('border-radius: 0 !important'));
+  assert.ok(panel.includes('overflow: visible !important'));
+  assert.ok(panel.includes('backdrop-filter: none !important'));
+  const decor = block('html[data-gg-command-island="on"] body.dsh-gg-active .F07MqG_panel::before, html[data-gg-command-island="on"] body.dsh-gg-active .F07MqG_panel::after {');
+  assert.ok(decor.includes('content: none !important'));
+  assert.ok(decor.includes('display: none !important'));
+  assert.ok(decor.includes('pointer-events: none !important'));
+  // Ink and hover states are tint-agnostic semantic tokens.
+  assert.ok(flat.includes('.F07MqG_preview { color: var(--dsw-alias-label-primary) !important; opacity: 1 !important; text-shadow: none !important; }'));
+  const action = block('html[data-gg-bar-style]:root body.dsh-gg-active .F07MqG_action {');
+  assert.ok(action.includes('background: transparent !important') && action.includes('box-shadow: none !important'));
+  assert.ok(flat.includes('.F07MqG_action:hover:not(:disabled) { background: rgba(var(--gg-neu-hi), .16) !important; color: var(--dsw-alias-label-primary) !important; }'));
+  assert.ok(flat.includes('.F07MqG_actions > .F07MqG_action:last-child:nth-child(3):hover:not(:disabled) { background: color-mix(in srgb, var(--gg-accent-focus, var(--gg-accent-mid)) 18%, transparent) !important; color: var(--gg-accent-focus, var(--gg-accent-mid)) !important; }'));
+  assert.ok(flat.includes('.F07MqG_action:focus-visible { outline: 2px solid var(--gg-accent-focus, var(--gg-accent-mid)) !important; outline-offset: 0 !important;'));
+  // Queue presence only densifies the inherited fill; it never sizes the slab.
+  const dense = block('html[data-gg-command-island="on"] body.dsh-gg-active .an3WzG_composerStack:has([data-queue-dock]) {');
+  assert.equal(dense.match(/--gg-[a-z-]+\s*:/g)?.length, 2, 'density rule writes only fill and backing tokens');
+  assert.ok(dense.includes('--gg-composer-fill: rgba(var(--gg-neu-hi), .97)'));
+  assert.ok(dense.includes('--gg-composer-backing: rgba(var(--gg-neu-hi), .92)'));
+  assert.ok(!/height|inset|padding|margin|top:|bottom:/.test(dense), 'density guard never estimates geometry');
+  assert.ok(!flat.includes(':has([data-queue-dock] .F07MqG_list'));
+  // Reduced transparency: island-on remains transparent over the solid
+  // composer paint; island-off promotes its own native sheet to opaque.
+  const reducedOff = block('html[data-gg-bar-style][data-gg-command-island="off"]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .an3WzG_composerStack [data-queue-dock] .F07MqG_panel::before {');
+  assert.ok(reducedOff.includes('background: var(--gg-composer-solid) !important'));
+  assert.ok(reducedOff.includes('background-image: none !important'));
+  assert.ok(reducedOff.includes('backdrop-filter: none !important'));
+  assert.equal(hasCount, 61);
+  assert.ok(hasCount <= 80);
 });
 
 console.log(`\n${passed} checks passed.`);

@@ -1,4 +1,4 @@
-/* Get Glassed! Progress Lab v2.2.9 — drives the single Animated / Static showcase.
+/* Get Glassed! Progress Lab v2.2.10 — drives the single Animated / Static showcase.
    Visible Animated uses the internal facet mode (persisted cut-prism); visible
    Static uses off. Fill width is exact: 0% -> 99% over the active ramp, then a
    held 100%. Animated optical motion exists only between 1% and 99%; at 100%

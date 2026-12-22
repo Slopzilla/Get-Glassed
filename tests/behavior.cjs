@@ -1,5 +1,5 @@
 'use strict';
-// Executable behavioral checks for Get Glassed! v2.2.9 controls and glass finish.
+// Executable behavioral checks for Get Glassed! v2.2.10 queued-prompt glass and retained v2.2.9 controls/finish.
 // Dependency-free (Node built-ins only). Complements tests/run.cjs:
 //   * production CSS is parsed and cascaded against simulated DOM / OS media,
 //   * runtime code is captured from the built client and executed with fake
@@ -1474,11 +1474,11 @@ test('Custom chime transactions', 'Cordis-style ctx.chimeStore reads that throw 
 // 6. Schema, presets, reset scope and legacy migration
 // ===========================================================================
 test('Schema, presets & reset', 'v2.2.9 manifest agrees everywhere and the Standard density preset (dim 40) equals a fresh default profile', async () => {
-  assert.equal(pkg.version, '2.2.9');
+assert.equal(pkg.version, '2.2.10');
   assert.equal(schema.version, pkg.version);
   assert.equal(t.SCHEMA.version, pkg.version);
   assert.equal(api.GET_GLASSED_VERSION, pkg.version);
-  assert.ok(clientSource.includes('"version":"2.2.9"'));
+assert.ok(clientSource.includes('"version":"2.2.10"'));
   const preset = schema.glassDensityPresets.standard;
   const runtimePreset = t.GLASS_DENSITY_PRESETS.standard;
   assert.deepEqual({ ...preset }, { glassDensity: 'standard', surfaceOpacity: 82, rimLight: 78, blur: 18, dim: 40 });
@@ -2826,18 +2826,18 @@ test('Workbench maximized layout', 'normal right dock stays translucent tint-awa
   }
 });
 
-test('Workbench maximized layout', 'v2.2.9 stylesheet metrics: 68 :has(), zero CSS filters/positive backdrop effects, seven keyframes, final importance and all 263 host aliases resolved', () => {
+test('Workbench maximized layout', 'v2.2.10 stylesheet metrics: 61 :has(), zero CSS filters/positive backdrop effects, seven keyframes, final importance and all 282 host aliases resolved', () => {
   const code = stripCssComments(expandedCss);
-  assert.equal((code.match(/:has\(/g) || []).length, 68, ':has() count after v2.2.8 dead-CSS cleanup');
+  assert.equal((code.match(/:has\(/g) || []).length, 61, ':has() count drops from 80 to 61 after deleting reach heuristics and broadening');
   assert.equal((code.match(/(?<![-\w])filter\s*:/g) || []).length, 0, 'zero theme CSS filter properties');
   for (const match of code.matchAll(/(?:-webkit-)?backdrop-filter\s*:\s*([^;}]+)/g)) {
     assert.match(match[1].trim(), /^none(?:\s*!important)?$/i, `only backdrop-filter:none is allowed, got ${match[1].trim()}`);
   }
   const frames = [...code.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)].map((match) => match[1]);
   assert.deepEqual(frames, ['dsh-gg-facet-start', 'dsh-gg-facet-beam', 'dsh-gg-facet-glint', 'dsh-gg-light-pulse', 'dsh-gg-cue-rim', 'dsh-gg-light-pulse-fade', 'gg-orbital-spin']);
-  assert.equal((code.match(/!important/g) || []).length, 2139, 'final v2.2.9 importance count after modal and Settings polish');
+  assert.equal((code.match(/!important/g) || []).length, 2202, 'final v2.2.10 importance count after flow-anchored stack paint');
   assert.equal((code.match(/__GG_HOST_/g) || []).length, 0, 'every host alias in production CSS expanded');
-  assert.equal(Object.values(HOST_SELECTORS).reduce((count, group) => count + Object.keys(group).length, 0), 263, 'registry exposes 263 host aliases');
+  assert.equal(Object.values(HOST_SELECTORS).reduce((count, group) => count + Object.keys(group).length, 0), 282, 'registry exposes 282 host aliases including 19 queued-prompt bindings');
 });
 
 // ===========================================================================
@@ -3316,7 +3316,7 @@ test('Polish Start guide', 'active-theme hero watermark is display:none in Dark/
   const heroClass = hostClass('start_guide', 'hero');
   assert.equal(heroClass, 'p2k40q_hero', 'Start guide hero host alias added');
   assert.equal(ALIASES.start_guide_hero, 'p2k40q_hero');
-  assert.equal(Object.keys(ALIASES).length, 263, 'v2.2.9 modal registry adds twelve verified native dialog classes');
+  assert.equal(Object.keys(ALIASES).length, 282, 'v2.2.10 queue registry adds nineteen verified native queued-prompt classes');
   assert.deepEqual(unresolvedAliases(rawCss), [], 'all production aliases resolve');
   const heroRule = sheet.rules.find((rule) => rule.selector === 'body.dsh-gg-active .p2k40q_hero');
   assert.ok(heroRule, 'production active-theme hero rule exists');
@@ -6038,7 +6038,7 @@ test('v2.2.8 visual cohesion', 'dead CSS removed without touching diff or non-Pw
     assert.ok(!rawCss.includes(token), `retired dead CSS also absent from canonical source: ${token}`);
   }
   assert.ok(!expandedCss.includes('body:has(style[data-get-glass-active])'), 'legacy foreground-dependent Settings :has gates are gone');
-  assert.equal((stripCssComments(expandedCss).match(/:has\(/g) || []).length, 68, 'cleanup removed eight legacy :has occurrences from 76');
+assert.equal((stripCssComments(expandedCss).match(/:has\(/g) || []).length, 61, 'v2.2.10 removes nineteen :has occurrences while keeping one density guard, well below the <=80 ceiling');
   // Registry groups added for native surfaces; raw CSS may only reference registry aliases.
   assert.deepEqual(Object.keys(HOST_SELECTORS.automation_tasks).sort(), ['create_group', 'create_more', 'create_primary', 'header_action', 'page', 'recommendation', 'tile']);
   assert.deepEqual(Object.keys(HOST_SELECTORS.plugins_page).sort(), ['add_group', 'add_more', 'add_primary', 'page_bar', 'page_tab_list', 'toolbar_label']);
@@ -6065,7 +6065,7 @@ test('v2.2.8 visual cohesion', 'dead CSS removed without touching diff or non-Pw
   const codeSlice = rawCss.slice(codeStart, nativeStart);
   const touched = new Set([...codeSlice.matchAll(/__GG_HOST_([a-z0-9_]+)__/g)].map((match) => match[1]));
   assert.deepEqual([...touched].sort(), ['timeline_tools_block_4', 'timeline_tools_command', 'timeline_tools_header_2', 'timeline_tools_markdown', 'timeline_tools_output']);
-  const nativeEnd = rawCss.indexOf('v2.2.4 — OS accessibility preferences are unconditional.', nativeStart);
+  const nativeEnd = rawCss.indexOf('v2.2.10 — queued prompts belong to the island, not behind it.', nativeStart);
   assert.ok(nativeEnd > nativeStart);
   const nativeSlice = rawCss.slice(nativeStart, nativeEnd);
   const nativeGroupNames = ['automation_tasks', 'code_block', 'context_injection', 'floating_chat', 'modal', 'native_controls', 'plugins_page', 'process_rows', 'reasoning_row', 'review_page', 'selection_bar', 'shell', 'timeline_tools', 'tool_details', 'turn_trigger'];
@@ -6640,7 +6640,7 @@ test('v2.2.8 visual cohesion', 'final copy/result/selection pass: recorded resul
 // 15. v2.2.9 simplified Settings controls and native glass finish
 // ===========================================================================
 test('v2.2.9 Progress controls', 'schema stays at sixteen fields/storage v6 with unchanged barStyle enums; the two-way model maps Animated/Static to facet/off, disables Motion Speed only while Static, and real controller commits preserve values through round-trip', () => {
-  assert.equal(schema.version, '2.2.9');
+  assert.equal(schema.version, '2.2.10');
   assert.equal(schema.settings.key, 'dsh-get-glassed:backdrop:v1');
   assert.equal(schema.settings.version, 6);
   const expectedFields = [
@@ -6957,6 +6957,181 @@ test('v2.2.9 visual glass', 'shared native dialogs use dense static 140-degree t
       assertVal(testOnlyControls, 'margin-left', 'auto', `${scheme}/${tint}: test-only controls auto pushed right`);
       assert.equal(cueRaw(css.longhand(testOnlyButton, 'min-width', normal)), '52px');
       assert.equal(cueRaw(css.longhand(testOnlyButton, 'border-radius', normal)), '10px');
+    }
+  }
+});
+
+// ===========================================================================
+// 16. v2.2.10 queued-prompt stacking, borderless island and solid fallback
+// ===========================================================================
+test('v2.2.10 queued prompt glass', 'queued tray paints above the shared island with no nested box when unified, stays native-sheet based when unified is off, and promotes only that off sheet to an opaque solid under reduced transparency in Dark/Light x Neutral/Cool', () => {
+  for (const scheme of ['dark', 'light']) {
+    for (const tint of ['neutral', 'cool']) {
+      const label = `${scheme}/${tint}`;
+      const build = (island) => {
+        const doc = makeDocument({ scheme });
+        doc.html.attrs['data-gg-command-island'] = island;
+        applyRamp(doc, scheme, tint);
+        const stack = append(doc.body, h('div', { classes: [hostClass('chat', 'composerstack')] }));
+        // Mirrors host order: queue dock precedes the composer card in the stack.
+        const dock = append(stack, h('div', { classes: [hostClass('queue', 'dock')], attrs: { 'data-queue-dock': '' } }));
+        const panel = append(dock, h('div', { classes: [hostClass('queue', 'panel')] }));
+        const list = append(panel, h('ul', { classes: [hostClass('queue', 'list')] }));
+        const row = append(list, h('li', { classes: [hostClass('queue', 'row')] }));
+        const rowTwo = append(list, h('li', { classes: [hostClass('queue', 'row')] }));
+        const preview = append(row, h('span', { classes: [hostClass('queue', 'preview')] }));
+        const actions = append(row, h('div', { classes: [hostClass('queue', 'actions')] }));
+        const edit = append(actions, h('button', { classes: [hostClass('queue', 'action')] }));
+        const remove = append(actions, h('button', { classes: [hostClass('queue', 'action')] }));
+        const steer = append(actions, h('button', { classes: [hostClass('queue', 'action')] }));
+        const inputRoot = append(stack, h('div', { classes: [hostClass('chat', 'root')] }));
+        const card = append(inputRoot, h('div', { classes: [hostClass('chat', 'card')] }));
+        return { doc, stack, dock, panel, list, row, rowTwo, preview, actions, edit, remove, steer, card };
+      };
+      const normal = { scheme, media: MEDIA_NORMAL };
+      const reduce = { scheme, media: MEDIA_REDUCE };
+      const desktopHover = { scheme, media: { ...MEDIA_NORMAL, hover: 'hover' }, states: new Set(['hover']) };
+      const focus = { scheme, media: MEDIA_NORMAL, states: new Set(['focus-visible']) };
+      const raw = (el, prop, env, pseudo) => css.longhand(el, prop, env, pseudo);
+
+      // --- Unified Island ON: slab lives on the real stack, never on the card. ---
+      const on = build('on');
+      const raised = raw(on.dock, 'position', normal);
+      assert.equal(raised.raw, 'relative', `${label}: existing queue wrapper positioned, never moved`);
+      assert.equal(raised.important, true);
+      assert.equal(raw(on.dock, 'z-index', normal).raw, '3', `${label}: queue sits above stack paint and below overlays`);
+      assert.equal(raw(on.dock, 'z-index', normal).important, true);
+      assert.equal(raw(on.dock, 'pointer-events', normal).raw, 'auto', `${label}: queue interactions stay enabled`);
+      assert.equal(raw(on.dock, 'background', normal).raw, 'transparent');
+      const stackPosition = raw(on.stack, 'position', normal);
+      assert.equal(stackPosition.raw, 'relative', `${label}: enclosing flex stack is the positioned flow anchor`);
+      assert.equal(stackPosition.important, true);
+      assert.equal(raw(on.stack, 'isolation', normal).raw, 'isolate', `${label}: stack owns the paint stacking context`);
+      assert.equal(raw(on.stack, 'row-gap', normal).raw, '7px');
+      assert.equal(raw(on.stack, 'row-gap', normal).important, true);
+      assert.equal(raw(on.stack, '--dsh-composer-stack-gap', normal).raw, '7px');
+      assert.equal(raw(on.stack, '--gg-island-radius', normal).raw, 'var(--dsw-radius-panel, 18px)');
+      assert.equal(raw(on.stack, '--gg-island-bottom-inset', normal).raw, '29px', `${label}: only inset stops above constant native metrics strip`);
+      for (const retired of ['--gg-island-dock-height', '--gg-queue-expanded', '--gg-queue-extent', '--gg-queue-timeline-extra', '--gg-queue-timeline-reach']) assert.equal(raw(on.stack, retired, normal).raw, null, `${label}: retired reach variable absent: ${retired}`);
+      const slab = (prop, env = normal) => raw(on.stack, prop, env, '::before');
+      assert.ok(['""', '"" !important'].includes(String(slab('content').raw)) || cueRaw(slab('content')) === '""', `${label}: stack ::before is the real painted slab`);
+      assert.equal(slab('content').important, true);
+      assert.equal(slab('display').raw, 'block');
+      assert.equal(slab('display').important, true);
+      assert.equal(slab('position').raw, 'absolute');
+      assert.equal(slab('top').raw, '0', `${label}: top is locked to stack real top (zero negative overshoot)`);
+      assert.equal(slab('bottom').raw, 'var(--gg-island-bottom-inset, 29px)', `${label}: bottom inset excludes metrics strip only`);
+      assert.equal(slab('height').raw, 'auto', `${label}: height follows real content flow at any row/draft count`);
+      assert.equal(slab('left').raw, '50%');
+      assert.equal(slab('transform').raw, 'translateX(-50%)');
+      assert.equal(slab('width').raw, 'calc(min(calc(100% - 2 * var(--dsh-composer-side-clearance, 24px)), var(--dsh-composer-card-max-width, 912px)) + 2px)');
+      assert.equal(slab('z-index').raw, '-1', `${label}: paint stays beneath all interactive stack children`);
+      assert.equal(slab('z-index').important, true);
+      assert.equal(slab('pointer-events').raw, 'none', `${label}: decorative slab never intercepts clicks`);
+      assert.equal(slab('pointer-events').important, true);
+      assert.equal(slab('border-radius').raw, 'var(--gg-island-radius, 18px)');
+      assert.equal(slab('backdrop-filter').raw, 'none', `${label}: slab adds no backdrop blur`);
+      assert.equal(slab('backdrop-filter').important, true);
+      assert.equal(cueRaw(slab('box-shadow')), 'var(--gg-composer-shadow)');
+      const slabBg = cueRaw(slab('background'));
+      for (const layer of ['var(--gg-composer-rim) border-box', 'var(--gg-composer-sheen) padding-box', 'linear-gradient(var(--gg-composer-fill), var(--gg-composer-fill)) padding-box', 'var(--gg-composer-backing) padding-box']) assert.ok(slabBg.includes(layer), `${label}: stack paint carries ${layer}`);
+      const focusedSlab = slab('box-shadow', { scheme, media: MEDIA_NORMAL, states: new Set(['focus-within']) });
+      assert.equal(cueRaw(focusedSlab), 'var(--gg-composer-shadow-focus)', `${label}: composer focus lights the complete stack slab`);
+      assert.equal(cueRaw(raw(on.stack, '--gg-composer-fill', normal)), 'rgba(var(--gg-neu-hi), .97)', `${label}: queued stack fill is dense enough to suppress ghosting`);
+      assert.equal(cueRaw(raw(on.stack, '--gg-composer-backing', normal)), 'rgba(var(--gg-neu-hi), .92)');
+      // Adding the real task-progress dock before the queue changes box height
+      // only through normal flex flow; no reach token or paint inset changes.
+      append(on.stack, h('section', { classes: ['timeline-dock'] }));
+      assert.equal(raw(on.stack, '--gg-island-dock-height', normal).raw, null, `${label}: timeline dock needs no reach token`);
+      assert.equal(slab('top').raw, '0', `${label}: paint top stays zero with timeline dock present`);
+      assert.equal(slab('height').raw, 'auto', `${label}: paint height stays flow-derived with timeline dock present`);
+      on.stack.children.pop();
+      // Native card surface, sheen and rim pseudos are all disabled in-flow.
+      assert.equal(raw(on.card, 'background', normal).raw, 'transparent', `${label}: card itself drops its surface inside the stack slab`);
+      assert.equal(raw(on.card, 'background', normal).important, true);
+      assert.equal(raw(on.card, 'box-shadow', normal).raw, 'none');
+      assert.equal(raw(on.card, 'border-color', normal).raw, 'transparent');
+      assert.equal(raw(on.card, 'border-radius', normal).raw, '0 0 var(--gg-island-radius, var(--dsw-radius-panel, 18px)) var(--gg-island-radius, var(--dsw-radius-panel, 18px))');
+      for (const pseudo of ['::before', '::after']) {
+        assert.equal(raw(on.card, 'content', normal, pseudo).raw, 'none', `${label}: retired card ${pseudo} paint is hidden`);
+        assert.equal(raw(on.card, 'display', normal, pseudo).raw, 'none');
+        assert.equal(raw(on.card, 'z-index', normal, pseudo).raw, null, `${label}: no card pseudo stacking hacks`);
+      }
+      for (const el of [on.dock, on.panel, on.row, on.rowTwo]) {
+        for (const prop of ['background', 'background-color', 'background-image', 'border', 'box-shadow']) {
+          const got = raw(el, prop, normal);
+          // Every nested box is removed; rows stay transparent over the one slab.
+          if (prop === 'background') assert.equal(got.raw, 'transparent', `${label}: ${prop} cleared on ${el.classes[0]}`);
+          else if (prop === 'background-color') assert.equal(got.raw, 'transparent', `${label}: ${prop} cleared on ${el.classes[0]}`);
+          else assert.equal(got.raw, prop === 'border' ? '0' : 'none', `${label}: ${prop} cleared on ${el.classes[0]}`);
+          assert.equal(got.important, true, `${label}: ${prop} override on ${el.classes[0]}`);
+        }
+      }
+      const panel = raw(on.panel, 'border-radius', normal);
+      assert.equal(panel.raw, '0', `${label}: transparent panel no longer clips rounded corners`);
+      assert.equal(raw(on.panel, 'overflow', normal).raw, 'visible');
+      assert.equal(raw(on.panel, 'backdrop-filter', normal).raw, 'none', `${label}: no inner backdrop blur`);
+      assert.equal(raw(on.panel, 'backdrop-filter', normal).important, true);
+      for (const pseudo of ['::before', '::after']) {
+        for (const prop of ['content', 'display', 'background', 'border', 'box-shadow', 'backdrop-filter']) {
+          const got = raw(on.panel, prop, normal, pseudo);
+          assert.equal(got.raw, prop === 'border' ? '0' : 'none', `${label}: ${pseudo} ${prop} removed from nested tray`);
+          assert.equal(got.important, true);
+        }
+        assert.equal(raw(on.panel, 'pointer-events', normal, pseudo).raw, 'none');
+      }
+
+      // --- Crisp ink and restrained state feedback. ---
+      const primary = 'var(--dsw-alias-label-primary)';
+      const secondary = 'var(--dsw-alias-label-secondary)';
+      const accent = 'var(--gg-accent-focus, var(--gg-accent-mid))';
+      assert.equal(cueRaw(raw(on.preview, 'color', normal)), primary, `${label}: queued message uses primary ink`);
+      assert.equal(raw(on.preview, 'color', normal).important, true);
+      assert.equal(raw(on.preview, 'opacity', normal).raw, '1');
+      assert.equal(raw(on.preview, 'text-shadow', normal).raw, 'none');
+      for (const action of [on.edit, on.remove, on.steer]) {
+        assert.equal(cueRaw(raw(action, 'color', normal)), secondary, `${label}: icon uses crisp secondary ink at rest`);
+        assert.equal(raw(action, 'color', normal).important, true);
+        assert.equal(raw(action, 'background', normal).raw, 'transparent');
+        assert.equal(raw(action, 'box-shadow', normal).raw, 'none');
+        assert.equal(cueRaw(raw(action, 'background', desktopHover)), 'rgba(var(--gg-neu-hi), .16)', `${label}: quiet neutral icon hover wash`);
+        assert.equal(raw(action, 'color', desktopHover).raw, primary, `${label}: hover icon promotes to primary ink`);
+        assert.equal(raw(action, 'outline', focus).raw, `2px solid ${accent}`, `${label}: keyboard focus uses accent outline`);
+        assert.equal(raw(action, 'outline-offset', focus).raw, '0');
+        assert.equal(raw(action, 'color', focus).raw, primary);
+      }
+      // Steer/send-up is the third action in a normal row; its hover wash is accent-aware.
+      assert.equal(on.actions.children.length, 3);
+      const steerRule = sheet.rules.find((rule) => rule.selector.includes('.F07MqG_actions > .F07MqG_action:last-child:nth-child(3):hover:not(:disabled)'));
+      assert.ok(steerRule, `${label}: steer/send-up accent hover rule exists`);
+      assert.ok(steerRule.declarations.some((d) => d.prop === 'background' && d.value.includes('var(--gg-accent-focus, var(--gg-accent-mid)) 18%')));
+      assert.ok(steerRule.declarations.some((d) => d.prop === 'color' && d.value === accent));
+
+      // --- Reduced transparency, island ON: transparent tray over opaque slab. ---
+      assert.equal(raw(on.panel, 'background', reduce).raw, 'transparent');
+      assert.equal(raw(on.panel, 'display', reduce, '::before').raw, 'none');
+      const reducedSlab = slab('background', reduce);
+      assert.equal(reducedSlab.raw, 'var(--gg-composer-solid)', `${label}: opaque stack slab under the transparent tray`);
+      assert.equal(reducedSlab.important, true);
+      assert.equal(slab('top', reduce).raw, '0', `${label}: reduced fallback keeps real-flow anchor`);
+      assert.equal(cueRaw(raw(on.preview, 'color', reduce)), primary, `${label}: primary ink survives reduced transparency`);
+      assert.equal(raw(on.preview, 'opacity', reduce).raw, '1');
+
+      // --- Unified Island OFF: native themed sheet remains; reduce makes it opaque. ---
+      const off = build('off');
+      assert.equal(css.longhand(off.dock, 'z-index', normal).raw, null, `${label}: off keeps native queue flow/order`);
+      assert.equal(css.longhand(off.panel, 'border-radius', normal).raw, null, `${label}: off does not remove native sheet shape`);
+      assert.equal(css.longhand(off.panel, 'background', normal).raw, null, `${label}: off leaves native ::before sheet in charge`);
+      assert.equal(css.longhand(off.row, 'background', normal).raw, null, `${label}: off does not strip native row material`);
+      assert.equal(cueRaw(css.longhand(off.preview, 'color', normal)), primary, `${label}: off queued text still crisp primary ink`);
+      assert.equal(css.longhand(off.remove, 'color', normal).raw, secondary, `${label}: off icons still crisp secondary ink`);
+      assert.equal(cueRaw(css.longhand(off.remove, 'background', desktopHover)), 'rgba(var(--gg-neu-hi), .16)', `${label}: neutral hover available with island off`);
+      const offSheet = raw(off.panel, 'background', reduce, '::before');
+      assert.equal(offSheet.raw, 'var(--gg-composer-solid)', `${label}: off reduced-transparency sheet is an opaque solid`);
+      assert.equal(offSheet.important, true);
+      assert.equal(raw(off.panel, 'background-image', reduce, '::before').raw, 'none');
+      assert.equal(raw(off.panel, 'backdrop-filter', reduce, '::before').raw, 'none', `${label}: off reduced-transparency sheet drops backdrop blur`);
+      assert.equal(raw(off.panel, 'backdrop-filter', reduce, '::before').important, true);
     }
   }
 });

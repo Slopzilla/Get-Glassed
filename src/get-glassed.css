@@ -3682,35 +3682,67 @@ body.dsh-gg-active :is(
   color: var(--dsw-alias-label-primary);
 }
 
-/* ---- 17c. Unified Command Island (default on) ---------------------------
-   Runtime html[data-gg-command-island="on"] merges the milestone dock above
-   the composer into ONE painted glass slab, not two adjacent translucent
-   cards. The composer card's ::after paints one uninterrupted sheen, fill
-   and backing from the top of the dock to the bottom of the composer; its
-   ::before draws one continuous masked hairline rim around that same slab.
-   Both host children become transparent and shadow-free inside the island.
-
-   Why the paint lives on one pseudo-element: the dock and composer each had
-   their own padding-box-clipped fill behind a transparent 1 px border plus
-   a sheen gradient restarted at each box's top-left. Negative margin covered
-   only one physical pixel. When the composer was not focused (and its accent
-   focus glow was absent), the joint exposed a hairline of the transcript and
-   an abrupt sheen discontinuity. A single background and rim anchored to the
-   card removes both the transparent band and the double gradient phase.
-
-   Geometry contract: host dock-bar height is 36px border-box, with its
-   -1px bottom margin tucked into the composer. The card's padding-box top is
-   therefore 36px below the island's outer top. Pseudo inset coordinates are
-   relative to that padding box, so top:-36px reaches the dock's outer top
-   and left/right/bottom:-1px reach the card's outer border edge.
-   Telemetry below the composer stays outside the slab and keeps its pill. */
-html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_composerstack__:has(.timeline-dock) {
-  --dsh-composer-stack-gap: 0px;
-  --gg-island-dock-height: 36px;
+/* ---- 17c. Unified Command Island: flow-anchored slab ---------------------
+   Runtime html[data-gg-command-island="on"] merges the real composer stack
+   into ONE painted glass slab. Paint lives on the stack's own ::before in
+   normal flow: top:0 is the measured top of the stack, so the rounded rim
+   is physically locked to the task-progress dock, queued tray and composer
+   at every row count and wrapped height. Never use negative top offsets or
+   per-count reach guesses. The only bottom inset excludes the native
+   constant-height metrics strip (22px row + 3px gap + 4px root padding).
+   Stack children keep their host layout; docks and card are transparent.
+   The stack's ::after remains reserved for the existing completion rim echo. */
+html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_composerstack__ {
+  --gg-island-radius: var(--dsw-radius-panel, 18px);
+  --gg-island-bottom-inset: 29px;
+  --dsh-composer-stack-gap: 7px !important;
+  position: relative !important;
+  isolation: isolate;
+  row-gap: 7px !important;
 }
 
-html[data-gg-command-island="on"] body.dsh-gg-active :is(.__GG_HOST_chat_root__, .__GG_HOST_chat_composerseat__, .__GG_HOST_chat_composerstack__):has(.timeline-dock) {
-  --gg-island-radius: var(--dsw-radius-panel, 18px);
+/* One uninterrupted sheen, neutral fill/backing and gradient rim anchored
+   to the real stack box. The first layer paints only the transparent 1px
+   border box; the glass layers are clipped to the padding box. */
+html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_composerstack__::before {
+  content: "" !important;
+  display: block !important;
+  visibility: visible !important;
+  position: absolute !important;
+  inset: auto !important;
+  top: 0 !important;
+  bottom: var(--gg-island-bottom-inset, 29px) !important;
+  left: 50% !important;
+  z-index: -1 !important;
+  box-sizing: border-box !important;
+  width: calc(min(calc(100% - 2 * var(--dsh-composer-side-clearance, 24px)), var(--dsh-composer-card-max-width, 912px)) + 2px) !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  transform: translateX(-50%) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--gg-island-radius, 18px) !important;
+  pointer-events: none !important;
+  background:
+    var(--gg-composer-rim) border-box,
+    var(--gg-composer-sheen) padding-box,
+    linear-gradient(var(--gg-composer-fill), var(--gg-composer-fill)) padding-box,
+    var(--gg-composer-backing) padding-box !important;
+  box-shadow: var(--gg-composer-shadow) !important;
+  opacity: 1;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+/* Focus lights the same complete stack slab, including every dock above. */
+html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_composerstack__:focus-within::before {
+  box-shadow: var(--gg-composer-shadow-focus) !important;
 }
 
 html[data-gg-command-island="on"] body.dsh-gg-active .timeline-dock {
@@ -3722,8 +3754,7 @@ html[data-gg-command-island="on"] body.dsh-gg-active .timeline-dock {
   margin-inline: auto !important;
 }
 
-/* The dock keeps only its layout, title and controls. Its glass is now the
-   card ::after slab painted underneath this transparent top section. */
+/* The progress dock keeps only its real flow height, title and controls. */
 html[data-gg-command-island="on"] body.dsh-gg-active .timeline-dock-bar {
   width: 100% !important;
   max-width: 100% !important;
@@ -3740,49 +3771,24 @@ html[data-gg-command-island="on"] body.dsh-gg-active .timeline-dock-bar::before 
   background: none !important;
 }
 
-html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_composerstack__:has(.timeline-dock) .__GG_HOST_chat_card__ {
+/* The native composer card is a transparent layout box inside the stack. */
+html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_composerstack__ .__GG_HOST_chat_card__ {
   position: relative !important;
-  isolation: isolate;
+  border-color: transparent !important;
   border-radius: 0 0 var(--gg-island-radius, var(--dsw-radius-panel, 18px)) var(--gg-island-radius, var(--dsw-radius-panel, 18px)) !important;
   background: transparent !important;
   box-shadow: none !important;
 }
-
-/* One continuous glass paint for the whole merged dock + composer slab. */
-html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_composerstack__:has(.timeline-dock) .__GG_HOST_chat_card__::after {
-  content: "" !important;
-  position: absolute !important;
-  z-index: -1 !important;
-  top: calc(-1 * var(--gg-island-dock-height, 36px)) !important;
-  right: -1px !important;
-  bottom: -1px !important;
-  left: -1px !important;
-  box-sizing: border-box !important;
-  border-radius: var(--gg-island-radius, 18px) !important;
-  pointer-events: none !important;
-  background:
-    var(--gg-composer-sheen) padding-box,
-    linear-gradient(var(--gg-composer-fill), var(--gg-composer-fill)) padding-box,
-    var(--gg-composer-backing) padding-box !important;
-  box-shadow: var(--gg-composer-shadow) !important;
-}
-
-/* The existing masked card rim is expanded to trace the whole island. */
-html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_composerstack__:has(.timeline-dock) .__GG_HOST_chat_card__::before {
-  inset: calc(-1 * var(--gg-island-dock-height, 36px)) -1px -1px !important;
-  border-radius: var(--gg-island-radius, 18px) !important;
-  background: var(--gg-composer-rim) !important;
-}
-
-/* Focus now lights the complete merged slab, including the dock, without
-   ever drawing a second outline or filling the joint differently. */
-html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_composerstack__:has(.timeline-dock) .__GG_HOST_chat_card__:focus-within::after {
-  box-shadow: var(--gg-composer-shadow-focus) !important;
+html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_composerstack__ .__GG_HOST_chat_card__::before,
+html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_composerstack__ .__GG_HOST_chat_card__::after {
+  content: none !important;
+  display: none !important;
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_composerstack__:has(.timeline-dock) .__GG_HOST_chat_card__::after {
+  html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_composerstack__::before {
     background: var(--gg-composer-solid) !important;
+    box-shadow: var(--gg-composer-shadow) !important;
   }
 }
 
@@ -5384,14 +5390,8 @@ html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
   background-image: none !important;
   box-shadow: none !important;
 }
-html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
-  .__GG_HOST_chat_composerseat__,
-  .__GG_HOST_chat_composerstack__
-)::before,
-html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active :is(
-  .__GG_HOST_chat_composerseat__,
-  .__GG_HOST_chat_composerstack__
-)::after {
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_chat_composerseat__::before,
+html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_chat_composerseat__::after {
   content: none !important;
   display: none !important;
   background: transparent !important;
@@ -6095,19 +6095,9 @@ html[data-gg-bar-style]:root body.dsh-gg-active .__GG_HOST_chat_viewarea__ {
   padding-bottom: max(var(--dsh-gg-dock-clearance, 188px), 188px) !important;
 }
 
-/* ======================================================================
-   v2.1.6 — native-height unified composer footprint.
-   Keep all height adaptive (no fixed height on seat/root/card): the merged
-   stack gets a real 7px row gap between the dock row and composer card, and
-   telemetry sits 3px below the root instead of 6px. Extend only the painted
-   island slab/rim upward via --gg-island-dock-height:43px so the one merged
-   paint bridges the flex gap and still starts at the painted dock row top.
-   ====================================================================== */
-html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_composerstack__:has(.timeline-dock) {
-  --dsh-composer-stack-gap: 7px !important;
-  --gg-island-dock-height: 43px !important;
-  row-gap: 7px !important;
-}
+/* v2.1.6 rhythm retained: 7px real row gap, telemetry 3px below the card.
+   v2.2.10 removes every upward paint estimate; the stack slab in section 17c
+   uses real flow height at every queue/dock/draft size. */
 html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_root__ > .__GG_HOST_chat_dock__:not(:empty) {
   margin-top: 3px !important;
 }
@@ -7381,6 +7371,109 @@ html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh
 }
 
 /* ======================================================================
+   v2.2.10 — queued prompts belong to the island, not behind it.
+   The host renders the queue dock before the composer card. The island is
+   painted on the enclosing stack's own flow-anchored ::before (section 17c),
+   so the tray sits above that paint in normal order without moving nodes.
+   Lift only the existing queue wrapper above the stack paint; the slab grows
+   with real layout height for any number of collapsed/expanded rows, wrapped
+   previews or multiline drafts. Interior boxes and row rules vanish only
+   when the Unified Command Island is on.
+   ====================================================================== */
+html[data-gg-bar-style]:root body.dsh-gg-active .__GG_HOST_queue_preview__ {
+  color: var(--dsw-alias-label-primary) !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active :is(
+  .__GG_HOST_queue_header__,
+  .__GG_HOST_queue_count__
+) {
+  color: var(--dsw-alias-label-primary) !important;
+  text-shadow: none !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active :is(
+  .__GG_HOST_queue_lead__,
+  .__GG_HOST_queue_chevron__,
+  .__GG_HOST_queue_status__,
+  .__GG_HOST_queue_action__
+) {
+  color: var(--dsw-alias-label-secondary) !important;
+  text-shadow: none !important;
+}
+html[data-gg-bar-style]:root body.dsh-gg-active .__GG_HOST_queue_action__ {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+@media (hover: hover) {
+  html[data-gg-bar-style]:root body.dsh-gg-active .__GG_HOST_queue_action__:hover:not(:disabled) {
+    background: rgba(var(--gg-neu-hi), .16) !important;
+    color: var(--dsw-alias-label-primary) !important;
+  }
+  html[data-gg-bar-style]:root body.dsh-gg-active .__GG_HOST_queue_actions__ > .__GG_HOST_queue_action__:last-child:nth-child(3):hover:not(:disabled) {
+    background: color-mix(in srgb, var(--gg-accent-focus, var(--gg-accent-mid)) 18%, transparent) !important;
+    color: var(--gg-accent-focus, var(--gg-accent-mid)) !important;
+  }
+}
+html[data-gg-bar-style]:root body.dsh-gg-active .__GG_HOST_queue_action__:focus-visible {
+  outline: 2px solid var(--gg-accent-focus, var(--gg-accent-mid)) !important;
+  outline-offset: 0 !important;
+  background: rgba(var(--gg-neu-hi), .16) !important;
+  color: var(--dsw-alias-label-primary) !important;
+}
+
+/* Unified Island ON: queue, timeline and composer share one slab. */
+html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_composerstack__ [data-queue-dock] {
+  position: relative !important;
+  z-index: 3 !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  pointer-events: auto;
+}
+html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_composerstack__ [data-queue-dock] :is(
+  .__GG_HOST_queue_dock__,
+  .__GG_HOST_queue_panel__,
+  .__GG_HOST_queue_header__,
+  .__GG_HOST_queue_list__,
+  .__GG_HOST_queue_row__,
+  .__GG_HOST_queue_row__ + .__GG_HOST_queue_row__
+) {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_queue_panel__ {
+  border-radius: 0 !important;
+  overflow: visible !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_queue_panel__::before,
+html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_queue_panel__::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  pointer-events: none !important;
+}
+
+/* A queued stack gets a denser neutral face because it carries more text.
+   These values inherit into the stack's flow-anchored ::before paint. */
+html[data-gg-command-island="on"] body.dsh-gg-active .__GG_HOST_chat_composerstack__:has([data-queue-dock]) {
+  --gg-composer-fill: rgba(var(--gg-neu-hi), .97);
+  --gg-composer-backing: rgba(var(--gg-neu-hi), .92);
+}
+
+/* ======================================================================
    v2.2.4 — OS accessibility preferences are unconditional.
    Reduced transparency is consolidated here, after every normal and
    wallpaper/material layer, so opaque text surfaces always win regardless
@@ -7822,6 +7915,17 @@ html[data-gg-bar-style]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .dsh
     border-color: rgb(var(--gg-neu-lo)) !important;
     box-shadow: inset 0 0 0 1px rgb(var(--gg-neu-lo)) !important;
     color: var(--dsw-alias-label-primary) !important;
+  }
+
+  /* v2.2.10 — when the island is off, the native queue keeps its own top
+     sheet (not made transparent); under OS reduce it becomes a fully opaque
+     tint-aware solid with no backdrop blur. Island-on queues are already
+     transparent over the opaque composer slab above. */
+  html[data-gg-bar-style][data-gg-command-island="off"]:root body.dsh-gg-active.dsh-gg-active.dsh-gg-active .__GG_HOST_chat_composerstack__ [data-queue-dock] .__GG_HOST_queue_panel__::before {
+    background: var(--gg-composer-solid) !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
   }
 }
 

@@ -299,6 +299,27 @@ const HOST_SELECTORS = {
     "bar": "U4oBDW_bar",
     "action": "U4oBDW_action"
   },
+  "queue": {
+    "action": "F07MqG_action",
+    "actions": "F07MqG_actions",
+    "attachments": "F07MqG_attachments",
+    "chevron": "F07MqG_chevron",
+    "count": "F07MqG_count",
+    "dock": "F07MqG_dock",
+    "file": "F07MqG_file",
+    "fileIcon": "F07MqG_fileIcon",
+    "fileName": "F07MqG_fileName",
+    "fileSize": "F07MqG_fileSize",
+    "header": "F07MqG_header",
+    "lead": "F07MqG_lead",
+    "list": "F07MqG_list",
+    "panel": "F07MqG_panel",
+    "pendingRow": "F07MqG_pendingRow",
+    "preview": "F07MqG_preview",
+    "row": "F07MqG_row",
+    "status": "F07MqG_status",
+    "thumb": "F07MqG_thumb"
+  },
   "modal": {
     "root": "YND1Ca_root",
     "mask": "YND1Ca_mask",
